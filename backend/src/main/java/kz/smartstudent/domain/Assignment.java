@@ -1,0 +1,54 @@
+package kz.smartstudent.domain;
+
+import jakarta.persistence.*;
+import java.time.Instant;
+
+@Entity
+@Table(name = "assignments")
+public class Assignment {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "course_offering_id", nullable = false)
+    private CourseOffering courseOffering;
+
+    @Column(nullable = false, length = 200)
+    private String title;
+
+    @Column(nullable = false, columnDefinition = "TEXT")
+    private String description;
+
+    @Column(name = "due_at", nullable = false)
+    private Instant dueAt;
+
+    @Column(name = "max_score", nullable = false)
+    private int maxScore = 100;
+
+    @Column(name = "allowed_formats", nullable = false, length = 120)
+    private String allowedFormats = "PDF,DOCX,PY,TXT,ZIP";
+
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt = Instant.now();
+
+    public Assignment() {}
+
+    public Assignment(CourseOffering courseOffering, String title, String description, Instant dueAt, int maxScore, String allowedFormats) {
+        this.courseOffering = courseOffering;
+        this.title = title;
+        this.description = description;
+        this.dueAt = dueAt;
+        this.maxScore = maxScore;
+        this.allowedFormats = allowedFormats;
+    }
+
+    public Long getId() { return id; }
+    public CourseOffering getCourseOffering() { return courseOffering; }
+    public String getTitle() { return title; }
+    public String getDescription() { return description; }
+    public Instant getDueAt() { return dueAt; }
+    public int getMaxScore() { return maxScore; }
+    public String getAllowedFormats() { return allowedFormats; }
+    public Instant getCreatedAt() { return createdAt; }
+}

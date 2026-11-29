@@ -1,0 +1,1714 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0F1115" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>SmartStudent — Оқытушы кабинеті</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0F1115;
+      --sidebar: #12151B;
+      --panel: #161920;
+      --card: #1C2029;
+      --card-hover: #222733;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+
+      --text: #F3F4F6;
+      --text-2: #D1D5DB;
+      --muted: #8B93A5;
+
+      /* Single Clear Accent: Emerald */
+      --accent: #10B981;
+      --accent-hover: #059669;
+      --accent-fg: #06281E;
+      --accent-soft: rgba(16, 185, 129, 0.12);
+      --accent-border: rgba(16, 185, 129, 0.28);
+
+      /* Muted Semantic Statuses */
+      --green-bg: rgba(16, 185, 129, 0.12);
+      --green-bd: rgba(16, 185, 129, 0.24);
+      --green-tx: #34D399;
+
+      --amber-bg: rgba(245, 158, 11, 0.12);
+      --amber-bd: rgba(245, 158, 11, 0.25);
+      --amber-tx: #FBBF24;
+
+      --coral-bg: rgba(244, 63, 94, 0.12);
+      --coral-bd: rgba(244, 63, 94, 0.25);
+      --coral-tx: #FB7185;
+
+      --font-sans: 'Inter', 'Manrope', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --spring: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { overflow-x: hidden; max-width: 100%; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-sans);
+      display: flex;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3 {
+      font-family: 'Manrope', 'Inter', sans-serif;
+      letter-spacing: -0.025em;
+      font-weight: 800;
+    }
+
+    .mono-num,
+    .stat-card strong,
+    .badge,
+    .t-clock strong,
+    .score-input,
+    .grade-pill,
+    .qr-code-num,
+    #qr-timer,
+    #qr-scanned {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 252px;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
+      padding: 18px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      flex-shrink: 0;
+      overflow-y: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 8px 14px;
+    }
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--panel);
+      border: 1px solid var(--border-strong);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      font-size: 0.96rem;
+    }
+    .brand-title { font-weight: 800; font-size: 1.02rem; }
+    .role-pill {
+      display: inline-block;
+      margin-top: 2px;
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 1px 7px;
+      border-radius: 5px;
+    }
+
+    .qr-launch-btn {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.84rem;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      transition: transform 0.14s var(--spring), background-color 0.15s ease;
+    }
+    .qr-launch-btn svg { color: var(--accent); }
+    .qr-launch-btn:hover { background: rgba(16, 185, 129, 0.2); }
+    .qr-launch-btn:active { transform: scale(0.97); }
+    .qr-live-tag {
+      font-family: var(--font-mono);
+      font-size: 0.64rem;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+
+    .nav-label {
+      font-size: 0.66rem;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      padding: 8px 10px 4px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .nav-btn {
+      width: 100%;
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background-color 0.12s ease, color 0.12s ease, transform 0.12s var(--spring);
+    }
+    .nav-btn:hover { background: rgba(255, 255, 255, 0.04); color: var(--text); }
+    .nav-btn:active { transform: scale(0.98); }
+    .nav-btn.active {
+      background: var(--card);
+      border-color: var(--border-strong);
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .badge {
+      background: var(--amber-bg);
+      color: var(--amber-tx);
+      border: 1px solid var(--amber-bd);
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 5px;
+    }
+    .badge-gold {
+      background: var(--card);
+      color: var(--text-2);
+      border-color: var(--border-strong);
+    }
+
+    .sidebar-foot {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    /* Main Workspace */
+    .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+    .topbar {
+      height: 58px;
+      padding: 0 24px;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 15;
+    }
+    .crumb { font-size: 0.84rem; color: var(--muted); }
+    .crumb strong { color: var(--text); }
+
+    .top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .group-select {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 6px 11px;
+      font-size: 0.81rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      outline: none;
+      cursor: pointer;
+    }
+    .group-select:focus { border-color: var(--accent); }
+
+    .profile-chip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 10px 4px 5px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .t-clock {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+    }
+    .t-clock strong { color: var(--text); }
+    .t-clock span { color: var(--muted); font-size: 0.72rem; }
+
+    .t-lang {
+      display: inline-flex;
+      padding: 2px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      gap: 2px;
+    }
+    .t-lang button {
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.71rem;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .t-lang button.active { background: var(--card-hover); color: var(--text); }
+
+    .avatar {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--panel);
+      border: 1px solid var(--border-strong);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.7rem;
+    }
+
+    /* Zero distracting animations for Teacher Portal — instant dense tab switching */
+    .content { padding: 22px 24px 52px; max-width: 1280px; width: 100%; }
+    .page-section { display: none; }
+    .page-section.active { display: block; }
+
+    .page-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .page-head h1 { margin: 0 0 3px; font-size: 1.48rem; }
+    .page-head p { margin: 0; color: var(--muted); font-size: 0.84rem; }
+
+    /* Spotlight Layered Panels & Stat Cards */
+    .panel, .stat-card {
+      position: relative;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    .panel::before, .stat-card::before {
+      content: "";
+      position: absolute;
+      inset: -1px;
+      border-radius: inherit;
+      padding: 1px;
+      background: radial-gradient(280px circle at var(--spot-x, 50%) var(--spot-y, 50%), rgba(255, 255, 255, 0.22), transparent 65%);
+      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+    .panel:hover::before, .stat-card:hover::before { opacity: 1; }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card { padding: 14px 16px; }
+    .stat-card span {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+    .stat-card strong {
+      display: block;
+      font-size: 1.52rem;
+      margin: 4px 0 2px;
+      color: var(--text);
+    }
+    .stat-sub { font-size: 0.74rem; color: var(--muted); }
+
+    .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; }
+
+    .panel { padding: 16px 18px; margin-bottom: 14px; }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .panel h2 {
+      margin: 0 0 12px;
+      font-size: 0.96rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .panel-head h2 { margin: 0; }
+
+    /* Tactile Buttons */
+    .btn {
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--card);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.81rem;
+      font-family: inherit;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.14s var(--spring), border-color 0.14s ease, background-color 0.14s ease;
+    }
+    .btn:hover { background: var(--card-hover); border-color: rgba(255, 255, 255, 0.24); }
+    .btn:active, .filter-pill:active, .att-btn:active { transform: scale(0.97); }
+
+    .btn-primary, .btn-green {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-fg);
+      font-weight: 800;
+    }
+    .btn-primary:hover, .btn-green:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+
+    .btn-gold {
+      background: var(--amber-bg);
+      border-color: var(--amber-bd);
+      color: var(--amber-tx);
+    }
+    .btn-gold:hover { background: rgba(245, 158, 11, 0.2); }
+
+    .btn-red {
+      background: var(--coral-bg);
+      border-color: var(--coral-bd);
+      color: var(--coral-tx);
+    }
+    .btn-red:hover { background: rgba(244, 63, 94, 0.2); }
+
+    /* Fast Filter Bar (Teacher Productivity) */
+    .toolbar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .filter-pills {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 3px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+    .filter-pill {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .filter-pill:hover { color: var(--text); }
+    .filter-pill.active {
+      background: var(--card);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .filter-count {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+    }
+    .filter-pill.active .filter-count { color: var(--accent); }
+
+    .dense-search {
+      min-width: 220px;
+      padding: 6px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.81rem;
+      font-family: inherit;
+      outline: none;
+    }
+    .dense-search:focus { border-color: var(--accent); }
+
+    /* Dense Gradebook Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+    th, td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    tbody tr:hover { background: rgba(255, 255, 255, 0.02); }
+    tr:last-child td { border-bottom: none; }
+    th {
+      color: var(--muted);
+      font-size: 0.68rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      padding-top: 6px;
+      padding-bottom: 8px;
+    }
+
+    .score-input {
+      width: 56px;
+      padding: 4px 6px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      text-align: center;
+      font-weight: 700;
+      font-size: 0.81rem;
+    }
+    .score-input:focus { outline: none; border-color: var(--accent); background: var(--card); }
+
+    /* Semantic Status Pills */
+    .grade-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 5px;
+      font-weight: 700;
+      font-size: 0.73rem;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .g-a { background: var(--green-bg); color: var(--green-tx); border-color: var(--green-bd); }
+    .g-b { background: var(--card); color: var(--text-2); border-color: var(--border-strong); }
+    .g-c { background: var(--amber-bg); color: var(--amber-tx); border-color: var(--amber-bd); }
+    .g-f { background: var(--coral-bg); color: var(--coral-tx); border-color: var(--coral-bd); }
+
+    .att-group { display: inline-flex; gap: 3px; }
+    .att-btn {
+      min-width: 26px;
+      padding: 3px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .att-btn.p { background: var(--green-bg); color: var(--green-tx); border-color: var(--green-bd); }
+    .att-btn.l { background: var(--amber-bg); color: var(--amber-tx); border-color: var(--amber-bd); }
+    .att-btn.a { background: var(--coral-bg); color: var(--coral-tx); border-color: var(--coral-bd); }
+
+    /* Dense Lists & Homework Queue */
+    .list-item {
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .list-item:last-child { margin-bottom: 0; }
+    .list-item strong { display: block; font-size: 0.86rem; }
+    .list-item small { color: var(--muted); font-size: 0.76rem; }
+    .risk-item { border-left: 2px solid var(--coral-tx); }
+
+    .sub-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .sub-card:last-child { margin-bottom: 0; }
+    .sub-meta-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+    .group-tag {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      margin-left: 6px;
+    }
+    .code-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 11px;
+      font-family: var(--font-mono);
+      font-size: 0.77rem;
+      color: var(--text-2);
+      margin: 8px 0;
+      white-space: pre-wrap;
+    }
+    .grade-row { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
+
+    .input, textarea {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.84rem;
+      outline: none;
+    }
+    .input:focus, textarea:focus { border-color: var(--accent); background: var(--card); }
+    .form-stack { display: flex; flex-direction: column; gap: 9px; }
+
+    .bar { height: 6px; background: var(--card); border-radius: 3px; overflow: hidden; margin-top: 5px; }
+    .bar-fill { height: 100%; background: var(--accent); border-radius: 3px; }
+
+    /* Modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 11, 15, 0.76);
+      backdrop-filter: blur(5px);
+      display: grid;
+      place-items: center;
+      z-index: 1200;
+    }
+    .modal.hidden { display: none; }
+    .modal-box {
+      width: 92%;
+      max-width: 400px;
+      background: var(--panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 22px;
+      text-align: center;
+      animation: modalIn 0.24s var(--spring);
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.96) translateY(6px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .qr-frame { background: #fff; padding: 14px; border-radius: 12px; display: inline-block; margin: 14px 0; }
+    .qr-code-num { font-size: 1.5rem; font-weight: 800; letter-spacing: 0.22em; color: var(--accent); margin: 4px 0; }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      padding: 10px 16px;
+      border-radius: 9px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s var(--spring);
+      transform: translateY(8px);
+      z-index: 1300;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 980px) {
+      body { flex-direction: column; }
+      .sidebar { width: 100%; height: auto; position: static; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+      .grid-2 { grid-template-columns: 1fr; }
+      .content { padding: 18px 14px 44px; }
+      .topbar { height: auto; min-height: 54px; padding: 8px 14px; flex-wrap: wrap; }
+      .t-clock { display: none; }
+      .dense-search { min-width: 100%; }
+    }
+    @media (max-width: 520px) {
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">S</div>
+      <div>
+        <div class="brand-title">SmartStudent</div>
+        <span class="role-pill" data-ti="rolePill">ОҚЫТУШЫ</span>
+      </div>
+    </div>
+
+    <button id="open-qr-btn" class="qr-launch-btn" type="button">
+      <span style="display:inline-flex; align-items:center; gap:7px;">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>
+        <span data-ti="qrBtn">QR-қатысу ашу</span>
+      </span>
+      <span class="qr-live-tag">LIVE</span>
+    </button>
+
+    <div class="nav-label" data-ti="navLabel">ОҚЫТУШЫ КЕҢІСТІГІ</div>
+    <button class="nav-btn active" data-tab="overview" type="button"><span data-ti="tabOverview">Басты бет</span></button>
+    <button class="nav-btn" data-tab="journal" type="button"><span data-ti="tabJournal">Журнал және бағалар</span></button>
+    <button class="nav-btn" data-tab="grading" type="button">
+      <span data-ti="tabGrading">Тапсырма кезегі</span>
+      <span id="nav-sub-badge" class="badge">2</span>
+    </button>
+    <button class="nav-btn" data-tab="scrolls" type="button">
+      <span data-ti="tabScrolls">Уақыт шиыршықтары</span>
+      <span id="nav-req-badge" class="badge badge-gold">2</span>
+    </button>
+    <button class="nav-btn" data-tab="news" type="button"><span data-ti="tabNews">Топқа хабарландыру</span></button>
+
+    <div class="sidebar-foot">
+      <a href="gamehub.html" class="btn">
+        <svg width="14" height="14" style="color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+        Game Hub
+      </a>
+      <a href="index.html" class="btn" id="teacher-logout-link" data-ti="logout">← Шығу (Басты бет)</a>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb"><span data-ti="crumbRoot">Оқытушы кабинеті</span> › <strong id="crumb-title">Басты бет</strong></div>
+      <div class="top-right">
+        <div class="t-clock">
+          <strong id="t-clock-time">00:00:00</strong>
+          <span id="t-clock-date">—</span>
+        </div>
+        <div class="t-lang">
+          <button class="active" data-tlang="kk" type="button">ҚАЗ</button>
+          <button data-tlang="ru" type="button">РУС</button>
+        </div>
+        <select id="group-select" class="group-select">
+          <option value="2ПО-225">2ПО-225 · Python</option>
+          <option value="IT-24-2">IT-24-2 · SQL / Python</option>
+        </select>
+        <div class="profile-chip">
+          <div class="avatar" id="teacher-avatar">ДӘ</div>
+          <span id="teacher-name">Данияр Әбілов</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <!-- 1. OVERVIEW -->
+      <section id="tab-overview" class="page-section active">
+        <div class="page-head">
+          <div>
+            <h1 id="teacher-greeting">Қайырлы күн, Данияр ағай!</h1>
+            <p id="group-subtitle">—</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn" onclick="switchTab('grading')" type="button" data-ti="openQueueBtn">ДЗ кезегі</button>
+            <button class="btn btn-primary" onclick="switchTab('journal')" type="button" data-ti="openJournalBtn">Журналды ашу →</button>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span data-ti="kpiAttTitle">Топтың қатысуы</span>
+            <strong id="kpi-att">80%</strong>
+            <div class="stat-sub" data-ti="kpiAttSub">Таңдалған топ бойынша</div>
+          </div>
+          <div class="stat-card">
+            <span data-ti="kpiAvgTitle">Топтың орташа балы</span>
+            <strong id="kpi-avg">80.0</strong>
+            <div class="stat-sub" data-ti="kpiAvgSub">Ағымдағы семестр</div>
+          </div>
+          <div class="stat-card">
+            <span data-ti="kpiSubsTitle">Кезекте тұрған ДЗ</span>
+            <strong id="kpi-subs" style="color:var(--amber-tx);">2</strong>
+            <div class="stat-sub" data-ti="kpiSubsSub">Тексеруді күтуде</div>
+          </div>
+          <div class="stat-card">
+            <span data-ti="kpiGoldTitle">Берілген марапаттар</span>
+            <strong id="kpi-gold" style="color:var(--green-tx);">0 крон</strong>
+            <div class="stat-sub" data-ti="kpiGoldSub">Game Hub қорына түсті</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-head">
+              <h2 data-ti="quickTableTitle">Жедел үлгерім кестесі</h2>
+              <button class="btn" style="padding:4px 10px; font-size:0.75rem;" onclick="switchTab('journal')" type="button" data-ti="journalBtn">Журнал →</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th data-ti="colStudent">Студент</th>
+                    <th data-ti="colAtt">Қатысу</th>
+                    <th data-ti="colRk">РК</th>
+                    <th data-ti="colFinal">Қорытынды</th>
+                  </tr>
+                </thead>
+                <tbody id="overview-mini-journal"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <div class="panel">
+              <h2 data-ti="riskTitle">Қауіп аймағы (&lt;70 балл / сабақтан қалғандар)</h2>
+              <div id="risk-list"></div>
+            </div>
+
+            <div class="panel" style="margin-bottom:0;">
+              <h2 data-ti="todaySchedTitle">Бүгінгі сабақ кестесі</h2>
+              <div class="list-item">
+                <div>
+                  <strong data-ti="les1Title">09:00–10:20 · Бағдарламалау негіздері (Python)</strong>
+                  <small data-ti="les1Sub">Топ: 2ПО-225 · Каб. B-304 · Зертханалық сабақ</small>
+                </div>
+                <span class="grade-pill g-a" data-ti="nowTag">Қазір</span>
+              </div>
+              <div class="list-item">
+                <div>
+                  <strong data-ti="les2Title">10:40–12:00 · Алгоритмдер және деректер құрылымы</strong>
+                  <small data-ti="les2Sub">Топ: IT-24-2 · Каб. B-304 · Дәріс</small>
+                </div>
+                <span class="grade-pill g-b" data-ti="nextTag">Келесі</span>
+              </div>
+              <div class="list-item">
+                <div>
+                  <strong data-ti="les3Title">14:00–15:20 · Кеңес беру уақыты (Office Hours)</strong>
+                  <small data-ti="les3Sub">Каб. B-304 · 2 студент жазылған</small>
+                </div>
+                <span class="grade-pill g-c" data-ti="consultTag">Кеңес</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. DENSE JOURNAL WITH FAST FILTERS -->
+      <section id="tab-journal" class="page-section">
+        <div class="page-head">
+          <div>
+            <h1 data-ti="tabJournal">Журнал және бағалар</h1>
+            <p data-ti="journalSub">Тығыз үлгерім кестесі: ұяшықтағы балл өзгергенде қорытынды бірден есептеледі.</p>
+          </div>
+          <button class="btn btn-primary" onclick="awardAllPresent()" type="button" data-ti="awardAllBtn">+25 XP / +10 кр (қатысқандарға)</button>
+        </div>
+
+        <div class="panel">
+          <div class="toolbar-row">
+            <div class="filter-pills" id="journal-filters">
+              <button class="filter-pill active" data-jfilter="all" type="button">
+                <span data-ti="jfAll">Барлығы</span> <span class="filter-count" id="jf-count-all">0</span>
+              </button>
+              <button class="filter-pill" data-jfilter="risk" type="button">
+                <span data-ti="jfRisk">Қарызы бар (&lt;70)</span> <span class="filter-count" id="jf-count-risk">0</span>
+              </button>
+              <button class="filter-pill" data-jfilter="absent" type="button">
+                <span data-ti="jfAbsent">Қатыспағандар</span> <span class="filter-count" id="jf-count-absent">0</span>
+              </button>
+              <button class="filter-pill" data-jfilter="top" type="button">
+                <span data-ti="jfTop">Үздіктер (90+)</span> <span class="filter-count" id="jf-count-top">0</span>
+              </button>
+            </div>
+
+            <input id="journal-search" class="dense-search" type="search" data-ti-ph="jSearchPh" placeholder="Студент аты-жөні..." />
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th data-ti="colStudent">Студент</th>
+                  <th data-ti="colAtt">Қатысу</th>
+                  <th data-ti="colL1">Лаба 1</th>
+                  <th data-ti="colL2">Лаба 2</th>
+                  <th data-ti="colRk">Аралық (РК)</th>
+                  <th data-ti="colFinal">Қорытынды</th>
+                  <th>Game Hub</th>
+                </tr>
+              </thead>
+              <tbody id="journal-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. HOMEWORK GRADING QUEUE WITH FAST FILTERS -->
+      <section id="tab-grading" class="page-section">
+        <div class="page-head">
+          <div>
+            <h1 data-ti="tabGrading">Тапсырмаларды тексеру кезегі</h1>
+            <p data-ti="gradingSub">Кезектегі жұмыстарды сүзгілеп тексеріңіз немесе жаңа тапсырма жариялаңыз.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="toolbar-row">
+              <h2 style="margin:0;" data-ti="incomingTitle">Жұмыстар кезегі</h2>
+              <div class="filter-pills" id="sub-filters">
+                <button class="filter-pill active" data-sfilter="all" type="button">
+                  <span data-ti="sfAll">Барлығы</span> <span class="filter-count" id="sf-count-all">0</span>
+                </button>
+                <button class="filter-pill" data-sfilter="pending" type="button">
+                  <span data-ti="sfPending">Күтуде</span> <span class="filter-count" id="sf-count-pending">0</span>
+                </button>
+                <button class="filter-pill" data-sfilter="graded" type="button">
+                  <span data-ti="sfGraded">Бағаланған</span> <span class="filter-count" id="sf-count-graded">0</span>
+                </button>
+              </div>
+            </div>
+            <div id="submissions-list"></div>
+          </div>
+
+          <div class="panel">
+            <h2 data-ti="publishTaskTitle">Жаңа тапсырма жариялау</h2>
+            <div class="form-stack">
+              <input id="new-task-title" class="input" type="text" data-ti-ph="newTaskPh" placeholder="Тапсырма атауы (мысалы: №5 Лаба — Сөздіктер)" />
+              <input id="new-task-date" class="input" type="date" />
+              <button id="publish-task-btn" class="btn btn-primary" type="button" data-ti="publishTaskBtn">Топқа жариялау</button>
+            </div>
+            <h2 style="margin-top:18px;" data-ti="activeTasksTitle">Белсенді тапсырмалар</h2>
+            <div id="published-tasks"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. SCROLLS -->
+      <section id="tab-scrolls" class="page-section">
+        <div class="page-head">
+          <div>
+            <h1 data-ti="scrollsTitle">Уақыт шиыршықтары (+24 сағат)</h1>
+            <p data-ti="scrollsSub">Студенттер Game Hub дүкенінен сатып алған дедлайн ұзарту сұраныстары.</p>
+          </div>
+        </div>
+        <div class="panel">
+          <div id="scrolls-list"></div>
+        </div>
+      </section>
+
+      <!-- 5. NEWS -->
+      <section id="tab-news" class="page-section">
+        <div class="page-head">
+          <div>
+            <h1 data-ti="tabNews">Топқа хабарландыру</h1>
+            <p data-ti="newsSub">Жарияланған хабарландырулар студенттердің Басты бетінде бірден көрсетіледі.</p>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <h2 data-ti="writeNewsTitle">Жаңа хабарлама жазу</h2>
+            <div class="form-stack">
+              <input id="news-title" class="input" type="text" data-ti-ph="newsTitlePh" placeholder="Тақырып (мысалы: Кабинет ауысты)" />
+              <textarea id="news-body" rows="4" data-ti-ph="newsBodyPh" placeholder="Хабарлама мәтіні..."></textarea>
+              <button id="publish-news-btn" class="btn btn-primary" type="button" data-ti="publishNewsBtn">Жариялау</button>
+            </div>
+          </div>
+          <div class="panel">
+            <h2 data-ti="publishedNewsTitle">Жарияланған хабарландырулар</h2>
+            <div id="news-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- QR MODAL -->
+  <div id="qr-modal" class="modal hidden">
+    <div class="modal-box">
+      <h2 style="margin:0 0 4px;" data-ti="qrModalTitle">Сабаққа QR-қатысу</h2>
+      <p style="margin:0; color:var(--muted); font-size:0.82rem;" id="qr-group-label">—</p>
+
+      <div class="qr-frame">
+        <svg width="156" height="156" viewBox="0 0 21 21" xmlns="http://www.w3.org/2000/svg">
+          <rect width="21" height="21" fill="#fff"/>
+          <path fill="#0F1115" d="M1,1h7v7h-7z M2,2v5h5v-5z M3,3h3v3h-3z M13,1h7v7h-7z M14,2v5h5v-5z M15,3h3v3h-3z M1,13h7v7h-7z M2,14v5h5v-5z M3,15h3v3h-3z M9,2h2v2h-2z M10,5h2v3h-2z M9,9h3v3h-3z M2,9h3v2h-3z M6,10h2v2h-2z M13,9h2v2h-2z M16,10h3v2h-3z M10,13h2v3h-2z M13,13h4v2h-4z M18,14h2v3h-2z M10,17h3v3h-3z M14,17h2v2h-2z M17,18h3v2h-3z"/>
+        </svg>
+      </div>
+
+      <div id="qr-pin" class="qr-code-num">4829</div>
+      <p style="margin:4px 0 14px; font-size:0.84rem;">
+        <span data-ti="qrTimeLeft">Қалған уақыт:</span> <strong id="qr-timer" style="color:var(--green-tx);">02:00</strong> ·
+        <span data-ti="qrMarked">Белгіленді:</span> <strong id="qr-scanned">0</strong>
+      </p>
+
+      <div style="display:flex; gap:8px; justify-content:center;">
+        <button id="qr-sim-btn" class="btn btn-primary" type="button" data-ti="qrSimBtn">+1 студент (демо)</button>
+        <button id="qr-close-btn" class="btn" type="button" data-ti="closeBtn">Жабу</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="store.js"></script>
+  <script>
+    const Store = window.SmartStore;
+    const esc = Store.escapeHtml;
+
+    const DICT = {
+      kk: {
+        rolePill: 'ОҚЫТУШЫ',
+        qrBtn: 'QR-қатысу ашу',
+        navLabel: 'ОҚЫТУШЫ КЕҢІСТІГІ',
+        tabOverview: 'Басты бет',
+        tabJournal: 'Журнал және бағалар',
+        tabGrading: 'Тапсырма кезегі',
+        tabScrolls: 'Уақыт шиыршықтары',
+        tabNews: 'Топқа хабарландыру',
+        logout: '← Шығу (Басты бет)',
+        crumbRoot: 'Оқытушы кабинеті',
+        openQueueBtn: 'ДЗ кезегі',
+        openJournalBtn: 'Журналды ашу →',
+        kpiAttTitle: 'Топтың қатысуы',
+        kpiAttSub: 'Таңдалған топ бойынша',
+        kpiAvgTitle: 'Топтың орташа балы',
+        kpiAvgSub: 'Ағымдағы семестр',
+        kpiSubsTitle: 'Кезекте тұрған ДЗ',
+        kpiSubsSub: 'Тексеруді күтуде',
+        kpiGoldTitle: 'Берілген марапаттар',
+        kpiGoldSub: 'Game Hub қорына түсті',
+        quickTableTitle: 'Жедел үлгерім кестесі',
+        todaySchedTitle: 'Бүгінгі сабақ кестесі',
+        les1Title: '09:00–10:20 · Бағдарламалау негіздері (Python)',
+        les1Sub: 'Топ: 2ПО-225 · Каб. B-304 · Зертханалық сабақ',
+        les2Title: '10:40–12:00 · Алгоритмдер және деректер құрылымы',
+        les2Sub: 'Топ: IT-24-2 · Каб. B-304 · Дәріс',
+        les3Title: '14:00–15:20 · Кеңес беру уақыты (Office Hours)',
+        les3Sub: 'Каб. B-304 · 2 студент жазылған',
+        nowTag: 'Қазір',
+        nextTag: 'Келесі',
+        consultTag: 'Кеңес',
+        riskTitle: 'Қауіп аймағы (<70 балл / қатыспағандар)',
+        journalSub: 'Тығыз үлгерім кестесі: ұяшықтағы балл өзгергенде қорытынды бірден есептеледі.',
+        awardAllBtn: '+25 XP / +10 кр (қатысқандарға)',
+        jfAll: 'Барлығы',
+        jfRisk: 'Қарызы бар (<70)',
+        jfAbsent: 'Қатыспағандар',
+        jfTop: 'Үздіктер (90+)',
+        jSearchPh: 'Студент аты-жөні...',
+        colStudent: 'Студент',
+        colAtt: 'Қатысу',
+        colL1: 'Лаба 1',
+        colL2: 'Лаба 2',
+        colRk: 'Аралық (РК)',
+        colFinal: 'Қорытынды',
+        gradingSub: 'Кезектегі жұмыстарды сүзгілеп тексеріңіз немесе жаңа тапсырма жариялаңыз.',
+        incomingTitle: 'Жұмыстар кезегі',
+        sfAll: 'Барлығы',
+        sfPending: 'Күтуде',
+        sfGraded: 'Бағаланған',
+        publishTaskTitle: 'Жаңа тапсырма жариялау',
+        newTaskPh: 'Тапсырма атауы (мысалы: №5 Лаба — Сөздіктер)',
+        publishTaskBtn: 'Топқа жариялау',
+        activeTasksTitle: 'Белсенді тапсырмалар',
+        scrollsTitle: 'Уақыт шиыршықтары (+24 сағат)',
+        scrollsSub: 'Студенттер Game Hub дүкенінен сатып алған дедлайн ұзарту сұраныстары.',
+        newsSub: 'Жарияланған хабарландырулар студенттердің Басты бетінде бірден көрсетіледі.',
+        writeNewsTitle: 'Жаңа хабарлама жазу',
+        newsTitlePh: 'Тақырып (мысалы: Кабинет ауысты)',
+        newsBodyPh: 'Хабарлама мәтіні...',
+        publishNewsBtn: 'Жариялау',
+        publishedNewsTitle: 'Жарияланған хабарландырулар',
+        qrModalTitle: 'Сабаққа QR-қатысу',
+        qrTimeLeft: 'Қалған уақыт:',
+        qrMarked: 'Белгіленді:',
+        qrSimBtn: '+1 студент (демо)',
+        closeBtn: 'Жабу',
+        attP: 'Қ', attL: 'К', attA: 'Ж',
+        attFullP: 'Қатысты', attFullL: 'Кешікті', attFullA: 'Жоқ',
+        gradedTag: 'Бағаланды',
+        pendingTag: 'Тексерілуде',
+        commentLabel: 'Пікір',
+        commentPh: 'Қысқаша кері байланыс...',
+        gradeBtn: 'Бағалау',
+        approveBtn: 'Мақұлдау',
+        rejectBtn: 'Бас тарту',
+        approvedTag: 'Мақұлданды (+24с)',
+        rejectedTag: 'Қабылданбады',
+        allGood: 'Барлық студенттің үлгерімі қалыпты',
+        absentTxt: 'Сабақта жоқ',
+        lowScoreTxt: 'Төмен балл',
+        avgTxt: 'Орташа балл',
+        journalBtn: 'Журнал →',
+        notifyBtn: 'Ескерту жіберу',
+        noDeadline: 'Мерзімсіз',
+        emptyFilter: 'Таңдалған сүзгі бойынша жазба жоқ.',
+        greet: (n, h) => `Қайырлы күн, ${n} ${h}!`,
+        sub: (g) => `Топ ${g} · Тығыз үлгерім журналы мен ДЗ кезегі.`,
+        qrGroup: (g) => `Топ: ${g} · Студенттер SmartStudent арқылы сканерлейді`,
+      },
+      ru: {
+        rolePill: 'ПРЕПОДАВАТЕЛЬ',
+        qrBtn: 'Открыть QR-перекличку',
+        navLabel: 'КАБИНЕТ ПРЕПОДАВАТЕЛЯ',
+        tabOverview: 'Сводка',
+        tabJournal: 'Журнал успеваемости',
+        tabGrading: 'Очередь проверки ДЗ',
+        tabScrolls: 'Свитки времени',
+        tabNews: 'Объявления группе',
+        logout: '← Выйти (Главная)',
+        crumbRoot: 'Кабинет преподавателя',
+        openQueueBtn: 'Очередь ДЗ',
+        openJournalBtn: 'Открыть журнал →',
+        kpiAttTitle: 'Посещаемость группы',
+        kpiAttSub: 'По выбранной группе',
+        kpiAvgTitle: 'Средний балл группы',
+        kpiAvgSub: 'Текущий семестр',
+        kpiSubsTitle: 'Очередь проверки ДЗ',
+        kpiSubsSub: 'Ожидают оценки',
+        kpiGoldTitle: 'Выдано наград',
+        kpiGoldSub: 'Зачислено в Game Hub',
+        quickTableTitle: 'Оперативная сводка группы',
+        todaySchedTitle: 'Расписание на сегодня',
+        les1Title: '09:00–10:20 · Основы программирования (Python)',
+        les1Sub: 'Группа: 2ПО-225 · Каб. B-304 · Лабораторная работа',
+        les2Title: '10:40–12:00 · Алгоритмы и структуры данных',
+        les2Sub: 'Группа: IT-24-2 · Каб. B-304 · Лекция',
+        les3Title: '14:00–15:20 · Часы консультаций (Office Hours)',
+        les3Sub: 'Каб. B-304 · Записано 2 студента',
+        nowTag: 'Сейчас',
+        nextTag: 'Далее',
+        consultTag: 'Консультация',
+        riskTitle: 'Зона риска (<70 баллов / пропуски)',
+        journalSub: 'Плотная таблица успеваемости: итог пересчитывается мгновенно при вводе балла.',
+        awardAllBtn: '+25 XP / +10 кр (присутствующим)',
+        jfAll: 'Все',
+        jfRisk: 'Должники (<70)',
+        jfAbsent: 'Пропуски',
+        jfTop: 'Отличники (90+)',
+        jSearchPh: 'Поиск по ФИО студента...',
+        colStudent: 'Студент',
+        colAtt: 'Посещаемость',
+        colL1: 'Лаба 1',
+        colL2: 'Лаба 2',
+        colRk: 'Рубежный (РК)',
+        colFinal: 'Итог',
+        gradingSub: 'Быстрая фильтрация очереди сданных работ и публикация новых заданий.',
+        incomingTitle: 'Очередь ДЗ',
+        sfAll: 'Все',
+        sfPending: 'Ждут проверки',
+        sfGraded: 'Проверенные',
+        publishTaskTitle: 'Опубликовать новое задание',
+        newTaskPh: 'Название задания (например: Лаба №5 — Словари)',
+        publishTaskBtn: 'Опубликовать группе',
+        activeTasksTitle: 'Активные задания',
+        scrollsTitle: 'Свитки времени (+24 часа)',
+        scrollsSub: 'Заявки на продление дедлайна, купленные студентами в Game Hub.',
+        newsSub: 'Опубликованные объявления сразу появляются на главной странице студентов.',
+        writeNewsTitle: 'Новое объявление',
+        newsTitlePh: 'Заголовок (например: Смена кабинета)',
+        newsBodyPh: 'Текст объявления...',
+        publishNewsBtn: 'Опубликовать',
+        publishedNewsTitle: 'Опубликованные объявления',
+        qrModalTitle: 'QR-перекличка на занятии',
+        qrTimeLeft: 'Осталось времени:',
+        qrMarked: 'Отметились:',
+        qrSimBtn: '+1 студент (демо)',
+        closeBtn: 'Закрыть',
+        attP: 'П', attL: 'О', attA: 'Н',
+        attFullP: 'Присутствует', attFullL: 'Опоздал', attFullA: 'Пропуск',
+        gradedTag: 'Оценено',
+        pendingTag: 'На проверке',
+        commentLabel: 'Комментарий',
+        commentPh: 'Краткая обратная связь...',
+        gradeBtn: 'Оценить',
+        approveBtn: 'Одобрить',
+        rejectBtn: 'Отклонить',
+        approvedTag: 'Одобрено (+24ч)',
+        rejectedTag: 'Отклонено',
+        allGood: 'У всех студентов стабильная успеваемость',
+        absentTxt: 'Пропуск',
+        lowScoreTxt: 'Низкий рейтинг',
+        avgTxt: 'Средний балл',
+        journalBtn: 'Журнал →',
+        notifyBtn: 'Напомнить',
+        noDeadline: 'Без срока',
+        emptyFilter: 'Нет записей по выбранному фильтру.',
+        greet: (n) => `Добрый день, ${n}!`,
+        sub: (g) => `Группа ${g} · Плотный журнал успеваемости и очередь ДЗ.`,
+        qrGroup: (g) => `Группа: ${g} · Студенты сканируют через SmartStudent`,
+      },
+    };
+
+    let tLang = Store.getLang();
+    let currentTabId = 'overview';
+    let journalFilter = 'all';
+    let journalQuery = '';
+    let subFilter = 'all';
+    const tr = (k) => DICT[tLang][k] || DICT.kk[k] || k;
+
+    let groupsData = Store.getTeacherGroups();
+    let currentGroup = document.getElementById('group-select').value;
+    let submissions = Store.getSubmissions();
+    let tasks = Store.getTasks();
+    let scrolls = Store.getScrolls();
+    let announcements = Store.getAnnouncements();
+
+    function getStudents() {
+      return groupsData[currentGroup] || [];
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    const tabKeys = {
+      overview: 'tabOverview',
+      journal: 'tabJournal',
+      grading: 'tabGrading',
+      scrolls: 'tabScrolls',
+      news: 'tabNews',
+    };
+
+    window.switchTab = function (tabId) {
+      currentTabId = tabId;
+      document.querySelectorAll('.nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabId));
+      document.querySelectorAll('.page-section').forEach((s) => s.classList.toggle('active', s.id === `tab-${tabId}`));
+      document.getElementById('crumb-title').textContent = tr(tabKeys[tabId] || 'tabOverview');
+    };
+
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('group-select').addEventListener('change', (e) => {
+      currentGroup = e.target.value;
+      document.getElementById('group-subtitle').textContent = DICT[tLang].sub(currentGroup);
+      renderAll();
+      toast(tLang === 'ru' ? `Выбрана группа: ${currentGroup}` : `Топ ауыстырылды: ${currentGroup}`);
+    });
+
+    // Journal Filters & Search
+    document.querySelectorAll('#journal-filters .filter-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#journal-filters .filter-pill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        journalFilter = btn.dataset.jfilter;
+        renderJournal();
+      });
+    });
+
+    document.getElementById('journal-search').addEventListener('input', (e) => {
+      journalQuery = e.target.value.trim().toLowerCase();
+      renderJournal();
+    });
+
+    // Submission Queue Filters
+    document.querySelectorAll('#sub-filters .filter-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#sub-filters .filter-pill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        subFilter = btn.dataset.sfilter;
+        renderSubmissions();
+      });
+    });
+
+    window.awardStudent = function (name, email, xp = 50, gold = 15) {
+      Store.awardStudentGameHub(email || name, xp, gold);
+      Store.addTeacherTotalGold(gold);
+      renderOverview();
+      toast(tLang === 'ru'
+        ? `${name}: +${xp} XP и +${gold} крон зачислено в Game Hub`
+        : `${name}: +${xp} XP және +${gold} крон Game Hub-қа түсті`);
+    };
+
+    window.awardAllPresent = function () {
+      const presentStudents = getStudents().filter((s) => s.att === 'p');
+      if (!presentStudents.length) return toast(tLang === 'ru' ? 'Нет присутствующих студентов' : 'Қатысқан студенттер жоқ');
+      presentStudents.forEach((s) => Store.awardStudentGameHub(s.email || s.name, 25, 10));
+      Store.addTeacherTotalGold(presentStudents.length * 10);
+      renderOverview();
+      toast(tLang === 'ru'
+        ? `${presentStudents.length} студентам начислено +25 XP и +10 крон`
+        : `${presentStudents.length} студентке +25 XP және +10 крон берілді`);
+    };
+
+    function calcAvg(s) {
+      return Math.round((Number(s.l1) + Number(s.l2) + Number(s.rk)) / 3);
+    }
+
+    function letterGrade(score) {
+      if (score >= 90) return { text: `${score} · A`, cls: 'g-a' };
+      if (score >= 75) return { text: `${score} · B+`, cls: 'g-b' };
+      if (score >= 60) return { text: `${score} · C`, cls: 'g-c' };
+      return { text: `${score} · F`, cls: 'g-f' };
+    }
+
+    function renderJournal() {
+      const all = getStudents();
+      const riskCount = all.filter((s) => calcAvg(s) < 70).length;
+      const absentCount = all.filter((s) => s.att === 'a').length;
+      const topCount = all.filter((s) => calcAvg(s) >= 90).length;
+
+      document.getElementById('jf-count-all').textContent = all.length;
+      document.getElementById('jf-count-risk').textContent = riskCount;
+      document.getElementById('jf-count-absent').textContent = absentCount;
+      document.getElementById('jf-count-top').textContent = topCount;
+
+      const filtered = all.filter((s) => {
+        const avg = calcAvg(s);
+        if (journalFilter === 'risk' && avg >= 70) return false;
+        if (journalFilter === 'absent' && s.att !== 'a') return false;
+        if (journalFilter === 'top' && avg < 90) return false;
+        if (journalQuery && !s.name.toLowerCase().includes(journalQuery)) return false;
+        return true;
+      });
+
+      const tbody = document.getElementById('journal-body');
+      if (!filtered.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="color:var(--muted); padding:16px 10px;">${esc(tr('emptyFilter'))}</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((s) => {
+        const avg = calcAvg(s);
+        const g = letterGrade(avg);
+        return `
+          <tr>
+            <td><strong>${esc(s.name)}</strong></td>
+            <td>
+              <div class="att-group">
+                <button class="att-btn ${s.att === 'p' ? 'p' : ''}" onclick="setAtt(${s.id},'p')">${tr('attP')}</button>
+                <button class="att-btn ${s.att === 'l' ? 'l' : ''}" onclick="setAtt(${s.id},'l')">${tr('attL')}</button>
+                <button class="att-btn ${s.att === 'a' ? 'a' : ''}" onclick="setAtt(${s.id},'a')">${tr('attA')}</button>
+              </div>
+            </td>
+            <td><input class="score-input" type="number" min="0" max="100" value="${s.l1}" onchange="setScore(${s.id},'l1',this.value)" /></td>
+            <td><input class="score-input" type="number" min="0" max="100" value="${s.l2}" onchange="setScore(${s.id},'l2',this.value)" /></td>
+            <td><input class="score-input" type="number" min="0" max="100" value="${s.rk}" onchange="setScore(${s.id},'rk',this.value)" /></td>
+            <td><span class="grade-pill ${g.cls}">${g.text}</span></td>
+            <td><button class="btn btn-gold" style="padding:4px 9px; font-size:0.74rem;" onclick="awardStudent('${esc(s.name)}','${esc(s.email || '')}')">+50 XP · +15 кр</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    window.setAtt = function (id, val) {
+      const s = getStudents().find((x) => x.id === id);
+      if (s) s.att = val;
+      Store.saveTeacherGroups(groupsData);
+      renderAll();
+    };
+
+    window.setScore = function (id, field, val) {
+      const s = getStudents().find((x) => x.id === id);
+      if (s) s[field] = Math.max(0, Math.min(100, Number(val) || 0));
+      Store.saveTeacherGroups(groupsData);
+      renderAll();
+    };
+
+    function renderSubmissions() {
+      const pendingLen = submissions.filter((s) => !s.graded).length;
+      const gradedLen = submissions.filter((s) => s.graded).length;
+      document.getElementById('sf-count-all').textContent = submissions.length;
+      document.getElementById('sf-count-pending').textContent = pendingLen;
+      document.getElementById('sf-count-graded').textContent = gradedLen;
+
+      const list = submissions.filter((s) => {
+        if (subFilter === 'pending') return !s.graded;
+        if (subFilter === 'graded') return Boolean(s.graded);
+        return true;
+      });
+
+      const wrap = document.getElementById('submissions-list');
+      if (!list.length) {
+        wrap.innerHTML = `<p style="color:var(--muted); font-size:0.84rem; margin:6px 0;">${esc(tr('emptyFilter'))}</p>`;
+      } else {
+        wrap.innerHTML = list.map((sub) => `
+          <div class="sub-card">
+            <div class="sub-meta-row">
+              <div>
+                <strong style="font-size:0.88rem;">${esc(sub.student)}</strong>
+                ${sub.group ? `<span class="group-tag">${esc(sub.group)}</span>` : ''}
+              </div>
+              <span class="grade-pill ${sub.graded ? 'g-a' : 'g-c'}">${sub.graded ? `${tr('gradedTag')}: ${esc(sub.score)}` : tr('pendingTag')}</span>
+            </div>
+            <small style="color:var(--muted); display:block;">${esc(sub.task)}</small>
+            <div class="code-box">${esc(sub.code)}</div>
+            ${sub.graded
+              ? `<small style="color:var(--green-tx);">${tr('commentLabel')}: ${esc(sub.comment || 'OK')}</small>`
+              : `<div class="grade-row">
+                  <input id="sc-${sub.id}" class="score-input" type="number" min="0" max="100" value="95" />
+                  <input id="cm-${sub.id}" class="input" style="flex:1;" type="text" placeholder="${esc(tr('commentPh'))}" />
+                  <button class="btn btn-green" onclick="gradeSub(${sub.id})">${tr('gradeBtn')}</button>
+                </div>`
+            }
+          </div>
+        `).join('');
+      }
+
+      document.getElementById('published-tasks').innerHTML = tasks.map((tItem) => `
+        <div class="list-item">
+          <div>
+            <strong>${esc((tLang === 'ru' && tItem.titleRu) ? tItem.titleRu : tItem.title)}</strong>
+            <small>${esc((tLang === 'ru' && tItem.subjectRu) ? tItem.subjectRu : (tItem.subject || 'Python'))}</small>
+          </div>
+          <span class="grade-pill g-b">${esc((tLang === 'ru' && tItem.dueRu) ? tItem.dueRu : (tItem.due || tr('noDeadline')))}</span>
+        </div>
+      `).join('');
+    }
+
+    window.gradeSub = function (id) {
+      const sub = submissions.find((x) => x.id === id);
+      if (!sub) return;
+      sub.score = document.getElementById(`sc-${id}`).value || 90;
+      sub.comment = document.getElementById(`cm-${id}`).value.trim() || (tLang === 'ru' ? 'Принято без замечаний' : 'Ескертусіз қабылданды');
+      sub.graded = true;
+      Store.saveSubmissions(submissions);
+      Store.awardStudentGameHub(sub.email || sub.student, 40, 15);
+      Store.addTeacherTotalGold(15);
+      renderAll();
+      toast(tLang === 'ru'
+        ? `Работа ${sub.student} оценена (+15 крон в Game Hub)`
+        : `${sub.student} жұмысы бағаланды (+15 крон Game Hub-қа түсті)`);
+    };
+
+    document.getElementById('publish-task-btn').addEventListener('click', () => {
+      const titleEl = document.getElementById('new-task-title');
+      const dateEl = document.getElementById('new-task-date');
+      if (!titleEl.value.trim()) return;
+      tasks.unshift({
+        id: Date.now(),
+        subject: tLang === 'ru' ? 'Основы программирования' : 'Бағдарламалау негіздері',
+        title: titleEl.value.trim(),
+        due: dateEl.value || tr('noDeadline'),
+        format: 'PY / PDF',
+        daysLeft: tLang === 'ru' ? 'Осталось 3 дня' : '3 күн қалды',
+        status: 'open',
+        fileName: '',
+      });
+      Store.saveTasks(tasks);
+      titleEl.value = '';
+      dateEl.value = '';
+      renderSubmissions();
+      toast(tLang === 'ru' ? 'Новое задание опубликовано студентам' : 'Жаңа тапсырма студенттерге жарияланды');
+    });
+
+    function renderScrolls() {
+      const wrap = document.getElementById('scrolls-list');
+      wrap.innerHTML = scrolls.map((r) => `
+        <div class="list-item">
+          <div>
+            <strong>${esc(r.student)}</strong>
+            <small>${esc(r.task)}</small>
+          </div>
+          ${r.status === 'pending'
+            ? `<div style="display:flex; gap:8px;">
+                <button class="btn btn-green" onclick="resolveScroll(${r.id},'approved')">${tr('approveBtn')}</button>
+                <button class="btn btn-red" onclick="resolveScroll(${r.id},'rejected')">${tr('rejectBtn')}</button>
+              </div>`
+            : `<span class="grade-pill ${r.status === 'approved' ? 'g-a' : 'g-f'}">${r.status === 'approved' ? tr('approvedTag') : tr('rejectedTag')}</span>`
+          }
+        </div>
+      `).join('');
+    }
+
+    window.resolveScroll = function (id, status) {
+      const r = scrolls.find((x) => x.id === id);
+      if (r) r.status = status;
+      Store.saveScrolls(scrolls);
+      renderAll();
+      toast(status === 'approved'
+        ? (tLang === 'ru' ? 'Дедлайн продлён на +24 часа' : 'Дедлайн +24 сағатқа ұзартылды')
+        : (tLang === 'ru' ? 'Заявка отклонена' : 'Сұраныс қабылданбады'));
+    };
+
+    function renderNews() {
+      document.getElementById('news-list').innerHTML = announcements.map((n) => `
+        <div class="list-item" style="display:block;">
+          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
+            <strong>${esc((tLang === 'ru' && n.titleRu) ? n.titleRu : n.title)}</strong>
+            <small class="mono-num">${esc(n.date || '')}</small>
+          </div>
+          <small style="display:block; color:var(--text-2);">${esc((tLang === 'ru' && n.bodyRu) ? n.bodyRu : n.body)}</small>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('publish-news-btn').addEventListener('click', () => {
+      const tEl = document.getElementById('news-title');
+      const bEl = document.getElementById('news-body');
+      if (!tEl.value.trim()) return;
+      announcements.unshift({
+        id: Date.now(),
+        title: tEl.value.trim(),
+        body: bEl.value.trim(),
+        date: new Date().toLocaleDateString('ru-RU'),
+      });
+      Store.saveAnnouncements(announcements);
+      tEl.value = '';
+      bEl.value = '';
+      renderNews();
+      toast(tLang === 'ru' ? 'Объявление отправлено студентам' : 'Хабарландыру студенттерге жіберілді');
+    });
+
+    function renderOverview() {
+      const students = getStudents();
+      const present = students.filter((s) => s.att !== 'a').length;
+      const attPct = students.length ? Math.round((present / students.length) * 100) : 0;
+      const groupAvg = students.length
+        ? (students.reduce((acc, s) => acc + calcAvg(s), 0) / students.length).toFixed(1)
+        : '0.0';
+      const pendingSubs = submissions.filter((s) => !s.graded).length;
+      const pendingReqs = scrolls.filter((r) => r.status === 'pending').length;
+
+      document.getElementById('kpi-att').textContent = `${attPct}%`;
+      document.getElementById('kpi-avg').textContent = groupAvg;
+      document.getElementById('kpi-subs').textContent = pendingSubs;
+      document.getElementById('kpi-gold').textContent = `${Store.getTeacherTotalGold()} крон`;
+      document.getElementById('nav-sub-badge').textContent = pendingSubs;
+      document.getElementById('nav-req-badge').textContent = pendingReqs;
+
+      const attMap = {
+        p: { label: tr('attFullP'), cls: 'g-a' },
+        l: { label: tr('attFullL'), cls: 'g-c' },
+        a: { label: tr('attFullA'), cls: 'g-f' },
+      };
+
+      document.getElementById('overview-mini-journal').innerHTML = students.map((s) => {
+        const avg = calcAvg(s);
+        const g = letterGrade(avg);
+        const aInf = attMap[s.att] || attMap.p;
+        return `
+          <tr>
+            <td><strong>${esc(s.name)}</strong></td>
+            <td><span class="grade-pill ${aInf.cls}">${esc(aInf.label)}</span></td>
+            <td class="mono-num">${s.rk}</td>
+            <td><span class="grade-pill ${g.cls}">${g.text}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      const atRisk = students.filter((s) => calcAvg(s) < 70 || s.att === 'a');
+      document.getElementById('risk-list').innerHTML = atRisk.length
+        ? atRisk.map((s) => `
+            <div class="list-item risk-item">
+              <div>
+                <strong>${esc(s.name)}</strong>
+                <small>${tr('avgTxt')}: <span class="mono-num">${calcAvg(s)}</span> · ${s.att === 'a' ? tr('absentTxt') : tr('lowScoreTxt')}</small>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="grade-pill g-f">${s.att === 'a' ? tr('absentTxt') : '< 70'}</span>
+                <button class="btn" style="padding:4px 9px; font-size:0.74rem;" onclick="notifyRiskStudent('${esc(s.name)}','${esc(s.email || '')}')" type="button">${esc(tr('notifyBtn'))}</button>
+              </div>
+            </div>
+          `).join('')
+        : `<p style="color:var(--green-tx); font-size:0.84rem; margin:0;">${tr('allGood')}</p>`;
+    }
+
+    window.notifyRiskStudent = function (name, email) {
+      const teacherName = document.getElementById('teacher-name').textContent || 'Данияр Әбілов';
+      Store.sendStudentAlert(
+        email,
+        name,
+        `Оқытушыдан ескерту (${teacherName})`,
+        `Уведомление от преподавателя (${teacherName})`,
+        'Үлгерім немесе қатысу бойынша В-304 кабинетіндегі кеңеске (Office Hours) келуіңізді сұраймын.',
+        'Приглашаю на консультацию (Office Hours, каб. В-304) по вопросам посещаемости и текущего рейтинга.'
+      );
+      toast(tLang === 'ru'
+        ? `Уведомление отправлено в личный кабинет ${name}`
+        : `${name} жеке кабинетіне ескерту жіберілді`);
+    };
+
+    function renderAll() {
+      renderOverview();
+      renderJournal();
+      renderSubmissions();
+      renderScrolls();
+      renderNews();
+    }
+
+    // QR-перекличка
+    let qrInterval = null;
+    let qrSec = 120;
+    const qrModal = document.getElementById('qr-modal');
+
+    document.getElementById('open-qr-btn').addEventListener('click', () => {
+      qrSec = 120;
+      const sess = Store.startAttendanceSession(currentGroup, 180);
+      const scannedCount = getStudents().filter((s) => s.att === 'p').length;
+      document.getElementById('qr-group-label').textContent = DICT[tLang].qrGroup(currentGroup);
+      document.getElementById('qr-pin').textContent = sess.pin;
+      document.getElementById('qr-scanned').textContent = scannedCount;
+      qrModal.classList.remove('hidden');
+      clearInterval(qrInterval);
+      qrInterval = setInterval(() => {
+        if (qrSec > 0) qrSec--;
+        const m = String(Math.floor(qrSec / 60)).padStart(2, '0');
+        const s = String(qrSec % 60).padStart(2, '0');
+        document.getElementById('qr-timer').textContent = `${m}:${s}`;
+      }, 1000);
+    });
+
+    document.getElementById('qr-sim-btn').addEventListener('click', () => {
+      const absent = getStudents().find((s) => s.att !== 'p');
+      if (absent) {
+        absent.att = 'p';
+        Store.saveTeacherGroups(groupsData);
+        renderAll();
+        document.getElementById('qr-scanned').textContent = getStudents().filter((s) => s.att === 'p').length;
+        toast(tLang === 'ru' ? `${absent.name} отмечен по QR` : `${absent.name} QR арқылы белгіленді`);
+      } else {
+        toast(tLang === 'ru' ? 'Все студенты уже отмечены' : 'Барлық студент белгіленіп қойды');
+      }
+    });
+
+    document.getElementById('qr-close-btn').addEventListener('click', () => {
+      clearInterval(qrInterval);
+      qrModal.classList.add('hidden');
+    });
+
+    document.getElementById('teacher-logout-link').addEventListener('click', () => {
+      Store.setCurrentUser(null);
+    });
+
+    function updateTeacherClock() {
+      const now = new Date();
+      const loc = tLang === 'ru' ? 'ru-RU' : 'kk-KZ';
+      document.getElementById('t-clock-time').textContent = now.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      document.getElementById('t-clock-date').textContent = now.toLocaleDateString(loc, { day: 'numeric', month: 'short' });
+    }
+
+    function applyTeacherLang(lang) {
+      tLang = lang === 'ru' ? 'ru' : 'kk';
+      Store.setLang(tLang);
+      document.documentElement.lang = tLang;
+      document.querySelectorAll('.t-lang button').forEach((b) => b.classList.toggle('active', b.dataset.tlang === tLang));
+
+      document.querySelectorAll('[data-ti]').forEach((el) => {
+        el.textContent = tr(el.dataset.ti);
+      });
+      document.querySelectorAll('[data-ti-ph]').forEach((el) => {
+        el.placeholder = tr(el.dataset.tiPh);
+      });
+
+      document.getElementById('crumb-title').textContent = tr(tabKeys[currentTabId] || 'tabOverview');
+
+      const user = Store.getCurrentUser();
+      const name = user && user.role === 'teacher' ? user.name : 'Данияр Әбілов';
+      const firstName = name.trim().split(/\s+/)[0];
+      const honorific = (user && user.title) || 'ағай';
+      document.getElementById('teacher-name').textContent = name;
+      document.getElementById('teacher-avatar').textContent = Store.getInitials(name);
+      document.getElementById('teacher-greeting').textContent = DICT[tLang].greet(firstName, honorific);
+      document.getElementById('group-subtitle').textContent = DICT[tLang].sub(currentGroup);
+
+      updateTeacherClock();
+      renderAll();
+    }
+
+    document.querySelectorAll('.t-lang button').forEach((btn) => {
+      btn.addEventListener('click', () => applyTeacherLang(btn.dataset.tlang));
+    });
+
+    // Subtle cursor spotlight on panels
+    document.addEventListener('pointermove', (e) => {
+      const card = e.target.closest?.('.panel, .stat-card');
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      card.style.setProperty('--spot-x', `${e.clientX - r.left}px`);
+      card.style.setProperty('--spot-y', `${e.clientY - r.top}px`);
+    });
+
+    // Live Cross-Tab Sync (updates instantly when student submits work, requests scroll, or enters PIN)
+    window.addEventListener('storage', () => {
+      groupsData = Store.getTeacherGroups();
+      submissions = Store.getSubmissions();
+      tasks = Store.getTasks();
+      scrolls = Store.getScrolls();
+      announcements = Store.getAnnouncements();
+      renderAll();
+      if (!qrModal.classList.contains('hidden')) {
+        document.getElementById('qr-scanned').textContent = getStudents().filter((s) => s.att === 'p').length;
+      }
+    });
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('service-worker.js').catch(() => {});
+    }
+
+    applyTeacherLang(tLang);
+    setInterval(updateTeacherClock, 1000);
+  </script>
+</body>
+</html>

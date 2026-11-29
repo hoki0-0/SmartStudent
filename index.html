@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0F1115" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="SmartStudent" />
+  <title>SmartStudent — Кампус өміріне арналған бір кеңістік</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" href="icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ==================== INTRO ==================== -->
+  <div id="intro-overlay" class="intro-overlay">
+    <video id="intro-video" class="intro-video" autoplay muted loop playsinline>
+      <source src="intro-bg.mp4" type="video/mp4" />
+    </video>
+    <div class="intro-scrim"></div>
+
+    <div class="intro-content">
+      <div class="intro-logo">S</div>
+      <h1 class="intro-title">SmartStudent</h1>
+      <p class="intro-subtitle" data-i18n="introSub">Оқуға көбірек уақыт. Сенің күнің. Сенің кампусың.</p>
+
+      <div class="intro-actions">
+        <button id="enter-btn" class="btn btn-intro-primary" type="button" data-i18n="enterBtn">Кіру</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== UPGRADED MUSIC PLAYER ==================== -->
+  <div id="music-player" class="music-player hidden">
+    <div id="music-search-popup" class="music-search-popup hidden">
+      <div class="music-search-bar">
+        <input id="music-search-input" type="text" data-i18n-placeholder="musicPlaceholder" placeholder="Ән, альбом немесе орындаушы..." />
+        <button id="music-search-btn" class="player-btn" type="button" aria-label="Search">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </button>
+      </div>
+      <div id="music-results" class="music-results">
+        <p class="muted small" data-i18n="musicHint">Іздеу үшін ән атауын жазыңыз</p>
+      </div>
+    </div>
+
+    <button id="player-expand-btn" class="player-mini-btn" type="button" title="Музыка" aria-label="Open music player">
+      <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+    </button>
+
+    <div class="player-bar">
+      <div class="player-top">
+        <div id="track-cover" class="track-cover">
+          <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+        </div>
+        <div class="player-meta">
+          <span id="track-name" class="track-name" data-i18n="defaultTrack">Фондық әуен</span>
+          <span id="track-artist" class="track-sub" data-i18n="defaultArtist">SmartStudent Ambient</span>
+          <span id="track-album" class="track-album" data-i18n="defaultAlbum">Кампус фоны · Web Audio</span>
+        </div>
+        <button id="open-search-btn" class="player-btn" type="button" title="Ән іздеу / Поиск трека" aria-label="Search music">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        </button>
+        <button id="player-collapse-btn" class="player-btn" type="button" title="Свернуть" aria-label="Minimize player">✕</button>
+      </div>
+
+      <div class="player-progress-row">
+        <span id="audio-cur" class="player-time">0:00</span>
+        <input id="audio-progress" class="audio-progress" type="range" min="0" max="100" step="0.1" value="0" />
+        <span id="audio-dur" class="player-time">0:00</span>
+      </div>
+
+      <div class="player-controls">
+        <div class="player-btns">
+          <button id="seek-back" class="player-btn seek-btn" type="button" title="-5 сек">−5с</button>
+          <button id="sound-toggle" class="player-btn" type="button" title="Play / Pause" aria-label="Play or Pause">
+            <svg class="icon" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21 6 3"/></svg>
+          </button>
+          <button id="seek-fwd" class="player-btn seek-btn" type="button" title="+5 сек">+5с</button>
+        </div>
+        <div class="player-vol-wrap">
+          <svg class="icon" style="color:#94a3b8;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <input id="volume-slider" class="volume-slider" type="range" min="0" max="1" step="0.05" value="0.4" />
+        </div>
+      </div>
+    </div>
+    <audio id="bg-audio" loop></audio>
+  </div>
+
+  <!-- ==================== WELCOME SCREEN ==================== -->
+  <div id="welcome-view" class="welcome-view">
+    <header class="welcome-header">
+      <div class="welcome-container welcome-nav">
+        <div class="brand">
+          <div class="brand-logo">S</div>
+          <span class="brand-name">SmartStudent</span>
+        </div>
+        <nav class="welcome-links">
+          <div class="lang-switch" aria-label="Language">
+            <button class="lang-btn active" data-lang="kk" type="button">ҚАЗ</button>
+            <button class="lang-btn" data-lang="ru" type="button">РУС</button>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="welcome-container welcome-hero">
+      <section class="hero-left">
+        <div>
+          <span class="hero-kicker" data-i18n="heroKicker">Кампус өміріне арналған бір кеңістік</span>
+          <h1 class="hero-title" data-i18n="heroTitle">Оқуға көбірек уақыт.<br />Қалғаны — осында.</h1>
+          <p class="hero-subtitle" data-i18n="heroSub">
+            Сабақ кестесі, тапсырмалар, тегін кітапхана, студенттік жеңілдіктер және Game Hub —
+            барлығы бір жүйеде. SmartStudent студент пен оқытушыны тікелей байланыстырады.
+          </p>
+        </div>
+
+        <div class="campus-board card">
+          <div class="campus-board-top">
+            <span class="campus-board-label" data-i18n="boardStatusLabel">КАМПУС ПАНЕЛІ · LIVE SYNC</span>
+            <span class="status-tag status-green mono-num" id="welcome-live-clock">--:--:--</span>
+          </div>
+          <div class="campus-metrics-row">
+            <div class="hero-metric">
+              <strong>48+</strong>
+              <span data-i18n="metricBooks">Тегін оқулық</span>
+            </div>
+            <div class="hero-metric">
+              <strong>−20%</strong>
+              <span data-i18n="metricDiscounts">Студенттік жеңілдік</span>
+            </div>
+            <div class="hero-metric">
+              <strong>10 / 15</strong>
+              <span data-i18n="weekProgress">10 / 15 апта</span>
+            </div>
+          </div>
+          <div class="campus-live-strip">
+            <span data-i18n="bannerSub">Арқа технологиялар институты · Астана · 2026–2027</span>
+            <span class="mono-num" style="color:var(--accent); font-weight:700;">v2.4 PRO</span>
+          </div>
+        </div>
+      </section>
+
+      <aside class="login-card">
+        <h2 data-i18n="welcomeTitle">Қош келдіңіз!</h2>
+        <p class="muted small" data-i18n="welcomeSub">Жалғастыру үшін рөліңізді таңдап, жүйеге кіріңіз.</p>
+
+        <div class="role-switch" role="tablist">
+          <button class="role-btn active" data-role="student" type="button" data-i18n="roleStudent">Студент</button>
+          <button class="role-btn" data-role="teacher" type="button" data-i18n="roleTeacher">Оқытушы</button>
+        </div>
+
+        <form id="login-form" class="login-form" novalidate>
+          <label class="field">
+            <span data-i18n="emailLabel">Институт поштасы</span>
+            <input type="email" id="login-email" value="nurbi@arqa.edu.kz" placeholder="name@arqa.edu.kz" required />
+          </label>
+
+          <label class="field">
+            <span data-i18n="passLabel">Құпиясөз</span>
+            <input type="password" id="login-password" data-i18n-placeholder="passPlaceholder" placeholder="Құпиясөзді енгізіңіз" required />
+          </label>
+
+          <p id="login-error" class="login-error"></p>
+
+          <button id="real-login-btn" class="btn btn-primary btn-full" type="submit" data-i18n="enterBtn">Кіру</button>
+        </form>
+
+        <div class="quick-demo-box">
+          <div class="quick-demo-label" data-i18n="quickDemoLabel">Жылдам кіру (Демо аккаунттар)</div>
+          <div class="quick-demo-chips">
+            <button class="demo-chip" data-quick-email="nurbi@arqa.edu.kz" data-quick-pass="1234" type="button" data-i18n="chipNurbi">Нұрби · Студент</button>
+            <button class="demo-chip" data-quick-email="aidana.sarsen@arqa.edu.kz" data-quick-pass="1234" type="button" data-i18n="chipAidana">Айдана · Студент</button>
+            <button class="demo-chip" data-quick-email="teacher@arqa.edu.kz" data-quick-pass="admin" type="button" data-i18n="chipTeacher">Данияр ағай · Оқытушы</button>
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <section class="welcome-container feature-grid">
+      <article class="feature-card">
+        <h4 data-i18n="feat1Title">Бәрі ретімен</h4>
+        <p data-i18n="feat1Desc">Кесте, бағалар, қатысу және мерзімдер бір панельде жинақталған.</p>
+      </article>
+      <article class="feature-card">
+        <h4 data-i18n="feat2Title">Тікелей байланыс</h4>
+        <p data-i18n="feat2Desc">Тапсырма жіберу, оқытушымен кеңесу және хабарландырулар бірден синхрондалады.</p>
+      </article>
+      <article class="feature-card">
+        <h4 data-i18n="feat3Title">Оқу және мотивация</h4>
+        <p data-i18n="feat3Desc">Тегін кітапхана, студенттік жеңілдіктер және Game Hub марапат жүйесі.</p>
+      </article>
+    </section>
+
+    <footer class="welcome-container welcome-footer">
+      <span data-i18n="footerLeft">© 2026 SmartStudent · Арқа технологиялар институты</span>
+      <span data-i18n="footerRight">Студенттік экожүйе прототипі</span>
+    </footer>
+  </div>
+
+  <!-- ==================== APP VIEW ==================== -->
+  <div id="app-view" class="app-view hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-top">
+        <div class="brand brand-light">
+          <div class="brand-logo">S</div>
+          <span class="brand-name">SmartStudent</span>
+        </div>
+
+        <button class="gamehub-btn" id="gamehub-placeholder" type="button">
+          <span style="display:inline-flex; align-items:center; gap:8px;">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            Game Hub
+          </span>
+          <span class="soon-tag">LIVE</span>
+        </button>
+
+        <div class="nav-label" data-i18n="navGroupLabel">СТУДЕНТ КЕҢІСТІГІ</div>
+        <nav class="sidebar-nav" id="sidebar-nav">
+          <button class="nav-item active" data-section="dashboard" type="button">
+            <span data-i18n="secDashboard">Басты бет</span>
+          </button>
+          <button class="nav-item" data-section="journal" type="button">
+            <span data-i18n="secJournal">Күнделік және журнал</span>
+          </button>
+          <button class="nav-item" data-section="tasks" type="button">
+            <span data-i18n="secTasks">Тапсырмалар</span>
+            <span class="nav-badge" id="tasks-nav-badge">2</span>
+          </button>
+          <button class="nav-item" data-section="flashcards" type="button">
+            <span data-i18n="secFlashcards">Флеш-карталар</span>
+          </button>
+          <button class="nav-item" data-section="library" type="button">
+            <span data-i18n="secLibrary">Кітапхана</span>
+          </button>
+          <button class="nav-item" data-section="store" type="button">
+            <span data-i18n="secStore">Студент дүкені</span>
+          </button>
+          <button class="nav-item" data-section="wallet" type="button">
+            <span data-i18n="secWallet">Цифрлық әмиян</span>
+          </button>
+          <button class="nav-item" data-section="teachers" type="button">
+            <span data-i18n="secTeachers">Оқытушылар</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-bottom">
+        <div class="support-card">
+          <strong data-i18n="supportTitle">Сұрағыңыз бар ма?</strong>
+          <p data-i18n="supportSub">Кампус қолдау қызметі тәулік бойы көмектеседі.</p>
+        </div>
+        <button class="logout-btn" id="reset-demo-btn" type="button" style="margin-bottom:7px;" data-i18n="resetDemoBtn">Демо деректерді жаңарту</button>
+        <button class="logout-btn" id="logout-btn" type="button" data-i18n="logoutBtn">Аккаунттан шығу</button>
+        <div class="sidebar-version">SmartStudent · v2.4 PRO</div>
+      </div>
+    </aside>
+
+    <div class="app-main">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Menu">☰</button>
+          <div class="breadcrumbs">
+            <span class="muted" data-i18n="navCabinet">Жеке кабинет</span>
+            <span class="muted">›</span>
+            <strong id="breadcrumb-current">Басты бет</strong>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="class-pill" id="class-ticker">
+            <span class="class-pill-dot"></span>
+            <span id="class-ticker-text">—</span>
+          </div>
+
+          <button class="cmd-trigger" id="cmd-open-btn" type="button" title="Ctrl + K">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+            <kbd>Ctrl K</kbd>
+          </button>
+
+          <button class="btn btn-outline btn-sm" id="id-open-btn" type="button" data-i18n="studentIdBtn">ID</button>
+
+          <div class="notif-wrap">
+            <button class="icon-btn" id="notif-btn" type="button" aria-label="Notifications">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+              <span class="notif-badge" id="notif-badge">3</span>
+            </button>
+            <div class="notif-menu hidden" id="notif-menu">
+              <div class="notif-head">
+                <strong style="font-size:0.86rem;" data-i18n="notifTitle">Хабарламалар</strong>
+                <button class="link-btn" id="notif-clear-btn" type="button" data-i18n="notifReadAll">Барлығын оқу</button>
+              </div>
+              <div class="notif-list" id="notif-list"></div>
+            </div>
+          </div>
+
+          <div class="live-clock" title="Ағымдағы уақыт / Текущее время">
+            <strong id="live-clock">00:00:00</strong>
+            <span id="live-date">—</span>
+          </div>
+
+          <div class="lang-switch" aria-label="Language">
+            <button class="lang-btn active" data-lang="kk" type="button">ҚАЗ</button>
+            <button class="lang-btn" data-lang="ru" type="button">РУС</button>
+          </div>
+
+          <div class="user-profile">
+            <div class="avatar" id="user-avatar">НШ</div>
+            <div class="user-meta">
+              <strong id="user-name">Нұрби Шамшиден</strong>
+              <span id="user-group">2ПО-225 · 2-курс</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- 1. DASHBOARD -->
+        <section id="section-dashboard" class="page-section active">
+          <div class="page-head">
+            <div>
+              <h1 id="dash-greeting">Қайырлы күн, Нұрби!</h1>
+              <p class="muted" id="dash-date">Жүктелуде...</p>
+            </div>
+            <button class="btn btn-outline btn-sm" data-go="journal" type="button" data-i18n="goJournalBtn">Күнделікке өту</button>
+          </div>
+
+          <div class="student-bento">
+            <!-- Крупный главный блок: ближайшая пара + живой таймер -->
+            <article class="bento-card bento-next-class">
+              <div class="bento-next-top">
+                <span class="status-tag status-green" id="next-class-badge">Келесі сабақ</span>
+                <span class="bento-room-tag" id="next-class-room">В-304 · 09:00–10:20</span>
+              </div>
+
+              <div>
+                <h2 class="bento-class-title" id="next-class-title">Бағдарламалау негіздері</h2>
+                <p class="bento-class-meta" id="next-class-teacher">Данияр Әбілов · Лекция / Практика</p>
+              </div>
+
+              <div class="bento-timer-row">
+                <div>
+                  <span class="bento-timer-label" id="next-class-timer-label">Басталуына дейін</span>
+                  <div class="bento-timer" id="next-class-timer">00:42:18</div>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <button class="btn btn-primary btn-sm" id="open-att-pin-btn" type="button">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/></svg>
+                    <span data-i18n="checkInPinBtn">Белгілену (PIN)</span>
+                  </button>
+                  <button class="btn btn-outline btn-sm" data-go="journal" type="button" data-i18n="fullSchedule">Толық кесте →</button>
+                </div>
+              </div>
+            </article>
+
+            <!-- Компактные блоки: Кошелёк, Стрик и Быстрый вход в Квиз-дуэль -->
+            <div class="bento-side-stack">
+              <article class="bento-card bento-mini clickable" data-go="wallet" title="Цифрлық әмиян">
+                <div class="bento-kicker">
+                  <span data-i18n="bentoWalletLabel">Цифрлық әмиян</span>
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+                </div>
+                <strong class="bento-val">120 000 ₸</strong>
+                <div class="bento-sub">
+                  <span class="status-tag status-amber"><span id="dash-crowns-val">120</span> <span data-i18n="crownsUnit">крон</span></span>
+                </div>
+              </article>
+
+              <article class="bento-card bento-mini">
+                <div class="bento-kicker">
+                  <span data-i18n="bentoStreakLabel">Үздіксіз стрик</span>
+                  <svg class="icon" style="color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                </div>
+                <strong class="bento-val" id="dash-streak-val">12 күн</strong>
+                <div class="streak-bars" aria-hidden="true">
+                  <span class="streak-bar lit"></span>
+                  <span class="streak-bar lit"></span>
+                  <span class="streak-bar lit"></span>
+                  <span class="streak-bar lit"></span>
+                  <span class="streak-bar lit"></span>
+                  <span class="streak-bar lit"></span>
+                  <span class="streak-bar lit"></span>
+                </div>
+              </article>
+
+              <article class="bento-card bento-duel-card">
+                <div class="bento-duel-info">
+                  <strong data-i18n="bentoDuelTitle">Квиз-дуэль 1v1</strong>
+                  <span data-i18n="bentoDuelSub">Жылдам матч · +75 XP рейтингке</span>
+                </div>
+                <a class="btn btn-primary btn-sm" href="gamehub.html#arena" data-i18n="bentoDuelBtn">Шайқасқа →</a>
+              </article>
+            </div>
+          </div>
+
+          <div class="dashboard-grid">
+            <article class="card">
+              <div class="card-head">
+                <h3 data-i18n="todaySchedule">Бүгінгі күнделік</h3>
+                <button class="link-btn" data-go="journal" type="button" data-i18n="fullSchedule">Толық кесте →</button>
+              </div>
+              <div class="schedule-list">
+                <div class="schedule-item current">
+                  <div class="schedule-time">09:00–10:20</div>
+                  <div class="schedule-info">
+                    <strong data-i18n="subProg">Бағдарламалау негіздері</strong>
+                    <span>В-304 · Данияр Әбілов</span>
+                  </div>
+                  <span class="status-tag status-blue" data-i18n="nowTag">Қазір</span>
+                </div>
+                <div class="schedule-item">
+                  <div class="schedule-time">10:40–12:00</div>
+                  <div class="schedule-info">
+                    <strong data-i18n="subMath">Жоғары математика</strong>
+                    <span>А-212 · Айсұлу Омарова</span>
+                  </div>
+                </div>
+                <div class="schedule-item">
+                  <div class="schedule-time">13:00–14:20</div>
+                  <div class="schedule-info">
+                    <strong data-i18n="subEng">Академиялық ағылшын тілі</strong>
+                    <span>С-108 · Меруерт Қасым</span>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <h3 data-i18n="upcomingDeadlines">Алдағы мерзімдер</h3>
+                <button class="link-btn" data-go="tasks" type="button" data-i18n="allLink">Барлығы →</button>
+              </div>
+              <div class="deadline-list" id="dash-deadlines"></div>
+            </article>
+          </div>
+
+          <!-- УДОБСТВА ДЛЯ СТУДЕНТОВ: ФОКУС-ТАЙМЕР + БЫСТРЫЕ ЗАМЕТКИ -->
+          <div class="dashboard-grid">
+            <article class="card">
+              <div class="card-head">
+                <h3 data-i18n="pomoTitle">Фокус-таймер (Pomodoro)</h3>
+                <span class="status-tag status-green" id="pomo-sessions">0 сессия · +25 XP</span>
+              </div>
+              <div class="pomo-modes">
+                <button class="demo-chip active" id="pomo-mode-study" type="button" data-i18n="pomoStudy">Оқу 25 мин</button>
+                <button class="demo-chip" id="pomo-mode-break" type="button" data-i18n="pomoBreak">Үзіліс 5 мин</button>
+              </div>
+              <div class="pomo-display" id="pomo-display">25:00</div>
+              <div class="pomo-controls">
+                <button class="btn btn-primary btn-sm" id="pomo-start-btn" type="button" data-i18n="pomoStart">Бастау</button>
+                <button class="btn btn-outline btn-sm" id="pomo-reset-btn" type="button" data-i18n="pomoReset">Қалпына келтіру</button>
+              </div>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <h3 data-i18n="notesTitle">Жеке чек-лист (Жылдам жазбалар)</h3>
+                <span class="muted small" id="notes-count">0/0</span>
+              </div>
+              <form id="note-form" class="note-form">
+                <input id="note-input" type="text" data-i18n-placeholder="notePlaceholder" placeholder="Жаңа іс қосу..." />
+                <button class="btn btn-primary btn-sm" type="submit" data-i18n="addBtn">Қосу</button>
+              </form>
+              <div class="notes-list" id="notes-list"></div>
+            </article>
+          </div>
+
+          <div class="dashboard-grid">
+            <article class="card">
+              <div class="card-head">
+                <h3 data-i18n="campusNews">Кампус жаңалықтары және хабарландырулар</h3>
+              </div>
+              <div class="news-list" id="dash-news-list"></div>
+            </article>
+
+            <article class="card">
+              <div class="card-head">
+                <h3 data-i18n="xpCardTitle">Тәжірибе шкаласы (XP) және жетістіктер</h3>
+                <span class="xp-lvl-pill" id="dash-xp-lvl">LVL 7</span>
+              </div>
+
+              <div class="xp-header-meta">
+                <span class="muted small" data-i18n="xpNextRank">Келесі деңгейге прогресс</span>
+                <span class="xp-readout" id="dash-xp-readout">680 / 1 000 XP</span>
+              </div>
+
+              <div class="xp-segments" id="dash-xp-segments">
+                <span class="xp-seg filled"></span>
+                <span class="xp-seg filled"></span>
+                <span class="xp-seg filled"></span>
+                <span class="xp-seg filled"></span>
+                <span class="xp-seg filled"></span>
+                <span class="xp-seg filled"></span>
+                <span class="xp-seg filled"></span>
+                <span class="xp-seg"></span>
+                <span class="xp-seg"></span>
+                <span class="xp-seg"></span>
+              </div>
+
+              <div class="ach-grid">
+                <div class="ach-badge">
+                  <div class="ach-icon">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/><path d="m9 12 2 2 4-4"/></svg>
+                  </div>
+                  <strong data-i18n="ach1Title">Қарызсыз спринт</strong>
+                  <span>98% ATT</span>
+                </div>
+                <div class="ach-badge">
+                  <div class="ach-icon">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                  </div>
+                  <strong data-i18n="ach2Title">Python шебері</strong>
+                  <span>95 / 100</span>
+                </div>
+                <div class="ach-badge">
+                  <div class="ach-icon">
+                    <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                  </div>
+                  <strong data-i18n="ach3Title">12 күн серия</strong>
+                  <span>STREAK</span>
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; padding-top:10px; border-top:1px solid var(--border); font-size:0.78rem;" class="muted">
+                <span data-i18n="sessionDate">Қысқы сессия: 21 желтоқсаннан басталады.</span>
+                <span class="mono-num" data-i18n="weekProgress">10 / 15 апта</span>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <!-- 2. JOURNAL -->
+        <section id="section-journal" class="page-section">
+          <div class="page-head">
+            <div>
+              <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:3px;">
+                <h1 style="margin:0;" data-i18n="secJournal">Күнделік және журнал</h1>
+                <span class="status-tag status-green" id="scholarship-pill">Стипендия сақталды</span>
+              </div>
+              <p class="muted" id="journal-meta">Нұрби Шамшиден · 2ПО-225 · Орташа балл: 91,8 · Қатысу: 98%</p>
+            </div>
+            <div class="subtabs" id="journal-tabs">
+              <button class="subtab active" data-jtab="grades" type="button" data-i18n="tabGrades">Бағалар журналы</button>
+              <button class="subtab" data-jtab="week" type="button" data-i18n="tabWeek">Апталық кесте</button>
+            </div>
+          </div>
+
+          <div id="jtab-grades" class="jtab-panel active">
+            <div class="card table-wrap" style="margin-bottom: 18px;">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="colSubject">Пән атауы</th>
+                    <th data-i18n="colTeacher">Оқытушы</th>
+                    <th data-i18n="colAtt">Қатысу</th>
+                    <th data-i18n="colScore">Аралық балл</th>
+                    <th data-i18n="colStatus">Мәртебе</th>
+                  </tr>
+                </thead>
+                <tbody id="student-grades-body"></tbody>
+              </table>
+            </div>
+
+            <!-- КАЛЬКУЛЯТОР ЭКЗАМЕНА И СТИПЕНДИИ -->
+            <article class="card">
+              <div class="card-head">
+                <h3 data-i18n="examCalcTitle">Емтихан және стипендия калькуляторы (60% РК + 40% Емтихан)</h3>
+              </div>
+              <div class="gpa-calc-grid">
+                <label class="field">
+                  <span data-i18n="calcRkLabel">Ағымдағы рейтинг (РК, 0–100)</span>
+                  <input type="number" id="calc-rk" min="0" max="100" value="88" />
+                </label>
+                <label class="field">
+                  <span data-i18n="calcTargetLabel">Мақсатты қорытынды балл</span>
+                  <select id="calc-target">
+                    <option value="90">90+ (A · Өте жақсы / Отлично)</option>
+                    <option value="75">75+ (B+ · Стипендия)</option>
+                    <option value="70">70+ (B · Жақсы / Хорошо)</option>
+                  </select>
+                </label>
+                <div class="gpa-result-box" id="calc-result">—</div>
+              </div>
+            </article>
+          </div>
+
+          <div id="jtab-week" class="jtab-panel">
+            <div class="week-grid">
+              <article class="card">
+                <h4 class="day-title" data-i18n="dayMon">Дүйсенбі</h4>
+                <div class="mini-lesson"><span>09:00</span><strong data-i18n="subProg">Бағдарламалау негіздері</strong><small>В-304</small></div>
+                <div class="mini-lesson"><span>10:40</span><strong data-i18n="subMath">Жоғары математика</strong><small>А-212</small></div>
+                <div class="mini-lesson"><span>13:00</span><strong data-i18n="subEng">Академиялық ағылшын тілі</strong><small>С-108</small></div>
+              </article>
+              <article class="card">
+                <h4 class="day-title" data-i18n="dayTue">Сейсенбі</h4>
+                <div class="mini-lesson"><span>09:00</span><strong data-i18n="subSql">Дерекқорлар (SQL)</strong><small>В-201</small></div>
+                <div class="mini-lesson"><span>10:40</span><strong data-i18n="subWeb">Веб-технологиялар</strong><small>В-305</small></div>
+              </article>
+              <article class="card">
+                <h4 class="day-title" data-i18n="dayWed">Сәрсенбі</h4>
+                <div class="mini-lesson"><span>10:40</span><strong data-i18n="subProg">Бағдарламалау негіздері</strong><small>В-304</small></div>
+                <div class="mini-lesson"><span>13:00</span><strong data-i18n="subMath">Жоғары математика</strong><small>А-212</small></div>
+                <div class="mini-lesson"><span>14:40</span><strong data-i18n="subPe">Дене шынықтыру</strong><small>Спорт зал</small></div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. TASKS -->
+        <section id="section-tasks" class="page-section">
+          <div class="page-head">
+            <div>
+              <h1 data-i18n="myTasksTitle">Менің тапсырмаларым</h1>
+              <p class="muted" data-i18n="myTasksSub">Файлды тіркеп «Жіберу» батырмасын басыңыз — жұмыс оқытушы кабинетіне бірден түседі.</p>
+            </div>
+            <div class="subtabs" id="task-filters">
+              <button class="subtab active" data-tfilter="all" type="button" data-i18n="filterAll">Барлығы</button>
+              <button class="subtab" data-tfilter="open" type="button" data-i18n="filterOpen">Орындау керек</button>
+              <button class="subtab" data-tfilter="sent" type="button" data-i18n="filterSent">Жіберілген</button>
+            </div>
+          </div>
+
+          <div class="tasks-list" id="tasks-list"></div>
+        </section>
+
+        <!-- 3.5. 3D FLASHCARDS -->
+        <section id="section-flashcards" class="page-section">
+          <div class="page-head">
+            <div>
+              <h1 data-i18n="fcTitle">Емтиханға дайындық · 3D Флеш-карталар</h1>
+              <p class="muted" data-i18n="fcSub">Жауапты көру үшін картаны басыңыз. Толық жинақ үшін +60 XP және +30 крон беріледі.</p>
+            </div>
+            <div class="subtabs" id="fc-decks">
+              <button class="subtab active" data-deck="python" type="button">Python</button>
+              <button class="subtab" data-deck="sql" type="button">SQL</button>
+              <button class="subtab" data-deck="math" type="button">Математика</button>
+              <button class="subtab" data-deck="eng" type="button">English</button>
+            </div>
+          </div>
+
+          <article class="card" style="text-align:center;">
+            <div style="display:flex; justify-content:space-between; max-width:620px; margin:0 auto 8px; font-size:0.82rem;">
+              <span class="muted" id="fc-progress-txt">1 / 5</span>
+              <span style="color:var(--accent); font-weight:700;" id="fc-known-txt">Меңгерілді: 0</span>
+            </div>
+            <div class="progress-bar" style="max-width:620px; margin:0 auto 14px; background:var(--surface-2);">
+              <div class="progress-fill" id="fc-progress-fill" style="width:20%; background:var(--accent);"></div>
+            </div>
+
+            <div class="fc-stage">
+              <div class="fc-card" id="fc-card">
+                <div class="fc-face fc-front">
+                  <span class="fc-tag" data-i18n="fcQuestionTag">Сұрақ · Аудару үшін басыңыз</span>
+                  <div class="fc-text" id="fc-front-text">—</div>
+                </div>
+                <div class="fc-face fc-back">
+                  <span class="fc-tag" data-i18n="fcAnswerTag">Жауап</span>
+                  <div class="fc-text" id="fc-back-text">—</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="fc-actions">
+              <button class="btn btn-outline" id="fc-repeat-btn" type="button" data-i18n="fcRepeatBtn">Қайталау</button>
+              <button class="btn btn-primary" id="fc-know-btn" type="button" data-i18n="fcKnowBtn">Білемін!</button>
+            </div>
+          </article>
+        </section>
+
+        <!-- 4. LIBRARY -->
+        <section id="section-library" class="page-section">
+          <div class="page-head">
+            <div>
+              <h1 data-i18n="navFreeLib">Тегін кітапхана</h1>
+              <p class="muted" data-i18n="libSub">48 тегін электронды кітап · Тіркелу қажет емес</p>
+            </div>
+            <input type="search" id="book-search" class="search-input" data-i18n-placeholder="bookSearchPlaceholder" placeholder="Кітап немесе автор іздеу..." />
+          </div>
+
+          <div class="books-grid" id="books-grid">
+            <article class="card book-card" data-title="python бағдарламалау негіздері әбілов программирование">
+              <span class="subject-tag">IT · Python</span>
+              <h3 data-i18n="book1Title">Python бағдарламалау негіздері</h3>
+              <p class="muted small" data-i18n="book1Meta">Д. Әбілов · 2025 · 240 бет · PDF</p>
+              <button class="btn btn-outline btn-full book-open-btn" data-book="Python" type="button" data-i18n="readDownload">Оқу / Жүктеу</button>
+            </article>
+            <article class="card book-card" data-title="жоғары математика жинағы омарова высшая математика">
+              <span class="subject-tag">Математика</span>
+              <h3 data-i18n="book2Title">Жоғары математика есептер жинағы</h3>
+              <p class="muted small" data-i18n="book2Meta">А. Омарова · 2024 · 312 бет · PDF</p>
+              <button class="btn btn-outline btn-full book-open-btn" data-book="Математика" type="button" data-i18n="readDownload">Оқу / Жүктеу</button>
+            </article>
+            <article class="card book-card" data-title="sql дерекқорлар архитектурасы сейітов базы данных">
+              <span class="subject-tag">IT · SQL</span>
+              <h3 data-i18n="book3Title">SQL және дерекқорлар архитектурасы</h3>
+              <p class="muted small" data-i18n="book3Meta">Е. Сейітов · 2026 · 198 бет · PDF</p>
+              <button class="btn btn-outline btn-full book-open-btn" data-book="SQL" type="button" data-i18n="readDownload">Оқу / Жүктеу</button>
+            </article>
+            <article class="card book-card" data-title="академиялық ағылшын тілі academic english қасым английский">
+              <span class="subject-tag">English</span>
+              <h3>Academic English for IT Students</h3>
+              <p class="muted small" data-i18n="book4Meta">М. Қасым · 2025 · 164 бет · PDF</p>
+              <button class="btn btn-outline btn-full book-open-btn" data-book="Academic English" type="button" data-i18n="readDownload">Оқу / Жүктеу</button>
+            </article>
+          </div>
+
+          <article class="card" style="margin-top: 20px;">
+            <div class="card-head">
+              <h3 data-i18n="acadCalTitle">Академиялық күнтізбе · 2026–2027</h3>
+            </div>
+            <div class="cal-list">
+              <div class="cal-row"><strong>16.11</strong><span data-i18n="cal1">2-аралық бақылау апталығы</span></div>
+              <div class="cal-row"><strong>21.12</strong><span data-i18n="cal2">Қысқы емтихан сессиясының басталуы</span></div>
+              <div class="cal-row"><strong>11.01</strong><span data-i18n="cal3">Қысқы демалыс басталады</span></div>
+            </div>
+          </article>
+        </section>
+
+        <!-- 5. STORE -->
+        <section id="section-store" class="page-section">
+          <div class="page-head">
+            <div>
+              <h1 data-i18n="secStore">Студент дүкені</h1>
+              <p class="muted" data-i18n="storeSub">Кампус мерчі мен оқу құралдары · Кампустан алу — тегін</p>
+            </div>
+          </div>
+
+          <div class="store-layout">
+            <div class="store-grid" id="store-grid">
+              <article class="card product-card">
+                <div class="product-thumb">
+                  <img src="https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=600&q=80" alt="SmartStudent Худи" loading="lazy" />
+                </div>
+                <h3>SmartStudent Худи</h3>
+                <p class="muted small">S–XL · Navy</p>
+                <div class="product-foot">
+                  <strong>12 500 ₸</strong>
+                  <button class="btn btn-primary btn-sm add-cart-btn" data-name="SmartStudent Худи" data-price="12500" type="button" data-i18n="addToCart">Себетке</button>
+                </div>
+              </article>
+
+              <article class="card product-card">
+                <div class="product-thumb">
+                  <img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=600&q=80" alt="Рюкзак 17" loading="lazy" />
+                </div>
+                <h3>Рюкзак 17"</h3>
+                <p class="muted small">17" · Waterproof</p>
+                <div class="product-foot">
+                  <strong>14 900 ₸</strong>
+                  <button class="btn btn-primary btn-sm add-cart-btn" data-name="Рюкзак 17" data-price="14900" type="button" data-i18n="addToCart">Себетке</button>
+                </div>
+              </article>
+
+              <article class="card product-card">
+                <div class="product-thumb">
+                  <img src="https://images.unsplash.com/photo-1597484661643-2f5fef640dd1?auto=format&fit=crop&w=600&q=80" alt="Кампус шоппер" loading="lazy" />
+                </div>
+                <h3>Кампус шоппер</h3>
+                <p class="muted small">100% Cotton</p>
+                <div class="product-foot">
+                  <strong>3 200 ₸</strong>
+                  <button class="btn btn-primary btn-sm add-cart-btn" data-name="Шоппер" data-price="3200" type="button" data-i18n="addToCart">Себетке</button>
+                </div>
+              </article>
+
+              <article class="card product-card">
+                <div class="product-thumb">
+                  <img src="https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=600&q=80" alt="Термобутылка 500 мл" loading="lazy" />
+                </div>
+                <h3 data-i18n="prodBottle">Термобөтелке 500 мл</h3>
+                <p class="muted small">12h Hot / Cold</p>
+                <div class="product-foot">
+                  <strong>4 800 ₸</strong>
+                  <button class="btn btn-primary btn-sm add-cart-btn" data-name="Термобутылка 500 мл" data-price="4800" type="button" data-i18n="addToCart">Себетке</button>
+                </div>
+              </article>
+
+              <article class="card product-card">
+                <div class="product-thumb">
+                  <img src="https://images.unsplash.com/photo-1531346878377-a5be20888e57?auto=format&fit=crop&w=600&q=80" alt="Блокнот A5" loading="lazy" />
+                </div>
+                <h3 data-i18n="prodNote">Қалың дәптер A5</h3>
+                <p class="muted small">120 pages</p>
+                <div class="product-foot">
+                  <strong>1 400 ₸</strong>
+                  <button class="btn btn-primary btn-sm add-cart-btn" data-name="Блокнот A5" data-price="1400" type="button" data-i18n="addToCart">Себетке</button>
+                </div>
+              </article>
+
+              <article class="card product-card">
+                <div class="product-thumb">
+                  <img src="https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=600&q=80" alt="Набор ручек" loading="lazy" />
+                </div>
+                <h3 data-i18n="prodPens">Маркер + қалам (4 дана)</h3>
+                <p class="muted small">Blue & Black</p>
+                <div class="product-foot">
+                  <strong>1 100 ₸</strong>
+                  <button class="btn btn-primary btn-sm add-cart-btn" data-name="Набор ручек" data-price="1100" type="button" data-i18n="addToCart">Себетке</button>
+                </div>
+              </article>
+            </div>
+
+            <aside class="card cart-box">
+              <h3 data-i18n="cartTitle">Себет</h3>
+              <div id="cart-items" class="cart-items">
+                <p class="muted small" data-i18n="cartEmpty">Себет әзірге бос.</p>
+              </div>
+              <div class="cart-total">
+                <span data-i18n="cartTotalLabel">Жалпы сома:</span>
+                <strong id="cart-total">0 ₸</strong>
+              </div>
+              <p class="muted small" style="margin-bottom: 12px;" data-i18n="pickupNote">Алып кету: Бас ғимарат, 1-қабат · Тегін</p>
+              <button class="btn btn-primary btn-full" id="checkout-btn" type="button" data-i18n="checkoutBtn">Тапсырыс беру</button>
+            </aside>
+          </div>
+        </section>
+
+        <!-- 6. WALLET -->
+        <section id="section-wallet" class="page-section">
+          <div class="page-head">
+            <div>
+              <h1 data-i18n="secWallet">Цифрлық әмиян</h1>
+              <p class="muted" data-i18n="walletSub">Ыңғайлы қызметтер мен студенттік жеңілдіктерді бір жерден жоспарлаңыз.</p>
+            </div>
+          </div>
+
+          <div class="subtabs wallet-tabs" id="wallet-tabs">
+            <button class="subtab active" data-wtab="discounts" type="button" data-i18n="wtabDiscounts">Студенттік жеңілдіктер</button>
+            <button class="subtab" data-wtab="cinema" type="button" data-i18n="wtabCinema">Кино билеттері</button>
+            <button class="subtab" data-wtab="train" type="button" data-i18n="wtabTrain">Пойыз билеттері</button>
+            <button class="subtab" data-wtab="flight" type="button" data-i18n="wtabFlight">Әуе билеттері</button>
+            <button class="subtab" data-wtab="nav" type="button" data-i18n="wtabNav">Қала навигаторы</button>
+          </div>
+
+          <div id="wtab-discounts" class="wtab-panel active">
+            <div class="bank-banner">
+              <p id="wallet-greeting">Нұрби, студенттік мүмкіндіктеріңіз осында</p>
+              <div class="bank-balance">120 000 ₸</div>
+              <small>SMARTSTUDENT BANK · № 2024 0148</small>
+            </div>
+
+            <div class="stats-grid">
+              <article class="card discount-card">
+                <span class="discount-num">−20%</span>
+                <h3 data-i18n="discCinemaTitle">Киноға бірге барайық</h3>
+                <p class="discount-price">2 400 ₸ → 1 920 ₸</p>
+                <p class="muted small" data-i18n="studentIdReq">Студенттік куәлік арқылы.</p>
+                <button class="btn btn-primary btn-sm" data-jump-wtab="cinema" type="button" data-i18n="pickTicketBtn">Билеттерді таңдау</button>
+              </article>
+              <article class="card discount-card">
+                <span class="discount-num">−15%</span>
+                <h3 data-i18n="discTrainTitle">Жолға жеңіл шығыңыз</h3>
+                <p class="discount-price">12 000 ₸ → 10 200 ₸</p>
+                <p class="muted small" data-i18n="studentIdReq">Студенттік куәлік арқылы.</p>
+                <button class="btn btn-primary btn-sm" data-jump-wtab="train" type="button" data-i18n="pickTicketBtn">Билеттерді таңдау</button>
+              </article>
+              <article class="card discount-card">
+                <span class="discount-num">−10%</span>
+                <h3 data-i18n="discFlightTitle">Арманыңызға ұшыңыз</h3>
+                <p class="discount-price">30 000 ₸ → 27 000 ₸</p>
+                <p class="muted small" data-i18n="studentIdReq">Студенттік куәлік арқылы.</p>
+                <button class="btn btn-primary btn-sm" data-jump-wtab="flight" type="button" data-i18n="pickTicketBtn">Билеттерді таңдау</button>
+              </article>
+            </div>
+          </div>
+
+          <div id="wtab-cinema" class="wtab-panel">
+            <div class="dashboard-grid">
+              <article class="card">
+                <h3>Арқа Cinema · 3-зал · 18:30</h3>
+                <p class="muted small" style="margin-bottom: 14px;">2D · Көкжиекке жол</p>
+                <div class="cinema-screen" data-i18n="screenLabel">ЭКРАН</div>
+                <div class="seat-grid" id="seat-grid"></div>
+              </article>
+
+              <aside class="card">
+                <h3 data-i18n="orderSummary">Тапсырыс үлгісі</h3>
+                <p class="muted small" id="seat-summary" style="margin: 8px 0 14px;">3-зал · 4-қатар · 7-орын</p>
+                <div class="summary-line"><span data-i18n="ticketCost">Билет құны:</span><span>2 400 ₸</span></div>
+                <div class="summary-line"><span data-i18n="studentDisc">Студент жеңілдігі (−20%):</span><span>−480 ₸</span></div>
+                <div class="summary-line total"><strong data-i18n="toPay">Төлем:</strong><strong>1 920 ₸</strong></div>
+                <button class="btn btn-primary btn-full" id="book-cinema-btn" type="button" data-i18n="bookBtn">Брондау</button>
+              </aside>
+            </div>
+          </div>
+
+          <div id="wtab-train" class="wtab-panel">
+            <div class="dashboard-grid">
+              <div class="ticket-list">
+                <article class="card ticket-card active" data-route="№ 010Т · Тұлпар-Тальго" data-price="10 200 ₸">
+                  <div><strong>№ 010Т · Тұлпар-Тальго</strong><p class="muted small">20:15 Астана Нұрлы жол → 08:05 Алматы-2</p></div>
+                  <strong class="price-blue">10 200 ₸</strong>
+                </article>
+                <article class="card ticket-card" data-route="№ 004Ц · Түнгі экспресс" data-price="11 900 ₸">
+                  <div><strong>№ 004Ц · Түнгі экспресс</strong><p class="muted small">21:40 Астана Нұрлы жол → 11:10 Алматы-2</p></div>
+                  <strong class="price-blue">11 900 ₸</strong>
+                </article>
+                <article class="card ticket-card" data-route="№ 016Т · Жолаушылар пойызы" data-price="6 800 ₸">
+                  <div><strong>№ 016Т · Жолаушылар пойызы</strong><p class="muted small">23:10 Астана Нұрлы жол → 14:25 Алматы-2</p></div>
+                  <strong class="price-blue">6 800 ₸</strong>
+                </article>
+              </div>
+              <aside class="card">
+                <h3 data-i18n="tripSummary">Сапар үлгісі</h3>
+                <p class="muted small" id="train-picked" style="margin: 8px 0 14px;">№ 010Т · Тұлпар-Тальго</p>
+                <div class="summary-line total"><strong data-i18n="studentTariff">Студент тарифі:</strong><strong id="train-price">10 200 ₸</strong></div>
+                <button class="btn btn-primary btn-full" id="book-train-btn" type="button" data-i18n="issueBtn">Рәсімдеу</button>
+              </aside>
+            </div>
+          </div>
+
+          <div id="wtab-flight" class="wtab-panel">
+            <div class="dashboard-grid">
+              <div class="ticket-list">
+                <article class="card flight-card active" data-route="Arqa Air · AQ 721 (09:20 → 11:00)" data-price="29 000 ₸">
+                  <div><strong>Arqa Air · AQ 721</strong><p class="muted small">09:20 NQZ Астана → 11:00 ALA Алматы · 23 кг</p></div>
+                  <strong class="price-blue">29 000 ₸</strong>
+                </article>
+                <article class="card flight-card" data-route="Dala Wings · DW 305 (13:45 → 15:30)" data-price="27 000 ₸">
+                  <div><strong>Dala Wings · DW 305</strong><p class="muted small">13:45 NQZ Астана → 15:30 ALA Алматы · 23 кг</p></div>
+                  <strong class="price-blue">27 000 ₸</strong>
+                </article>
+              </div>
+              <aside class="card">
+                <h3 data-i18n="orderSummary">Брондау үлгісі</h3>
+                <p class="muted small" id="flight-picked" style="margin: 8px 0 14px;">Arqa Air · AQ 721 (09:20 → 11:00)</p>
+                <div class="summary-line total"><strong data-i18n="studentTariff">Студент тарифі:</strong><strong id="flight-price">29 000 ₸</strong></div>
+                <button class="btn btn-primary btn-full" id="book-flight-btn" type="button" data-i18n="bookBtn">Брондау</button>
+              </aside>
+            </div>
+          </div>
+
+          <div id="wtab-nav" class="wtab-panel">
+            <div class="dashboard-grid">
+              <article class="card">
+                <h3 data-i18n="routeTitle">Бағыт</h3>
+                <p class="small"><strong>A:</strong> <span data-i18n="navPointA">Арқа технологиялар институты (Сарыарқа, 12)</span></p>
+                <p class="small" style="margin-bottom: 14px;"><strong>B:</strong> Арқа Cinema (Тұран, 24)</p>
+                <div class="nav-time">24 мин</div>
+                <p class="price-blue small" style="margin-bottom: 12px;">№ 10 · 3,2 км</p>
+                <ul class="route-steps">
+                  <li data-i18n="navStep1">Кампус → аялдама · 4 мин</li>
+                  <li data-i18n="navStep2">«Институт» · № 10 автобус</li>
+                  <li data-i18n="navStep3">«Кітапхана»</li>
+                  <li data-i18n="navStep4">«Орталық саябақ» · 12 мин</li>
+                  <li>«Арқа Mall» → Арқа Cinema</li>
+                </ul>
+              </article>
+
+              <article class="card">
+                <h3>Астана · Campus Map</h3>
+                <div class="city-map">
+                  <div class="map-node start"><span>A</span><strong data-i18n="navMapA">Институт</strong></div>
+                  <div class="map-line">№ 10 · 12 мин</div>
+                  <div class="map-node park"><span>●</span><strong data-i18n="navMapPark">Орталық саябақ</strong></div>
+                  <div class="map-line">8 мин</div>
+                  <div class="map-node end"><span>B</span><strong>Арқа Cinema</strong></div>
+                </div>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. TEACHERS -->
+        <section id="section-teachers" class="page-section">
+          <div class="page-head">
+            <div>
+              <h1 data-i18n="secTeachers">Оқытушылар</h1>
+              <p class="muted" data-i18n="teachersSub">Кеңес уақытына жазылу, кабинет нөмірлері және тікелей байланыс.</p>
+            </div>
+            <input type="search" id="teacher-search" class="search-input" data-i18n-placeholder="teacherSearchPlaceholder" placeholder="Оқытушы немесе пән іздеу..." />
+          </div>
+
+          <div class="th-grid" id="teachers-grid"></div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Theme Switcher -->
+  <div class="theme-widget" id="theme-widget">
+    <button id="theme-toggle-btn" class="theme-toggle-btn" type="button" title="Тақырып / Тема" aria-label="Change theme">
+      <svg class="icon icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+    </button>
+    <div id="theme-menu" class="theme-menu hidden">
+      <button class="theme-opt active" data-theme="default" type="button"><span class="dot dot-emerald"></span> <span data-i18n="themeDefault">Графит · Изумруд</span></button>
+      <button class="theme-opt" data-theme="electric" type="button"><span class="dot dot-electric"></span> <span data-i18n="themeElectric">Графит · Электрик</span></button>
+      <button class="theme-opt" data-theme="amber" type="button"><span class="dot dot-amber"></span> <span data-i18n="themeAmber">Графит · Янтарь</span></button>
+      <button class="theme-opt" data-theme="light" type="button"><span class="dot dot-light"></span> <span data-i18n="themeLight">Ашық қабаттар</span></button>
+    </div>
+  </div>
+
+  <!-- Teacher Booking Modal -->
+  <div id="th-modal" class="th-modal hidden">
+    <div class="th-modal-box">
+      <div class="th-modal-head">
+        <h3 id="th-modal-title">Кеңеске жазылу</h3>
+        <button id="th-modal-close" class="th-modal-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="muted small" id="th-modal-sub" style="margin-bottom: 14px;"></p>
+      <form id="th-booking-form" class="login-form">
+        <label class="field">
+          <span data-i18n="modalSlotLabel">Кеңес уақыты</span>
+          <select id="th-slot-select">
+            <option>14:00–14:30</option>
+            <option>14:30–15:00</option>
+            <option>11:00–11:30</option>
+          </select>
+        </label>
+        <label class="field">
+          <span data-i18n="modalMsgLabel">Сұрағыңыз</span>
+          <textarea id="th-message-input" rows="3" data-i18n-placeholder="modalMsgPlaceholder" placeholder="Қай тақырып немесе тапсырма бойынша сұрағыңыз бар?" required></textarea>
+        </label>
+        <button class="btn btn-primary btn-full" type="submit" data-i18n="sendReqBtn">Өтінім жіберу</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Command Palette (Ctrl+K) -->
+  <div id="cmd-overlay" class="cmd-overlay hidden">
+    <div class="cmd-box">
+      <div class="cmd-input-wrap">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="cmd-input" type="text" data-i18n-placeholder="cmdPlaceholder" placeholder="Бөлім, кітап, оқытушы немесе әрекет іздеу..." autocomplete="off" />
+        <kbd style="font-size:0.7rem; color:var(--muted);">ESC</kbd>
+      </div>
+      <div id="cmd-results" class="cmd-results"></div>
+    </div>
+  </div>
+
+  <!-- 3D Digital Student ID Modal -->
+  <div id="id-modal" class="th-modal hidden">
+    <div class="th-modal-box" style="max-width:460px;">
+      <div class="th-modal-head">
+        <h3 data-i18n="idModalTitle">Электронды студенттік билет</h3>
+        <button id="id-modal-close" class="th-modal-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <div class="id-stage">
+        <div class="student-id-card" id="student-id-card">
+          <div class="id-sheen" id="id-sheen"></div>
+          <div class="id-top">
+            <strong style="font-size:0.86rem; letter-spacing:0.06em;">SMARTSTUDENT · ID</strong>
+            <span class="status-tag status-green" style="font-size:0.68rem;">ACTIVE</span>
+          </div>
+          <div class="id-mid">
+            <div class="id-photo" id="id-photo">НШ</div>
+            <div>
+              <h3 id="id-full-name" style="color:#fff; font-size:1.22rem; margin-bottom:2px;">Нұрби Шамшиден</h3>
+              <p id="id-group-line" style="font-size:0.82rem; color:rgba(255,255,255,0.78);">2ПО-225 · 2-курс</p>
+              <small style="font-size:0.72rem; color:rgba(255,255,255,0.62);">Арқа технологиялар институты · Астана</small>
+            </div>
+          </div>
+          <div class="id-bottom">
+            <div>
+              <small style="display:block; font-size:0.66rem; color:rgba(255,255,255,0.6);">CARD NUMBER</small>
+              <strong style="font-family:'JetBrains Mono', monospace; font-size:0.88rem;">ARQA-2026-0148</strong>
+            </div>
+            <div class="id-qr">
+              <svg width="54" height="54" viewBox="0 0 21 21" xmlns="http://www.w3.org/2000/svg">
+                <rect width="21" height="21" fill="#fff"/>
+                <path fill="#141311" d="M1,1h7v7h-7z M2,2v5h5v-5z M3,3h3v3h-3z M13,1h7v7h-7z M14,2v5h5v-5z M15,3h3v3h-3z M1,13h7v7h-7z M2,14v5h5v-5z M3,15h3v3h-3z M9,2h2v2h-2z M10,5h2v3h-2z M9,9h3v3h-3z M2,9h3v2h-3z M6,10h2v2h-2z M13,9h2v2h-2z M16,10h3v2h-3z M10,13h2v3h-2z M13,13h4v2h-4z M18,14h2v3h-2z M10,17h3v3h-3z M14,17h2v2h-2z M17,18h3v2h-3z"/>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="muted small" style="text-align:center;" data-i18n="idHint">Кампусқа кіру, асхана және кино жеңілдіктері үшін QR-кодты көрсетіңіз.</p>
+    </div>
+  </div>
+
+  <!-- PIN Attendance Check-in Modal -->
+  <div id="att-pin-modal" class="th-modal hidden">
+    <div class="th-modal-box" style="max-width:400px;">
+      <div class="th-modal-head">
+        <h3 data-i18n="pinModalTitle">Сабаққа қатысуды белгілеу</h3>
+        <button id="att-pin-close" class="th-modal-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <p class="muted small" id="att-pin-hint" style="margin-bottom:14px;">Оқытушы экранындағы 4 таңбалы PIN-кодты енгізіңіз.</p>
+      <form id="att-pin-form" class="login-form">
+        <label class="field">
+          <span data-i18n="pinInputLabel">4 таңбалы PIN-код</span>
+          <input id="att-pin-input" class="mono-num" type="text" inputmode="numeric" maxlength="4" placeholder="4829" style="font-size:1.45rem; text-align:center; letter-spacing:0.28em; font-weight:700;" required />
+        </label>
+        <p id="att-pin-error" class="login-error"></p>
+        <button class="btn btn-primary btn-full" type="submit" data-i18n="pinSubmitBtn">Растау · +20 XP</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="store.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
