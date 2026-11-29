@@ -110,6 +110,16 @@ npm run build
 
 Готовые файлы будут помещены в директорию `smartstudent-web/dist`.
 
+### GitHub Pages
+
+Ветка `main` автоматически собирает React-приложение и публикует его на GitHub Pages через `.github/workflows/pages.yml`.
+
+Адрес сайта:
+
+```text
+https://hoki0-0.github.io/SmartStudent/
+```
+
 ### Backend
 
 ```powershell

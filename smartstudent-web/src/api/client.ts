@@ -246,6 +246,179 @@ export interface DuelResultDto {
 }
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/$/, '');
+const DEMO_MODE = !API_BASE && window.location.hostname.endsWith('github.io');
+const DEMO_SESSION_KEY = 'smartstudent-demo-session';
+
+function getDemoUser(): UserInfo | null {
+  const stored = sessionStorage.getItem(DEMO_SESSION_KEY);
+  if (!stored) return null;
+  try {
+    return JSON.parse(stored) as UserInfo;
+  } catch {
+    return null;
+  }
+}
+
+function setDemoUser(user: UserInfo): UserInfo {
+  sessionStorage.setItem(DEMO_SESSION_KEY, JSON.stringify(user));
+  return user;
+}
+
+function demoResponse<T>(path: string, options: RequestInit): T {
+  if (path === '/api/auth/me') {
+    const user = getDemoUser();
+    if (!user) throw new ApiError(401, 'Demo-сессия не активна');
+    return user as T;
+  }
+
+  if (path === '/api/auth/login') {
+    const body = typeof options.body === 'string' ? JSON.parse(options.body) as { email?: string } : {};
+    const email = (body.email || '').toLowerCase();
+    const isTeacher = email.includes('teacher') || email.includes('omarova');
+    const user: UserInfo = isTeacher
+      ? {
+          id: 4,
+          email,
+          fullName: 'Данияр Әбілов',
+          role: 'TEACHER',
+          groupCode: null,
+          groupName: null,
+          courseYear: null,
+          studentCardNumber: null,
+        }
+      : {
+          id: 1,
+          email,
+          fullName: 'Нұрби Шамшиден',
+          role: 'STUDENT',
+          groupCode: '2ПО-225',
+          groupName: 'Программное обеспечение',
+          courseYear: 2,
+          studentCardNumber: 'ARQA-2026-0148',
+        };
+    return setDemoUser(user) as T;
+  }
+
+  if (path === '/api/auth/logout') {
+    sessionStorage.removeItem(DEMO_SESSION_KEY);
+    return undefined as T;
+  }
+
+  const user = getDemoUser();
+  if (!user) throw new ApiError(401, 'Demo-сессия не активна');
+
+  if (path === '/api/dashboard') {
+    const semester: SemesterDto = {
+      id: 1,
+      code: '2026-A',
+      name: 'Осенний семестр 2026',
+      startDate: '2026-09-01',
+      endDate: '2026-12-31',
+      current: true,
+    };
+    const schedule: ScheduleEntryDto[] = [
+      { id: 1, courseOfferingId: 1, subjectId: 1, subjectCode: 'CS101', subjectName: 'Алгоритмы и структуры данных', groupCode: '2ПО-225', teacherName: 'Данияр Әбілов', dayOfWeek: 1, weekType: 'ALL', startTime: '09:00', endTime: '10:30', room: 'A-204', lessonType: 'Лекция' },
+      { id: 2, courseOfferingId: 2, subjectId: 2, subjectCode: 'DB201', subjectName: 'Базы данных', groupCode: '2ПО-225', teacherName: 'Айсұлу Омарова', dayOfWeek: 2, weekType: 'ALL', startTime: '11:00', endTime: '12:30', room: 'B-112', lessonType: 'Практика' },
+    ];
+    const assignment: StudentAssignmentDto = {
+      id: 1,
+      courseOfferingId: 1,
+      subjectId: 1,
+      subjectCode: 'CS101',
+      subjectName: 'Алгоритмы и структуры данных',
+      groupCode: '2ПО-225',
+      semesterId: 1,
+      semesterName: semester.name,
+      teacherName: 'Данияр Әбілов',
+      title: 'Реализация двоичного дерева',
+      description: 'Реализуйте основные операции с двоичным деревом поиска.',
+      dueAt: '2026-12-10T18:00:00',
+      maxScore: 100,
+      allowedFormats: 'zip,java',
+      myStatus: 'NOT_SUBMITTED',
+      latestSubmission: null,
+    };
+    return {
+      user,
+      currentSemester: semester,
+      cumulativeGpa: 3.68,
+      overallAttendancePercent: 94,
+      pendingAssignmentsCount: 2,
+      todaySchedule: schedule,
+      upcomingAssignments: [assignment],
+      announcements: [
+        { id: 1, subjectName: 'CS101', authorName: 'Данияр Әбілов', title: 'Консультация перенесена', body: 'Консультация состоится в аудитории A-204.', createdAt: '2026-11-29T10:00:00' },
+      ],
+      gameHub: { xp: 680, level: 7, crowns: 240, streakDays: 5 },
+    } as T;
+  }
+
+  if (path === '/api/semesters') {
+    return [{ id: 1, code: '2026-A', name: 'Осенний семестр 2026', startDate: '2026-09-01', endDate: '2026-12-31', current: true }] as T;
+  }
+
+  if (path.startsWith('/api/schedule')) {
+    return [
+      { id: 1, courseOfferingId: 1, subjectId: 1, subjectCode: 'CS101', subjectName: 'Алгоритмы и структуры данных', groupCode: '2ПО-225', teacherName: 'Данияр Әбілов', dayOfWeek: 1, weekType: 'ALL', startTime: '09:00', endTime: '10:30', room: 'A-204', lessonType: 'Лекция' },
+      { id: 2, courseOfferingId: 2, subjectId: 2, subjectCode: 'DB201', subjectName: 'Базы данных', groupCode: '2ПО-225', teacherName: 'Айсұлу Омарова', dayOfWeek: 2, weekType: 'ALL', startTime: '11:00', endTime: '12:30', room: 'B-112', lessonType: 'Практика' },
+      { id: 3, courseOfferingId: 3, subjectId: 3, subjectCode: 'SEC301', subjectName: 'Информационная безопасность', groupCode: '2ПО-225', teacherName: 'Нұрлан Қасымов', dayOfWeek: 4, weekType: 'EVEN', startTime: '13:00', endTime: '14:30', room: 'C-301', lessonType: 'Семинар' },
+    ] as T;
+  }
+
+  if (path.startsWith('/api/assignments')) {
+    return [{
+      id: 1,
+      courseOfferingId: 1,
+      subjectId: 1,
+      subjectCode: 'CS101',
+      subjectName: 'Алгоритмы и структуры данных',
+      groupCode: '2ПО-225',
+      semesterId: 1,
+      semesterName: 'Осенний семестр 2026',
+      teacherName: 'Данияр Әбілов',
+      title: 'Реализация двоичного дерева',
+      description: 'Реализуйте основные операции с двоичным деревом поиска.',
+      dueAt: '2026-12-10T18:00:00',
+      maxScore: 100,
+      allowedFormats: 'zip,java',
+      myStatus: 'NOT_SUBMITTED',
+      latestSubmission: null,
+    }] as T;
+  }
+
+  if (path === '/api/gamehub/summary') {
+    return {
+      profile: { xp: 680, level: 7, crowns: 240, streakDays: 5 },
+      shopItems: [
+        { code: 'streak_boost', nameRu: 'Ускоритель серии', nameKk: 'Серия үдеткіш', descRu: 'Добавляет бонус к серии.', descKk: 'Серияға бонусты қосады.', priceCrowns: 120 },
+        { code: 'avatar_frame', nameRu: 'Рамка профиля', nameKk: 'Профиль рамкасы', descRu: 'Эксклюзивная рамка аватара.', descKk: 'Эксклюзивті аватар рамкасы.', priceCrowns: 180 },
+      ],
+      purchases: [],
+      leaderboard: [
+        { rank: 1, userId: 2, fullName: 'Айдана Сәрсен', level: 9, xp: 910, crowns: 320, currentUser: false },
+        { rank: 2, userId: 1, fullName: 'Нұрби Шамшиден', level: 7, xp: 680, crowns: 240, currentUser: true },
+      ],
+    } as T;
+  }
+
+  if (path === '/api/gamehub/duel/complete') {
+    return { victory: true, xpAwarded: 80, crownsAwarded: 20, profile: { xp: 760, level: 8, crowns: 260, streakDays: 6 } } as T;
+  }
+
+  if (path === '/api/journal') {
+    return [] as T;
+  }
+
+  if (path === '/api/transcript') {
+    return { studentName: user.fullName, groupCode: user.groupCode, studentCardNumber: user.studentCardNumber, totalCredits: 30, cumulativeGpa: 3.68, semesters: [] } as T;
+  }
+
+  if (path.startsWith('/api/study-plan')) {
+    return [] as T;
+  }
+
+  return [] as T;
+}
 
 function readCookie(name: string): string | null {
   const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -265,6 +438,10 @@ async function ensureCsrfToken(): Promise<string> {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  if (DEMO_MODE) {
+    return Promise.resolve(demoResponse<T>(path, options));
+  }
+
   const method = (options.method || 'GET').toUpperCase();
   const headers = new Headers(options.headers || {});
   const isMutating = !['GET', 'HEAD', 'OPTIONS'].includes(method);
