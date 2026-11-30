@@ -65,3 +65,11 @@ cd backend
 - `APP_CORS_ALLOWED_ORIGINS`
 - `APP_COOKIE_SECURE=true`
 - `APP_UPLOAD_DIR`
+
+## Облачный деплой 24/7 (Render Blueprint)
+
+В корне проекта уже настроены `Dockerfile` и `render.yaml`:
+1. Зайдите на https://dashboard.render.com через GitHub.
+2. Нажмите **New +** → **Blueprint** и выберите репозиторий `SmartStudent`.
+3. Нажмите **Apply** — Render автоматически создаст базу PostgreSQL и запустит сервер с вашим сайтом по постоянной `https://`-ссылке.
+

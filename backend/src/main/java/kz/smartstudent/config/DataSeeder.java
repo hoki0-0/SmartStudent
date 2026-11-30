@@ -5,7 +5,7 @@ import kz.smartstudent.repository.*;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
-import org.springframework.context.annotation.Profile;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -17,11 +17,11 @@ import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 
 /**
- * Seeds realistic academic demo data ONLY when the 'dev' profile is active.
- * Never runs in 'prod'. Safe to restart: checks existing records before inserting.
+ * Seeds realistic academic demo data when app.seed-initial-data=true (enabled in dev, opt-in on first cloud deploy).
+ * Safe to restart: checks existing records before inserting and never deletes data.
  */
 @Component
-@Profile("dev")
+@ConditionalOnProperty(name = "app.seed-initial-data", havingValue = "true")
 public class DataSeeder implements CommandLineRunner {
     private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
 

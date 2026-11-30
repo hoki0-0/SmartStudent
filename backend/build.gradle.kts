@@ -33,6 +33,10 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+tasks.named<Jar>("jar") {
+    enabled = false
+}
+
 tasks.processResources {
     from("../frontend") {
         into("static")

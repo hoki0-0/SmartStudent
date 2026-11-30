@@ -1,0 +1,9 @@
+.git
+mobile/
+backend/.gradle/
+backend/build/
+backend/data/
+backend/storage/
+*.log
+.env
+.env.*

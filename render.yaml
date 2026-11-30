@@ -1,0 +1,39 @@
+databases:
+  - name: smartstudent-db
+    plan: free
+    databaseName: smartstudent
+    user: smartstudent_app
+
+services:
+  - type: web
+    name: smartstudent
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: APP_SEED_INITIAL_DATA
+        value: "true"
+      - key: APP_SECURITY_PEPPER
+        generateValue: true
+      - key: DB_HOST
+        fromDatabase:
+          name: smartstudent-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: smartstudent-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: smartstudent-db
+          property: database
+      - key: SPRING_DATASOURCE_USERNAME
+        fromDatabase:
+          name: smartstudent-db
+          property: user
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromDatabase:
+          name: smartstudent-db
+          property: password
