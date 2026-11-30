@@ -13,9 +13,10 @@ import kz.smartstudent.web.error.ApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -73,7 +74,10 @@ public class AuthController {
 
             AppUserDetails principal = (AppUserDetails) auth.getPrincipal();
             return academicService.getUserInfo(principal.getId());
-        } catch (BadCredentialsException ex) {
+        } catch (DisabledException ex) {
+            rateLimiter.recordFailure(rateKey);
+            throw new ApiException(HttpStatus.FORBIDDEN, "Учётная запись заблокирована");
+        } catch (AuthenticationException ex) {
             rateLimiter.recordFailure(rateKey);
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Неверный email или пароль");
         }

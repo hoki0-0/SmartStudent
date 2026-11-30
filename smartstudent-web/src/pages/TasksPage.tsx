@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, StudentAssignmentDto } from '../api/client';
 import { DICT, Lang } from '../i18n/translations';
 
 export function TasksPage({ lang }: { lang: Lang }) {
   const t = DICT[lang];
   const [assignments, setAssignments] = useState<StudentAssignmentDto[]>([]);
+  const [subjects, setSubjects] = useState<[number, string][]>([]);
   const [subjectFilter, setSubjectFilter] = useState<string>('');
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [selectedFiles, setSelectedFiles] = useState<Record<number, File | null>>({});
+  const [fileInputKeys, setFileInputKeys] = useState<Record<number, number>>({});
   const [notes, setNotes] = useState<Record<number, string>>({});
   const [submittingId, setSubmittingId] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -24,8 +26,13 @@ export function TasksPage({ lang }: { lang: Lang }) {
         statusFilter
       );
       setAssignments(list);
+      if (!subjectFilter && statusFilter === 'ALL') {
+        const map = new Map<number, string>();
+        list.forEach((a) => map.set(a.subjectId, a.subjectName));
+        setSubjects(Array.from(map.entries()));
+      }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Не удалось загрузить задания.');
+      setError(err instanceof ApiError ? err.message : 'API error');
     } finally {
       setLoading(false);
     }
@@ -35,26 +42,26 @@ export function TasksPage({ lang }: { lang: Lang }) {
     void load();
   }, [load]);
 
-  const subjects = useMemo(() => {
-    const map = new Map<number, string>();
-    assignments.forEach((a) => map.set(a.subjectId, a.subjectName));
-    return Array.from(map.entries());
-  }, [assignments]);
-
   async function handleSubmit(assignmentId: number) {
+    const file = selectedFiles[assignmentId] || null;
+    const note = notes[assignmentId] || '';
+    if (!file && !note.trim()) {
+      setError(t.attachOrNoteErr);
+      return;
+    }
+
     setSubmittingId(assignmentId);
     setError(null);
     setFeedback(null);
     try {
-      const file = selectedFiles[assignmentId] || null;
-      const note = notes[assignmentId] || '';
       const sub = await api.submitAssignment(assignmentId, file, note);
-      setFeedback(`Работа отправлена (попытка #${sub.attemptNumber}).`);
+      setFeedback(`${t.submittedOk} #${sub.attemptNumber}.`);
       setSelectedFiles((prev) => ({ ...prev, [assignmentId]: null }));
+      setFileInputKeys((prev) => ({ ...prev, [assignmentId]: (prev[assignmentId] || 0) + 1 }));
       setNotes((prev) => ({ ...prev, [assignmentId]: '' }));
       await load();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Ошибка отправки файла.');
+      setError(err instanceof ApiError ? err.message : 'Upload error');
     } finally {
       setSubmittingId(null);
     }
@@ -69,20 +76,20 @@ export function TasksPage({ lang }: { lang: Lang }) {
         </div>
 
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <select value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)} aria-label="Предмет">
+          <select value={subjectFilter} onChange={(e) => setSubjectFilter(e.target.value)} aria-label={t.colSubject}>
             <option value="">{t.allSubjects}</option>
             {subjects.map(([id, name]) => (
               <option key={id} value={id}>{name}</option>
             ))}
           </select>
 
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Статус">
+          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label={t.colStatus}>
             <option value="ALL">{t.allStatuses}</option>
-            <option value="NOT_SUBMITTED">Не сдано</option>
-            <option value="SUBMITTED">На проверке</option>
-            <option value="GRADED">Оценено</option>
-            <option value="RETURNED">На доработку</option>
-            <option value="OVERDUE">Просрочено</option>
+            <option value="NOT_SUBMITTED">{t.statusLabels.NOT_SUBMITTED}</option>
+            <option value="SUBMITTED">{t.statusLabels.SUBMITTED}</option>
+            <option value="GRADED">{t.statusLabels.GRADED}</option>
+            <option value="RETURNED">{t.statusLabels.RETURNED}</option>
+            <option value="OVERDUE">{t.statusLabels.OVERDUE}</option>
           </select>
         </div>
       </div>
@@ -96,14 +103,14 @@ export function TasksPage({ lang }: { lang: Lang }) {
       {error && (
         <div className="error-box">
           <span>{error}</span>
-          <button className="btn" onClick={() => void load()} type="button">Повторить</button>
+          <button className="btn" onClick={() => void load()} type="button">{t.retry}</button>
         </div>
       )}
 
       {loading ? (
-        <div className="loading-box">Загрузка заданий...</div>
+        <div className="loading-box">{t.loadingApi}</div>
       ) : assignments.length === 0 ? (
-        <div className="card"><p className="muted">Заданий по выбранным фильтрам нет.</p></div>
+        <div className="card"><p className="muted">{t.emptyTasks}</p></div>
       ) : (
         assignments.map((a) => (
           <article key={a.id} className="card">
@@ -115,11 +122,11 @@ export function TasksPage({ lang }: { lang: Lang }) {
                 <h3 style={{ margin: '4px 0' }}>{a.title}</h3>
                 <p className="muted">{a.description}</p>
                 <div className="muted mono" style={{ fontSize: '0.76rem', marginTop: 6 }}>
-                  Срок: {new Date(a.dueAt).toLocaleString('ru-RU')} · Макс. балл: {a.maxScore} · Форматы: {a.allowedFormats}
+                  {t.dueLbl}: {new Date(a.dueAt).toLocaleString(lang === 'kk' ? 'kk-KZ' : 'ru-RU')} · {t.maxScoreLbl}: {a.maxScore} · {t.formatsLbl}: {a.allowedFormats}
                 </div>
               </div>
               <span className={`pill ${a.myStatus === 'GRADED' || a.myStatus === 'SUBMITTED' ? 'pill-green' : a.myStatus === 'OVERDUE' ? 'pill-coral' : 'pill-amber'}`}>
-                {a.myStatus}
+                {t.statusLabels[a.myStatus] || a.myStatus}
               </span>
             </div>
 
@@ -127,25 +134,28 @@ export function TasksPage({ lang }: { lang: Lang }) {
               <div style={{ marginTop: 12, padding: 12, borderRadius: 10, background: 'var(--surface-2)', border: '1px solid var(--border)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                   <span className="mono" style={{ fontSize: '0.8rem' }}>
-                    Последняя попытка #{a.latestSubmission.attemptNumber} · {new Date(a.latestSubmission.submittedAt).toLocaleString('ru-RU')}
+                    {t.lastAttemptLbl} #{a.latestSubmission.attemptNumber} · {new Date(a.latestSubmission.submittedAt).toLocaleString(lang === 'kk' ? 'kk-KZ' : 'ru-RU')}
                   </span>
                   {a.latestSubmission.score !== null && (
-                    <span className="pill pill-green mono">Оценка: {a.latestSubmission.score} / {a.maxScore}</span>
+                    <span className="pill pill-green mono">{t.scoreLbl}: {a.latestSubmission.score} / {a.maxScore}</span>
                   )}
                 </div>
+                {a.latestSubmission.studentNote && (
+                  <p className="muted" style={{ marginTop: 6 }}>{a.latestSubmission.studentNote}</p>
+                )}
                 {a.latestSubmission.hasFile && (
                   <div style={{ marginTop: 6 }}>
                     <a
                       href={api.submissionFileUrl(a.latestSubmission.id)}
                       style={{ color: '#34D399', fontSize: '0.82rem' }}
                     >
-                      Скачать загруженный файл ({a.latestSubmission.originalFileName})
+                      {t.downloadFileLbl} ({a.latestSubmission.originalFileName})
                     </a>
                   </div>
                 )}
                 {a.latestSubmission.teacherComment && (
                   <p className="muted" style={{ marginTop: 6 }}>
-                    Комментарий преподавателя: {a.latestSubmission.teacherComment}
+                    {t.teacherCommentLbl}: {a.latestSubmission.teacherComment}
                   </p>
                 )}
               </div>
@@ -153,6 +163,7 @@ export function TasksPage({ lang }: { lang: Lang }) {
 
             <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--border)', display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
               <input
+                key={fileInputKeys[a.id] || 0}
                 type="file"
                 onChange={(e) => setSelectedFiles((prev) => ({ ...prev, [a.id]: e.target.files?.[0] || null }))}
               />
@@ -160,7 +171,7 @@ export function TasksPage({ lang }: { lang: Lang }) {
                 className="input"
                 style={{ flex: 1, minWidth: 200 }}
                 type="text"
-                placeholder="Комментарий к попытке (необязательно)"
+                placeholder={t.notePlaceholder}
                 value={notes[a.id] || ''}
                 onChange={(e) => setNotes((prev) => ({ ...prev, [a.id]: e.target.value }))}
               />

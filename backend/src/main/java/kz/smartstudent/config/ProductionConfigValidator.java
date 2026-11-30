@@ -3,11 +3,8 @@ package kz.smartstudent.config;
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
+import org.springframework.core.env.Profiles;
 import org.springframework.stereotype.Component;
-
-import java.util.Arrays;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 /**
  * Enforces mandatory production secrets and safe database/CORS settings outside the dev/test profiles.
@@ -38,8 +35,7 @@ public class ProductionConfigValidator {
 
     @PostConstruct
     public void validate() {
-        Set<String> profiles = Arrays.stream(environment.getActiveProfiles()).collect(Collectors.toSet());
-        if (profiles.contains("dev") || profiles.contains("test")) {
+        if (environment.acceptsProfiles(Profiles.of("dev", "test"))) {
             return;
         }
 

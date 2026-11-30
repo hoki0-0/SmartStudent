@@ -30,20 +30,35 @@ function computeNextLessonCountdown(entries: ScheduleEntryDto[]): {
   const todayDow = now.getDay() === 0 ? 7 : now.getDay();
   const secNow = now.getHours() * 3600 + now.getMinutes() * 60 + now.getSeconds();
 
-  const today = entries.filter((e) => e.dayOfWeek === todayDow);
-  const current = today.find((e) => secNow >= parseTimeSec(e.startTime) && secNow < parseTimeSec(e.endTime));
+  const todaySorted = entries
+    .filter((e) => e.dayOfWeek === todayDow)
+    .sort((a, b) => parseTimeSec(a.startTime) - parseTimeSec(b.startTime));
+
+  const current = todaySorted.find((e) => secNow >= parseTimeSec(e.startTime) && secNow < parseTimeSec(e.endTime));
   if (current) {
     return { entry: current, running: true, remainSec: parseTimeSec(current.endTime) - secNow };
   }
-  const upcomingToday = today.find((e) => secNow < parseTimeSec(e.startTime));
+
+  const upcomingToday = todaySorted.find((e) => secNow < parseTimeSec(e.startTime));
   if (upcomingToday) {
     return { entry: upcomingToday, running: false, remainSec: parseTimeSec(upcomingToday.startTime) - secNow };
   }
-  const nextEntry = entries[0];
-  let dayDiff = (nextEntry.dayOfWeek - todayDow + 7) % 7;
-  if (dayDiff === 0) dayDiff = 7;
-  const remain = dayDiff * 86400 - secNow + parseTimeSec(nextEntry.startTime);
-  return { entry: nextEntry, running: false, remainSec: remain };
+
+  let bestEntry: ScheduleEntryDto | null = null;
+  let bestRemain = Number.POSITIVE_INFINITY;
+  for (const e of entries) {
+    let dayDiff = (e.dayOfWeek - todayDow + 7) % 7;
+    if (dayDiff === 0) dayDiff = 7;
+    const remain = dayDiff * 86400 - secNow + parseTimeSec(e.startTime);
+    if (remain > 0 && remain < bestRemain) {
+      bestRemain = remain;
+      bestEntry = e;
+    }
+  }
+
+  return bestEntry
+    ? { entry: bestEntry, running: false, remainSec: bestRemain }
+    : { entry: null, running: false, remainSec: 0 };
 }
 
 export function DashboardPage({ lang, onNavigate }: Props) {
@@ -86,7 +101,7 @@ export function DashboardPage({ lang, onNavigate }: Props) {
   }
 
   const nextInfo = computeNextLessonCountdown(data.todaySchedule);
-  const filledSegs = Math.min(10, Math.max(1, Math.round((data.gameHub.xp / 1000) * 10)));
+  const filledSegs = Math.min(10, Math.max(0, Math.round((data.gameHub.xp / 1000) * 10)));
 
   return (
     <div>
@@ -103,7 +118,6 @@ export function DashboardPage({ lang, onNavigate }: Props) {
         </button>
       </div>
 
-      {/* BENTO HERO: NEXT CLASS LIVE COUNTDOWN + COMPACT STATS + QUIZ DUEL */}
       <div className="student-bento">
         <article className="bento-card bento-next">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -119,7 +133,7 @@ export function DashboardPage({ lang, onNavigate }: Props) {
 
           <div>
             <h2 style={{ fontSize: '1.45rem', marginBottom: 4 }}>
-              {nextInfo.entry ? nextInfo.entry.subjectName : '—'}
+              {nextInfo.entry ? nextInfo.entry.subjectName : t.noScheduleYet}
             </h2>
             <p className="muted">
               {nextInfo.entry ? `${nextInfo.entry.teacherName} · ${nextInfo.entry.lessonType}` : ''}
@@ -172,12 +186,11 @@ export function DashboardPage({ lang, onNavigate }: Props) {
         </div>
       </div>
 
-      {/* SEGMENTED XP + HOLOGRAPHIC BADGES & UPCOMING ASSIGNMENTS */}
       <div className="grid-2">
         <section className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
             <h2 style={{ fontSize: '0.98rem' }}>{t.xpTitle}</h2>
-            <span className="pill pill-green mono">LVL {data.gameHub.level} · {data.gameHub.crowns} кр</span>
+            <span className="pill pill-green mono">LVL {data.gameHub.level} · {data.gameHub.crowns} {t.crownsShort}</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem' }} className="muted">
             <span>{t.xpNext}</span>
@@ -209,30 +222,34 @@ export function DashboardPage({ lang, onNavigate }: Props) {
             <h2 style={{ fontSize: '0.98rem' }}>{t.upcomingTasks} ({data.pendingAssignmentsCount})</h2>
             <button className="btn" onClick={() => onNavigate('tasks')} type="button">{t.allTasks}</button>
           </div>
-          {data.upcomingAssignments.slice(0, 3).map((a) => (
-            <div
-              key={a.id}
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: 10,
-                padding: '10px 12px',
-                borderRadius: 10,
-                background: 'var(--surface-2)',
-                border: '1px solid var(--border)',
-                marginBottom: 8,
-              }}
-            >
-              <div>
-                <div className="muted" style={{ fontSize: '0.73rem' }}>{a.subjectName}</div>
-                <strong style={{ fontSize: '0.88rem' }}>{a.title}</strong>
+          {data.upcomingAssignments.length === 0 ? (
+            <p className="muted">{t.noTasksShort}</p>
+          ) : (
+            data.upcomingAssignments.slice(0, 3).map((a) => (
+              <div
+                key={a.id}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 10,
+                  padding: '10px 12px',
+                  borderRadius: 10,
+                  background: 'var(--surface-2)',
+                  border: '1px solid var(--border)',
+                  marginBottom: 8,
+                }}
+              >
+                <div>
+                  <div className="muted" style={{ fontSize: '0.73rem' }}>{a.subjectName}</div>
+                  <strong style={{ fontSize: '0.88rem' }}>{a.title}</strong>
+                </div>
+                <span className={`pill mono ${a.myStatus === 'GRADED' || a.myStatus === 'SUBMITTED' ? 'pill-green' : a.myStatus === 'OVERDUE' ? 'pill-coral' : 'pill-amber'}`}>
+                  {t.statusLabels[a.myStatus] || a.myStatus}
+                </span>
               </div>
-              <span className={`pill mono ${a.myStatus === 'GRADED' || a.myStatus === 'SUBMITTED' ? 'pill-green' : a.myStatus === 'OVERDUE' ? 'pill-coral' : 'pill-amber'}`}>
-                {a.myStatus}
-              </span>
-            </div>
-          ))}
+            ))
+          )}
         </section>
       </div>
 

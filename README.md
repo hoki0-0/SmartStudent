@@ -19,17 +19,10 @@ SmartStudent — образовательная платформа для сту
 
 ```text
 SmartStudent/
-├── backend/             # Spring Boot API
-├── smartstudent-web/    # React + TypeScript + Vite
-├── index.html           # Статическая главная страница
-├── teacher.html         # Статическая страница преподавателя
-├── gamehub.html         # Статическая страница GameHub
-├── script.js
-├── styles.css
-├── store.js
-├── manifest.json
-├── service-worker.js
-└── SmartStudent.apk
+├── backend/             # Сервер Spring Boot API (Java 21, H2 / PostgreSQL)
+├── smartstudent-web/    # Основной интерфейс (React + TypeScript + Vite)
+├── legacy-static/       # Автономная статическая версия (index.html, teacher.html, gamehub.html, PWA)
+└── mobile/              # Готовый Android-установщик (SmartStudent.apk)
 ```
 
 ## Технологии

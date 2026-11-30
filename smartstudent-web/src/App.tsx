@@ -100,7 +100,7 @@ export function App() {
             {tab === 'gamehub' && <GameHubPage lang={lang} />}
           </>
         ) : (
-          <TeacherPage />
+          <TeacherPage lang={lang} />
         )}
       </main>
     </div>

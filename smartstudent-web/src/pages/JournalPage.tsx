@@ -18,6 +18,7 @@ export function JournalPage({ lang }: { lang: Lang }) {
   const [tab, setTab] = useState<SubTab>('journal');
   const [semesters, setSemesters] = useState<SemesterDto[]>([]);
   const [semesterId, setSemesterId] = useState<number | null>(null);
+  const [semestersReady, setSemestersReady] = useState(false);
   const [week, setWeek] = useState<number>(1);
 
   const [journal, setJournal] = useState<JournalRowDto[]>([]);
@@ -28,15 +29,23 @@ export function JournalPage({ lang }: { lang: Lang }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const loadSemesters = useCallback(async () => {
-    const sems = await api.semesters();
-    setSemesters(sems);
-    const current = sems.find((s) => s.current) || sems[0];
-    if (current && semesterId === null) {
-      setSemesterId(current.id);
-    }
-    return current?.id ?? null;
-  }, [semesterId]);
+  useEffect(() => {
+    let active = true;
+    api.semesters()
+      .then((sems) => {
+        if (!active) return;
+        setSemesters(sems);
+        const current = sems.find((s) => s.current) || sems[0];
+        setSemesterId(current?.id ?? null);
+        setSemestersReady(true);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(err instanceof ApiError ? err.message : t.loadingApi);
+        setLoading(false);
+      });
+    return () => { active = false; };
+  }, []); // load semester catalog once
 
   const loadData = useCallback(async (targetSemId: number | null, targetWeek: number) => {
     setLoading(true);
@@ -53,27 +62,16 @@ export function JournalPage({ lang }: { lang: Lang }) {
       setTranscript(tr);
       setStudyPlan(iup);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Ошибка загрузки учебных данных.');
+      setError(err instanceof ApiError ? err.message : 'API error');
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const initialSem = semesterId ?? (await loadSemesters());
-        if (active) await loadData(initialSem, week);
-      } catch (err) {
-        if (active) {
-          setError(err instanceof ApiError ? err.message : 'API недоступен.');
-          setLoading(false);
-        }
-      }
-    })();
-    return () => { active = false; };
-  }, [semesterId, week, loadSemesters, loadData]);
+    if (!semestersReady) return;
+    void loadData(semesterId, week);
+  }, [semestersReady, semesterId, week, loadData]);
 
   return (
     <div>
@@ -87,7 +85,7 @@ export function JournalPage({ lang }: { lang: Lang }) {
           <select
             value={semesterId ?? ''}
             onChange={(e) => setSemesterId(e.target.value ? Number(e.target.value) : null)}
-            aria-label="Семестр"
+            aria-label="Semester"
           >
             {semesters.map((s) => (
               <option key={s.id} value={s.id}>{s.name}</option>
@@ -95,9 +93,11 @@ export function JournalPage({ lang }: { lang: Lang }) {
           </select>
 
           {tab === 'schedule' && (
-            <select value={week} onChange={(e) => setWeek(Number(e.target.value))} aria-label="Учебная неделя">
+            <select value={week} onChange={(e) => setWeek(Number(e.target.value))} aria-label="Week">
               {Array.from({ length: 15 }, (_, i) => i + 1).map((w) => (
-                <option key={w} value={w}>Неделя {w} ({w % 2 === 0 ? 'чётн.' : 'нечётн.'})</option>
+                <option key={w} value={w}>
+                  {t.weekLabel} {w} ({w % 2 === 0 ? t.weekEven : t.weekOdd})
+                </option>
               ))}
             </select>
           )}
@@ -114,29 +114,29 @@ export function JournalPage({ lang }: { lang: Lang }) {
       {error && (
         <div className="error-box">
           <span>{error}</span>
-          <button className="btn" onClick={() => void loadData(semesterId, week)} type="button">Повторить</button>
+          <button className="btn" onClick={() => void loadData(semesterId, week)} type="button">{t.retry}</button>
         </div>
       )}
 
       {loading ? (
-        <div className="loading-box">Загрузка данных из API...</div>
+        <div className="loading-box">{t.loadingApi}</div>
       ) : (
         <>
           {tab === 'journal' && (
             <div className="card" style={{ overflowX: 'auto' }}>
               {journal.length === 0 ? (
-                <p className="muted">Записей в журнале за выбранный семестр нет.</p>
+                <p className="muted">{t.emptyJournal}</p>
               ) : (
                 <table>
                   <thead>
                     <tr>
-                      <th>Предмет</th>
-                      <th>Преподаватель</th>
+                      <th>{t.colSubject}</th>
+                      <th>{t.colTeacher}</th>
                       <th>РК-1</th>
                       <th>РК-2</th>
-                      <th>Экзамен</th>
-                      <th>Итог</th>
-                      <th>Посещаемость</th>
+                      <th>{t.colExam}</th>
+                      <th>{t.colFinal}</th>
+                      <th>{t.colAttendance}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -144,7 +144,7 @@ export function JournalPage({ lang }: { lang: Lang }) {
                       <tr key={r.enrollmentId}>
                         <td>
                           <strong>{r.subjectName}</strong>
-                          <div className="muted mono" style={{ fontSize: '0.73rem' }}>{r.subjectCode} · {r.credits} кр.</div>
+                          <div className="muted mono" style={{ fontSize: '0.73rem' }}>{r.subjectCode} · {r.credits} {t.crownsShort}.</div>
                         </td>
                         <td>{r.teacherName}</td>
                         <td className="mono">{r.rk1Score}</td>
@@ -169,17 +169,17 @@ export function JournalPage({ lang }: { lang: Lang }) {
           {tab === 'schedule' && (
             <div className="card" style={{ overflowX: 'auto' }}>
               {schedule.length === 0 ? (
-                <p className="muted">Нет занятий для выбранного семестра и недели.</p>
+                <p className="muted">{t.emptySchedule}</p>
               ) : (
                 <table>
                   <thead>
                     <tr>
-                      <th>День</th>
-                      <th>Время</th>
-                      <th>Предмет</th>
-                      <th>Тип</th>
-                      <th>Аудитория</th>
-                      <th>Преподаватель</th>
+                      <th>{t.colDay}</th>
+                      <th>{t.colTime}</th>
+                      <th>{t.colSubject}</th>
+                      <th>{t.colType}</th>
+                      <th>{t.colRoom}</th>
+                      <th>{t.colTeacher}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -204,10 +204,10 @@ export function JournalPage({ lang }: { lang: Lang }) {
               <div className="card" style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
                 <div>
                   <strong>{transcript.studentName}</strong>
-                  <div className="muted">Группа: {transcript.groupCode || '—'} · Билет: {transcript.studentCardNumber || '—'}</div>
+                  <div className="muted">{t.groupLbl}: {transcript.groupCode || '—'} · {t.cardLbl}: {transcript.studentCardNumber || '—'}</div>
                 </div>
                 <div className="mono" style={{ textAlign: 'right' }}>
-                  <div>Всего кредитов: <strong>{transcript.totalCredits}</strong></div>
+                  <div>{t.totalCreditsLbl}: <strong>{transcript.totalCredits}</strong></div>
                   <div style={{ color: '#34D399' }}>GPA: <strong>{Number(transcript.cumulativeGpa).toFixed(2)}</strong></div>
                 </div>
               </div>
@@ -215,17 +215,17 @@ export function JournalPage({ lang }: { lang: Lang }) {
                 <div key={sem.semesterId} className="card" style={{ overflowX: 'auto' }}>
                   <div className="page-head" style={{ marginBottom: 10 }}>
                     <h3 style={{ fontSize: '0.96rem' }}>{sem.semesterName}</h3>
-                    <span className="pill mono">Кредиты: {sem.totalCredits} · GPA: {Number(sem.semesterGpa).toFixed(2)}</span>
+                    <span className="pill mono">{t.colCredits}: {sem.totalCredits} · GPA: {Number(sem.semesterGpa).toFixed(2)}</span>
                   </div>
                   <table>
                     <thead>
                       <tr>
-                        <th>Код</th>
-                        <th>Дисциплина</th>
-                        <th>Кредиты</th>
-                        <th>Итог</th>
-                        <th>Буква</th>
-                        <th>Балл GPA</th>
+                        <th>{t.colCode}</th>
+                        <th>{t.colSubject}</th>
+                        <th>{t.colCredits}</th>
+                        <th>{t.colFinal}</th>
+                        <th>{t.colLetter}</th>
+                        <th>{t.colGpa}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -249,16 +249,16 @@ export function JournalPage({ lang }: { lang: Lang }) {
           {tab === 'iup' && (
             <div className="card" style={{ overflowX: 'auto' }}>
               {studyPlan.length === 0 ? (
-                <p className="muted">Индивидуальный учебный план за выбранный семестр пуст.</p>
+                <p className="muted">{t.emptyIup}</p>
               ) : (
                 <table>
                   <thead>
                     <tr>
-                      <th>Код</th>
-                      <th>Дисциплина</th>
-                      <th>Кредиты</th>
-                      <th>Тип</th>
-                      <th>Статус</th>
+                      <th>{t.colCode}</th>
+                      <th>{t.colSubject}</th>
+                      <th>{t.colCredits}</th>
+                      <th>{t.colType}</th>
+                      <th>{t.colStatus}</th>
                     </tr>
                   </thead>
                   <tbody>

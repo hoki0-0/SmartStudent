@@ -37,7 +37,7 @@ public class GameHubService {
         this.userRepo = userRepo;
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public GameHubSummaryDto getSummary(Long userId) {
         GameHubProfile me = getOrCreateProfile(userId);
         List<PurchaseDto> purchases = purchaseRepo.findByUserIdOrderByPurchasedAtDesc(userId).stream()

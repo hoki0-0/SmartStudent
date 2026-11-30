@@ -1,10 +1,15 @@
-.gradle/
+**/.gradle/
 **/build/
 **/node_modules/
 **/dist/
+**/data/
+**/storage/uploads/
+*.mv.db
+*.trace.db
 .env
 .env.*
 !.env.*.example
 *.log
 *.local
-storage/uploads/
+.DS_Store
+Thumbs.db

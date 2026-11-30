@@ -14,7 +14,6 @@ import org.springframework.web.multipart.MultipartFile;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -267,16 +266,22 @@ public class AcademicService {
             throw new ApiException(HttpStatus.FORBIDDEN, "Вы не записаны на курс этого задания");
         }
 
+        boolean hasFile = file != null && !file.isEmpty();
+        boolean hasNote = note != null && !note.isBlank();
+        if (!hasFile && !hasNote) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Прикрепите файл или добавьте комментарий к решению");
+        }
+
         User student = userRepo.findById(studentId)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Пользователь не найден"));
 
         FileStorageService.StoredFileInfo stored = null;
-        if (file != null && !file.isEmpty()) {
+        if (hasFile) {
             stored = fileStorageService.storeSubmissionFile(file);
         }
 
         int nextAttempt = submissionRepo.findMaxAttemptNumber(assignmentId, studentId) + 1;
-        String cleanNote = note != null && note.length() > 1000 ? note.substring(0, 1000) : note;
+        String cleanNote = hasNote ? (note.trim().length() > 1000 ? note.trim().substring(0, 1000) : note.trim()) : null;
 
         Submission submission = new Submission(
             assignment,
@@ -290,10 +295,12 @@ public class AcademicService {
         );
         submission = submissionRepo.save(submission);
 
-        gameHubRepo.findById(studentId).ifPresent(gh -> {
-            gh.addReward(40, 5);
-            gameHubRepo.save(gh);
-        });
+        if (nextAttempt == 1) {
+            gameHubRepo.findById(studentId).ifPresent(gh -> {
+                gh.addReward(40, 5);
+                gameHubRepo.save(gh);
+            });
+        }
 
         return toSubmissionDto(submission);
     }
@@ -334,12 +341,7 @@ public class AcademicService {
         int overallAtt = journal.isEmpty() ? 100
             : (int) Math.round(journal.stream().mapToInt(r -> r.attendance().attendancePercent()).average().orElse(100));
 
-        int todayDow = LocalDate.now().getDayOfWeek().getValue();
         List<ScheduleEntryDto> allSchedule = getSchedule(studentId, Role.STUDENT, currentSem != null ? currentSem.getId() : null, null);
-        List<ScheduleEntryDto> todaySchedule = allSchedule.stream().filter(s -> s.dayOfWeek() == todayDow).toList();
-        if (todaySchedule.isEmpty()) {
-            todaySchedule = allSchedule.stream().limit(4).toList();
-        }
 
         List<StudentAssignmentDto> assignments = getStudentAssignments(studentId, null, currentSem != null ? currentSem.getId() : null, null);
         int pendingCount = (int) assignments.stream()
@@ -355,7 +357,7 @@ public class AcademicService {
             transcript.cumulativeGpa(),
             overallAtt,
             pendingCount,
-            todaySchedule,
+            allSchedule,
             assignments.stream().limit(5).toList(),
             announcements.stream().limit(5).toList(),
             gh
@@ -521,6 +523,7 @@ public class AcademicService {
         if (req.score() > sub.getAssignment().getMaxScore()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Оценка превышает максимальный балл задания");
         }
+        boolean wasAlreadyGraded = sub.getStatus() == SubmissionStatus.GRADED;
         sub.setScore(req.score());
         sub.setTeacherComment(req.teacherComment());
         sub.setStatus(req.status());
@@ -528,7 +531,7 @@ public class AcademicService {
         sub.setGradedBy(userRepo.getReferenceById(teacherId));
         sub = submissionRepo.save(sub);
 
-        if (req.status() == SubmissionStatus.GRADED) {
+        if (!wasAlreadyGraded && req.status() == SubmissionStatus.GRADED) {
             gameHubRepo.findById(sub.getStudent().getId()).ifPresent(gh -> {
                 gh.addReward(30, 10);
                 gameHubRepo.save(gh);

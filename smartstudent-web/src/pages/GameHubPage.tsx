@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, ApiError, DuelResultDto, GameHubSummaryDto } from '../api/client';
 import { DICT, Lang } from '../i18n/translations';
 
@@ -10,31 +10,36 @@ const DUEL_QUESTIONS = [
   {
     qRu: 'Что делает оператор // в Python?',
     qKk: 'Python-дағы // операторы не істейді?',
-    opts: ['Целочисленное деление', 'Возведение в степень', 'Остаток от деления', 'Комментарий'],
+    optsRu: ['Целочисленное деление', 'Возведение в степень', 'Остаток от деления', 'Комментарий'],
+    optsKk: ['Бүтін санды бөлу', 'Дәрежеге шығару', 'Бөлу қалдығы', 'Түсініктеме'],
     a: 0,
   },
   {
     qRu: 'Какая команда SQL убирает дубликаты в SELECT?',
     qKk: 'SELECT нәтижесінде қайталануларды қай SQL сөзі алып тастайды?',
-    opts: ['UNIQUE', 'DISTINCT', 'GROUP', 'FILTER'],
+    optsRu: ['UNIQUE', 'DISTINCT', 'GROUP', 'FILTER'],
+    optsKk: ['UNIQUE', 'DISTINCT', 'GROUP', 'FILTER'],
     a: 1,
   },
   {
     qRu: 'Какой HTTP-статус означает «Доступ запрещён»?',
     qKk: '«Қолжетімділікке тыйым салынған» HTTP мәртебесі қайсысы?',
-    opts: ['200', '401', '403', '429'],
+    optsRu: ['200', '401', '403', '429'],
+    optsKk: ['200', '401', '403', '429'],
     a: 2,
   },
   {
     qRu: 'Чему равна производная функции x²?',
     qKk: 'x² функциясының туындысы неге тең?',
-    opts: ['x', '2x', 'x²', '2'],
+    optsRu: ['x', '2x', 'x²', '2'],
+    optsKk: ['x', '2x', 'x²', '2'],
     a: 1,
   },
   {
     qRu: 'Зачем нужен флаг HttpOnly у cookie сессии?',
     qKk: 'Сессия cookie-індегі HttpOnly жалаушасы не үшін қажет?',
-    opts: ['Ускоряет рендер', 'Запрещает чтение cookie из JS (защита от XSS)', 'Отключает HTTPS', 'Сжимает JSON'],
+    optsRu: ['Ускоряет рендер', 'Запрещает чтение cookie из JS (защита от XSS)', 'Отключает HTTPS', 'Сжимает JSON'],
+    optsKk: ['Рендерді жылдамдатады', 'JS арқылы cookie оқуға тыйым салады (XSS қорғанысы)', 'HTTPS өшіреді', 'JSON сығады'],
     a: 1,
   },
 ];
@@ -52,6 +57,7 @@ export function GameHubPage({ lang }: Props) {
   const [secLeft, setSecLeft] = useState(30);
   const [duelResult, setDuelResult] = useState<DuelResultDto | null>(null);
   const [busy, setBusy] = useState(false);
+  const finishingRef = useRef(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -70,6 +76,8 @@ export function GameHubPage({ lang }: Props) {
   }, [load]);
 
   const finishDuel = useCallback(async (finalCorrect: number) => {
+    if (finishingRef.current) return;
+    finishingRef.current = true;
     setInDuel(false);
     setBusy(true);
     setError(null);
@@ -78,7 +86,7 @@ export function GameHubPage({ lang }: Props) {
       setDuelResult(res);
       await load();
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Ошибка сохранения результата дуэли');
+      setError(err instanceof ApiError ? err.message : 'API error');
     } finally {
       setBusy(false);
     }
@@ -95,6 +103,7 @@ export function GameHubPage({ lang }: Props) {
   }, [inDuel, secLeft, correct, finishDuel]);
 
   function startDuel() {
+    finishingRef.current = false;
     setDuelResult(null);
     setNotice(null);
     setQIdx(0);
@@ -104,6 +113,7 @@ export function GameHubPage({ lang }: Props) {
   }
 
   function answerOption(idx: number) {
+    if (finishingRef.current) return;
     const nextCorrect = correct + (idx === DUEL_QUESTIONS[qIdx].a ? 1 : 0);
     setCorrect(nextCorrect);
     if (qIdx + 1 >= DUEL_QUESTIONS.length) {
@@ -120,9 +130,9 @@ export function GameHubPage({ lang }: Props) {
     try {
       const updated = await api.buyShopItem(code);
       setSummary(updated);
-      setNotice(lang === 'kk' ? 'Сатып алу базада сақталды!' : 'Покупка сохранена в базе данных!');
+      setNotice(t.ghBoughtNotice);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Ошибка покупки');
+      setError(err instanceof ApiError ? err.message : 'API error');
     } finally {
       setBusy(false);
     }
@@ -132,13 +142,15 @@ export function GameHubPage({ lang }: Props) {
   if (!summary) {
     return (
       <div className="error-box">
-        <span>{error || 'Game Hub недоступен'}</span>
+        <span>{error || 'Game Hub unavailable'}</span>
         <button className="btn" onClick={() => void load()} type="button">{t.retry}</button>
       </div>
     );
   }
 
-  const filledSegs = Math.min(10, Math.max(1, Math.round((summary.profile.xp / 1000) * 10)));
+  const filledSegs = Math.min(10, Math.max(0, Math.round((summary.profile.xp / 1000) * 10)));
+  const currentQ = DUEL_QUESTIONS[qIdx];
+  const currentOpts = lang === 'kk' ? currentQ.optsKk : currentQ.optsRu;
 
   return (
     <div>
@@ -149,7 +161,7 @@ export function GameHubPage({ lang }: Props) {
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <span className="pill pill-green mono">LVL {summary.profile.level} · {summary.profile.xp}/1000 XP</span>
-          <span className="pill pill-amber mono">{summary.profile.crowns} крон</span>
+          <span className="pill pill-amber mono">{summary.profile.crowns} {t.crownsWord}</span>
         </div>
       </div>
 
@@ -171,7 +183,7 @@ export function GameHubPage({ lang }: Props) {
               {duelResult && (
                 <div style={{ marginTop: 8 }}>
                   <span className={`pill mono ${duelResult.victory ? 'pill-green' : 'pill-amber'}`}>
-                    {duelResult.victory ? 'VICTORY' : 'FINISHED'} · +{duelResult.xpAwarded} XP · +{duelResult.crownsAwarded} крон
+                    {duelResult.victory ? t.ghVictory : t.ghFinished} · +{duelResult.xpAwarded} XP · +{duelResult.crownsAwarded} {t.crownsWord}
                   </span>
                 </div>
               )}
@@ -187,10 +199,10 @@ export function GameHubPage({ lang }: Props) {
               <span className="pill pill-amber mono">{secLeft}s</span>
             </div>
             <h3 style={{ marginBottom: 12 }}>
-              {lang === 'kk' ? DUEL_QUESTIONS[qIdx].qKk : DUEL_QUESTIONS[qIdx].qRu}
+              {lang === 'kk' ? currentQ.qKk : currentQ.qRu}
             </h3>
             <div className="grid-2">
-              {DUEL_QUESTIONS[qIdx].opts.map((opt, idx) => (
+              {currentOpts.map((opt, idx) => (
                 <button key={opt} className="quiz-opt" onClick={() => answerOption(idx)} type="button">
                   {opt}
                 </button>
@@ -228,7 +240,7 @@ export function GameHubPage({ lang }: Props) {
                 onClick={() => void handleBuy(item.code)}
                 type="button"
               >
-                {item.priceCrowns} кр · {t.ghBuy}
+                {item.priceCrowns} {t.crownsShort} · {t.ghBuy}
               </button>
             </div>
           ))}
@@ -268,7 +280,7 @@ export function GameHubPage({ lang }: Props) {
               summary.purchases.map((p) => (
                 <div key={p.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '7px 0', borderBottom: '1px solid var(--border)', fontSize: '0.84rem' }}>
                   <span>{p.itemName}</span>
-                  <span className="mono muted">−{p.priceCrowns} кр</span>
+                  <span className="mono muted">−{p.priceCrowns} {t.crownsShort}</span>
                 </div>
               ))
             )}
