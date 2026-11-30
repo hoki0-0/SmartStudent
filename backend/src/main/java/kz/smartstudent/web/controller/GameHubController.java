@@ -3,6 +3,7 @@ package kz.smartstudent.web.controller;
 import jakarta.validation.Valid;
 import kz.smartstudent.security.AppUserDetails;
 import kz.smartstudent.service.GameHubService;
+import kz.smartstudent.web.dto.AcademicDtos.GameHubProfileDto;
 import kz.smartstudent.web.dto.GameHubDtos.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -33,5 +34,11 @@ public class GameHubController {
     public GameHubSummaryDto buyShopItem(@AuthenticationPrincipal AppUserDetails user,
                                          @Valid @RequestBody BuyShopItemRequest request) {
         return gameHubService.buyItem(user.getId(), request);
+    }
+
+    @PostMapping("/reward")
+    public GameHubProfileDto syncReward(@AuthenticationPrincipal AppUserDetails user,
+                                        @Valid @RequestBody SyncRewardRequest request) {
+        return gameHubService.applyRewardDelta(user.getId(), request);
     }
 }

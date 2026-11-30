@@ -61,4 +61,9 @@ public final class GameHubDtos {
     public record BuyShopItemRequest(
         @NotBlank @Size(max = 64) String itemCode
     ) {}
+
+    public record SyncRewardRequest(
+        @Min(0) @Max(500) int xpAdd,
+        @Min(-500) @Max(500) int crownsDelta
+    ) {}
 }

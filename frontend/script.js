@@ -554,10 +554,35 @@
       dashGreetEl.textContent = `${t(greetKey)}, ${firstName}!`;
     }
 
-    // Живой трекер текущей / следующей пары + крупный таймер ЧЧ:ММ:СС
+    // Живой трекер текущей / следующей пары + крупный таймер ЧЧ:ММ:СС (из БД сервера или дефолт)
     const secNow = h * 3600 + now.getMinutes() * 60 + now.getSeconds();
     const mins = Math.floor(secNow / 60);
-    const slots = [
+    const todayDow = now.getDay() === 0 ? 7 : now.getDay();
+    const serverSch = Store.getServerSchedule();
+    const todayServerSlots = Array.isArray(serverSch)
+      ? serverSch
+          .filter((s) => s.dayOfWeek === todayDow)
+          .map((s) => {
+            const [sh, sm] = String(s.startTime || '09:00').split(':').map(Number);
+            const [eh, em] = String(s.endTime || '10:20').split(':').map(Number);
+            const tLabel = `${String(s.startTime).slice(0, 5)}–${String(s.endTime).slice(0, 5)}`;
+            return {
+              start: (sh || 9) * 60 + (sm || 0),
+              end: (eh || 10) * 60 + (em || 20),
+              timeLabel: tLabel,
+              room: s.room || 'B-304',
+              kk: `${s.subjectName} (${s.room})`,
+              ru: `${s.subjectName} (${s.room})`,
+              titleKk: s.subjectName,
+              titleRu: s.subjectName,
+              teacherKk: `${s.teacherName} · ${s.lessonType}`,
+              teacherRu: `${s.teacherName} · ${s.lessonType}`,
+            };
+          })
+          .sort((a, b) => a.start - b.start)
+      : [];
+
+    const slots = todayServerSlots.length ? todayServerSlots : [
       {
         start: 9 * 60,
         end: 10 * 60 + 20,
@@ -729,8 +754,8 @@
     switchSection(sectionId);
   }
 
-  function closeCabinet() {
-    Store.setCurrentUser(null);
+  async function closeCabinet() {
+    await Store.apiLogout();
     appView.classList.add('hidden');
     welcomeView.classList.remove('hidden');
     sidebar.classList.remove('open');
@@ -816,7 +841,7 @@
     });
   });
 
-  function handleLogin() {
+  async function handleLogin() {
     loginError.textContent = '';
     const email = (emailInput.value || '').trim().toLowerCase();
     const pass = (passInput.value || '').trim();
@@ -826,20 +851,30 @@
       return;
     }
 
-    const user = Store.ACCOUNTS.find((acc) => acc.email === email && acc.pass === pass);
-    if (!user) {
-      loginError.textContent = currentLang === 'ru'
-        ? 'Неверная почта или пароль. Выберите демо-аккаунт ниже.'
-        : 'Пошта немесе құпиясөз қате. Төмендегі демо аккаунтты таңдай аласыз.';
-      return;
-    }
+    const submitBtn = document.getElementById('real-login-btn');
+    if (submitBtn) submitBtn.disabled = true;
+    try {
+      const res = await Store.apiLogin(email, pass);
+      if (!res.ok) {
+        loginError.textContent = res.message || (currentLang === 'ru'
+          ? 'Неверная почта или пароль. Выберите демо-аккаунт ниже.'
+          : 'Пошта немесе құпиясөз қате. Төмендегі демо аккаунтты таңдай аласыз.');
+        return;
+      }
 
-    Store.setCurrentUser(user);
-    if (user.role === 'teacher') {
-      window.location.href = 'teacher.html';
-    } else {
-      openCabinet('dashboard');
-      showToast(currentLang === 'ru' ? `Добро пожаловать, ${user.name}!` : `Қош келдіңіз, ${user.name}!`);
+      const user = res.user;
+      sessionStorage.setItem('smartstudent_entered', 'true');
+      if (user.role === 'teacher') {
+        window.location.href = 'teacher.html';
+      } else {
+        if (user.serverBacked) {
+          await Store.syncStudentFromServer();
+        }
+        openCabinet('dashboard');
+        showToast(currentLang === 'ru' ? `Добро пожаловать, ${user.name}!` : `Қош келдіңіз, ${user.name}!`);
+      }
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
     }
   }
 
@@ -979,22 +1014,33 @@
     const tbody = document.getElementById('student-grades-body');
     if (!tbody) return;
     const user = Store.getCurrentUser() || Store.ACCOUNTS[0];
-    const pyRow = Store.getStudentJournalRow(user.email, user.name);
-    const pyAtt = pyRow.att === 'p' ? 100 : pyRow.att === 'l' ? 94 : 82;
+    const serverJournal = Store.getServerJournal();
 
-    const subjects = [
-      { key: 'subProg', teacher: 'Данияр Әбілов', att: pyAtt, score: pyRow.avg },
-      { key: 'subMath', teacher: 'Айсұлу Омарова', att: 94, score: 88 },
-      { key: 'subEng', teacher: 'Меруерт Қасым', att: 96, score: 91 },
-      { key: 'subSql', teacher: 'Ерлан Сейітов', att: 98, score: 93 },
-      { key: 'subWeb', teacher: 'Алина Нұрлан', att: 95, score: 85 },
-    ];
+    let subjects;
+    if (user.serverBacked && Array.isArray(serverJournal) && serverJournal.length > 0) {
+      subjects = serverJournal.map((r) => ({
+        title: r.subjectName,
+        teacher: r.teacherName,
+        att: r.attendance?.attendancePercent ?? 100,
+        score: Math.round(Number(r.finalScore || 0)),
+      }));
+    } else {
+      const pyRow = Store.getStudentJournalRow(user.email, user.name);
+      const pyAtt = pyRow.att === 'p' ? 100 : pyRow.att === 'l' ? 94 : 82;
+      subjects = [
+        { title: t('subProg'), teacher: 'Данияр Әбілов', att: pyAtt, score: pyRow.avg },
+        { title: t('subMath'), teacher: 'Айсұлу Омарова', att: 94, score: 88 },
+        { title: t('subEng'), teacher: 'Меруерт Қасым', att: 96, score: 91 },
+        { title: t('subSql'), teacher: 'Ерлан Сейітов', att: 98, score: 93 },
+        { title: t('subWeb'), teacher: 'Алина Нұрлан', att: 95, score: 85 },
+      ];
+    }
 
     tbody.innerHTML = subjects.map((sub) => {
       const g = gradePillInfo(sub.score);
       return `
         <tr>
-          <td><strong>${esc(t(sub.key))}</strong></td>
+          <td><strong>${esc(sub.title)}</strong></td>
           <td>${esc(sub.teacher)}</td>
           <td>${sub.att}%</td>
           <td><strong>${sub.score} / 100</strong></td>
@@ -1055,18 +1101,26 @@
         (sc.taskId === item.id || sc.task.includes(item.title))
       );
 
+      const isGraded = Boolean(item.graded) || Boolean(matchedSub && matchedSub.graded);
+      const finalScoreVal = item.score !== null && item.score !== undefined ? item.score : matchedSub?.score;
+      const finalCommentVal = item.comment || matchedSub?.comment || '';
+
       let badgeHtml = '';
-      if (matchedSub && matchedSub.graded) {
-        badgeHtml = `<span class="status-tag status-green">${currentLang === 'ru' ? 'Оценено' : 'Бағаланды'}: ${esc(matchedSub.score)} / 100</span>`;
+      if (isGraded) {
+        badgeHtml = `<span class="status-tag status-green">${currentLang === 'ru' ? 'Оценено' : 'Бағаланды'}: ${esc(finalScoreVal)} / ${esc(item.maxScore || 100)}</span>`;
       } else if (matchedScroll && matchedScroll.status === 'approved') {
         badgeHtml = `<span class="status-tag status-green">${esc(t('scrollApproved'))}</span>`;
       } else {
         badgeHtml = `<span class="status-tag ${getTaskSemanticStatusClass(item)}">${item.status === 'sent' ? t('checkingTag') : esc(daysTxt)}</span>`;
       }
 
-      const teacherFeedbackHtml = (matchedSub && matchedSub.graded)
+      const fileDownloadHtml = (item.hasFile && item.submissionId)
+        ? `<div style="margin-top:6px;"><a href="/api/submissions/${item.submissionId}/file" style="color:var(--accent); font-size:0.82rem; font-weight:600;">${currentLang === 'ru' ? 'Скачать загруженный файл' : 'Жүктелген файлды алу'} (${esc(item.fileName)})</a></div>`
+        : '';
+
+      const teacherFeedbackHtml = isGraded
         ? `<div style="margin-top:10px; padding:9px 12px; border-radius:8px; background:var(--success-soft); border:1px solid var(--success-border); font-size:0.82rem; color:var(--success-text);">
-            <strong>${currentLang === 'ru' ? 'Комментарий преподавателя' : 'Оқытушы пікірі'}:</strong> ${esc(matchedSub.comment || 'OK')}
+            <strong>${currentLang === 'ru' ? 'Комментарий преподавателя' : 'Оқытушы пікірі'}:</strong> ${esc(finalCommentVal || 'OK')}
           </div>`
         : '';
 
@@ -1093,6 +1147,7 @@
             </div>
             ${badgeHtml}
           </div>
+          ${fileDownloadHtml}
           ${teacherFeedbackHtml}
           ${item.status === 'open'
             ? `<div class="task-upload">
@@ -1151,20 +1206,37 @@
     });
 
     listEl.querySelectorAll('.submit-task-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const taskId = Number(btn.dataset.taskId);
         const card = btn.closest('.task-card');
         const fileInput = card.querySelector('.file-input');
-        const fileName = fileInput?.files?.[0]?.name || 'solution_work.pdf';
+        const selectedFile = fileInput?.files?.[0] || null;
+        const fileName = selectedFile?.name || 'solution_work.pdf';
 
         const allTasks = Store.getTasks();
         const task = allTasks.find((x) => x.id === taskId);
         if (!task) return;
+
+        const curUser = Store.getCurrentUser() || Store.ACCOUNTS[0];
+        if (curUser.serverBacked) {
+          btn.disabled = true;
+          const res = await Store.submitTaskToServer(taskId, selectedFile, '');
+          btn.disabled = false;
+          if (!res.ok) {
+            showToast(res.message || (currentLang === 'ru' ? 'Ошибка отправки файла' : 'Файл жіберу қатесі'));
+            return;
+          }
+          spawnFloatingReward('+40 XP · +5 крон', btn);
+          renderDashboardDynamic();
+          renderTasks();
+          showToast(currentLang === 'ru' ? `«${task.title}» сохранено на сервере!` : `«${task.title}» серверде сақталды!`);
+          return;
+        }
+
         task.status = 'sent';
         task.fileName = fileName;
         Store.saveTasks(allTasks);
 
-        const curUser = Store.getCurrentUser() || Store.ACCOUNTS[0];
         const subs = Store.getSubmissions();
         subs.unshift({
           id: Date.now(),
@@ -1549,9 +1621,11 @@
   document.getElementById('teacher-search').addEventListener('input', (e) => renderTeachers(e.target.value));
   document.getElementById('th-modal-close').addEventListener('click', () => thModal.classList.add('hidden'));
   thModal.addEventListener('click', (e) => { if (e.target === thModal) thModal.classList.add('hidden'); });
-  document.getElementById('th-booking-form').addEventListener('submit', (e) => {
+  document.getElementById('th-booking-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const slot = document.getElementById('th-slot-select').value;
+    const msg = document.getElementById('th-message-input').value;
+    await Store.bookConsultationOnServer(activeTeacherName, slot, msg);
     document.getElementById('th-message-input').value = '';
     thModal.classList.add('hidden');
     showToast(`${activeTeacherName}: ${currentLang === 'ru' ? 'заявка отправлена' : 'өтінім жіберілді'} (${slot})`);
@@ -2267,9 +2341,18 @@
     });
   });
 
-  // Live Cross-Tab Storage Sync (Teacher <-> Student tabs update in real time)
+  // Live Cross-Tab & Server Sync
   window.addEventListener('storage', () => {
     notifCleared = false;
+    renderDashboardDynamic();
+    renderStudentGrades();
+    renderTasks();
+    renderNotifications();
+  });
+
+  window.addEventListener('smartstudent:synced', () => {
+    syncProfileUI();
+    updateClockAndGreeting();
     renderDashboardDynamic();
     renderStudentGrades();
     renderTasks();
@@ -2287,9 +2370,19 @@
   renderFlashcard();
   setInterval(updateClockAndGreeting, 1000);
 
-  const existingUser = Store.getCurrentUser();
-  if (existingUser && existingUser.role === 'student' && sessionStorage.getItem('smartstudent_entered') === 'true') {
-    const savedSection = localStorage.getItem('smartstudent_active_section') || 'dashboard';
-    openCabinet(savedSection);
-  }
+  (async function bootstrapSession() {
+    const serverUser = await Store.checkServerSession();
+    const activeUser = serverUser || Store.getCurrentUser();
+    if (activeUser && activeUser.role === 'student' && (activeUser.serverBacked || sessionStorage.getItem('smartstudent_entered') === 'true')) {
+      sessionStorage.setItem('smartstudent_entered', 'true');
+      const introEl = document.getElementById('intro-overlay');
+      if (introEl) introEl.classList.add('hide');
+      document.getElementById('music-player')?.classList.remove('hidden');
+      if (activeUser.serverBacked) {
+        await Store.syncStudentFromServer();
+      }
+      const savedSection = localStorage.getItem('smartstudent_active_section') || 'dashboard';
+      openCabinet(savedSection);
+    }
+  })();
 })();

@@ -1,128 +1,67 @@
 # SmartStudent
 
-SmartStudent — образовательная платформа для студентов и преподавателей. Проект включает веб-интерфейс, Spring Boot backend и набор статических страниц.
+SmartStudent — единая образовательная платформа кампуса для студентов и преподавателей с сервером на **Java 21 + Spring Boot** и полноценным веб-интерфейсом (кабинет студента со всеми сервисами, кабинет преподавателя и арена **Game Hub**).
 
 ## Возможности
 
-- личный кабинет студента;
-- расписание занятий;
-- журнал успеваемости и посещаемости;
-- задания и отправка решений;
-- индивидуальный учебный план;
-- портфель и академическая справка;
-- кабинет преподавателя;
-- раздел GameHub с наградами и покупками;
-- интерфейс на казахском и русском языках;
-- сессионная аутентификация и разграничение ролей.
+- **Кабинет студента:** главная панель с живым таймером пар, дневник и журнал успеваемости, задания с реальной загрузкой файлов на сервер, 3D флеш-карточки, бесплатная библиотека, магазин кампуса, цифровой кошелёк, запись к преподавателям, студбилет и фоновый плеер.
+- **Кабинет преподавателя:** журнал групп и посещаемость, проверка сданных работ со скачиванием файлов, публикация новых заданий и объявлений в БД, рассмотрение заявок «Свитка Времени (+24ч)», QR/PIN-перекличка и выдача наград студентам.
+- **Game Hub:** квиз-спринт, PvP-арена, матрица памяти, рейд-босс, магазин наград, кланы и серверный лидерборд с сохранением XP, уровня и крон в базе данных.
+- **Безопасность:** Spring Security 6, HttpOnly-сессия (`SS_SESSION`), CSRF-защита, BCrypt, проверка сигнатур загружаемых файлов (magic bytes), ограничение попыток входа (`429`) и разграничение прав студента/преподавателя на уровне данных.
+- **Двуязычный интерфейс:** казахский (`ҚАЗ`) и русский (`РУС`).
 
 ## Структура проекта
 
 ```text
 SmartStudent/
-├── backend/             # Сервер Spring Boot API (Java 21, H2 / PostgreSQL)
-├── smartstudent-web/    # Основной интерфейс (React + TypeScript + Vite)
-├── legacy-static/       # Автономная статическая версия (index.html, teacher.html, gamehub.html, PWA)
-└── mobile/              # Готовый Android-установщик (SmartStudent.apk)
+├── backend/       # Сервер Spring Boot API + база данных (H2 в dev / PostgreSQL в prod)
+├── frontend/      # Веб-интерфейс SmartStudent (index.html, teacher.html, gamehub.html, store.js, script.js)
+├── mobile/        # Готовый Android-установщик (SmartStudent.apk)
+└── start.bat      # Запуск всего проекта в 1 клик (Windows)
 ```
 
-## Технологии
+## Быстрый запуск на компьютере
 
-### Frontend
-
-- React 18
-- TypeScript
-- Vite
-- JavaScript и CSS для статических страниц
-- PWA-манифест и Service Worker
-
-### Backend
-
-- Java 21
-- Spring Boot 3.4
-- Spring Security
-- Spring Data JPA
-- Flyway
-- H2 для локальной разработки
-- PostgreSQL для production
-
-## Быстрый запуск
-
-### 1. Backend
-
-Для локального запуска backend нужна Java 21.
-
-```powershell
-cd backend
-.\gradlew.bat bootRun
-```
-
-По умолчанию backend запускается с профилем `dev` и доступен по адресу:
+### Способ 1 — В один клик (Windows)
+Запустите файл **`start.bat`** двойным кликом. Через несколько секунд откроется браузер по адресу:
 
 ```text
 http://localhost:8080
 ```
 
-В режиме `dev` используется локальная база H2 и автоматически создаются тестовые данные.
-
-### 2. React frontend
-
+### Способ 2 — Через терминал
 ```powershell
-cd smartstudent-web
-npm install
-npm run dev
+cd backend
+.\gradlew.bat bootRun
 ```
+Сервер одновременно запускает API и раздаёт интерфейс `frontend/` на `http://localhost:8080`.
 
-Frontend будет доступен по адресу:
-
-```text
-http://localhost:5173
-```
-
-Vite автоматически проксирует запросы `/api` на backend-порт `8080`.
-
-## Тестовые учётные записи
-
-Эти учётные записи создаются только для профиля `dev`:
+## Тестовые учётные записи (`dev`-профиль)
 
 | Роль | Email | Пароль |
 |---|---|---|
-| Студент | nurbi@arqa.edu.kz | Student123! |
-| Студент | aidana@arqa.edu.kz | Student123! |
-| Студент | alikhan@arqa.edu.kz | Student123! |
-| Преподаватель | teacher@arqa.edu.kz | Teacher123! |
-| Преподаватель | omarova@arqa.edu.kz | Teacher123! |
+| Студент | `nurbi@arqa.edu.kz` | `Student123!` |
+| Студент | `aidana@arqa.edu.kz` | `Student123!` |
+| Студент | `alikhan@arqa.edu.kz` | `Student123!` |
+| Преподаватель | `teacher@arqa.edu.kz` | `Teacher123!` |
+| Преподаватель | `omarova@arqa.edu.kz` | `Teacher123!` |
 
-## Сборка
+## Сборка единого JAR для хостинга (Production)
 
-### React frontend
-
-```powershell
-cd smartstudent-web
-npm run build
-```
-
-Готовые файлы будут помещены в директорию `smartstudent-web/dist`.
-
-### Backend
+При сборке Gradle автоматически упаковывает папку `frontend/` внутрь серверного JAR-файла:
 
 ```powershell
 cd backend
 .\gradlew.bat build
 ```
 
-## Production-профиль
+Готовый файл `backend/build/libs/smartstudent-backend-0.1.0.jar` содержит и сервер, и сайт. Для запуска в production используйте PostgreSQL и переменные окружения из `backend/.env.prod.example`:
 
-Production-конфигурация использует PostgreSQL и переменные окружения. Пример доступен в файле `backend/.env.prod.example`.
-
-Основные переменные:
-
+- `SPRING_PROFILES_ACTIVE=prod`
 - `SPRING_DATASOURCE_URL`
 - `SPRING_DATASOURCE_USERNAME`
 - `SPRING_DATASOURCE_PASSWORD`
-- `APP_SECURITY_PEPPER`
+- `APP_SECURITY_PEPPER` (минимум 32 символа)
 - `APP_CORS_ALLOWED_ORIGINS`
-- `APP_COOKIE_SECURE`
-- `APP_REQUIRE_SECURE_HEADERS`
+- `APP_COOKIE_SECURE=true`
 - `APP_UPLOAD_DIR`
-
-Перед публикацией замените все примеры паролей и секретов реальными значениями и не коммитьте секреты в репозиторий.

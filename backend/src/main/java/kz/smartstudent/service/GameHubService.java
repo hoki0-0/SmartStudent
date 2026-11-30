@@ -99,6 +99,17 @@ public class GameHubService {
         return getSummary(userId);
     }
 
+    @Transactional
+    public GameHubProfileDto applyRewardDelta(Long userId, SyncRewardRequest req) {
+        GameHubProfile profile = getOrCreateProfile(userId);
+        if (req.crownsDelta() < 0 && profile.getCrowns() + req.crownsDelta() < 0) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Недостаточно крон на балансе");
+        }
+        profile.addReward(req.xpAdd(), req.crownsDelta());
+        profileRepo.save(profile);
+        return toDto(profile);
+    }
+
     private GameHubProfile getOrCreateProfile(Long userId) {
         return profileRepo.findById(userId).orElseGet(() -> {
             User u = userRepo.findById(userId)

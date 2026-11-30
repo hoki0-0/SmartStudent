@@ -2223,6 +2223,9 @@
           state.xp -= 1000;
           state.lvl += 1;
         }
+        if (xpAdd > 0 || goldAdd !== 0) {
+          void Store.syncGameHubRewardDelta(xpAdd, goldAdd);
+        }
         if (goldAdd > 0) flyCoinsToBalance(goldAdd);
         if (xpAdd > 0 || goldAdd > 0) {
           const parts = [];
@@ -2945,6 +2948,7 @@
           const cost = Number(btn.dataset.cost);
           if (state.gold < cost) return showToast('Недостаточно крон');
           state.gold -= cost;
+          void Store.syncGameHubRewardDelta(0, -cost);
           state.boughtItems.push(id);
           state.inventory.unshift(btn.dataset.name);
           if (id === 'frame') {
@@ -2974,12 +2978,27 @@
       function renderLeaderboard() {
         const myTotalXp = state.lvl * 1000 + state.xp;
         const savedAva = localStorage.getItem(AVA_KEY);
-        const others = [
-          { name: 'Мадина Ерлан', group: 'IT-24-2', totalXp: 8650, gold: 920, initials: 'МЕ' },
-          { name: 'Айдана Сәрсен', group: 'IT-24-2', totalXp: 8120, gold: 780, initials: 'АС' },
-          { name: 'Әлихан Болат', group: '2ПО-225', totalXp: 6900, gold: 410, initials: 'ӘБ' },
-          { name: 'Тимур Қайрат', group: '2ПО-225', totalXp: 5400, gold: 290, initials: 'ТҚ' },
-        ].filter((p) => p.name !== activeName);
+        const srvLb = Store.getServerLeaderboard();
+
+        let others;
+        if (Array.isArray(srvLb) && srvLb.length > 0) {
+          others = srvLb
+            .filter((r) => !r.currentUser && r.fullName !== activeName)
+            .map((r) => ({
+              name: r.fullName,
+              group: 'ARQA',
+              totalXp: r.level * 1000 + r.xp,
+              gold: r.crowns,
+              initials: Store.getInitials(r.fullName),
+            }));
+        } else {
+          others = [
+            { name: 'Мадина Ерлан', group: 'IT-24-2', totalXp: 8650, gold: 920, initials: 'МЕ' },
+            { name: 'Айдана Сәрсен', group: 'IT-24-2', totalXp: 8120, gold: 780, initials: 'АС' },
+            { name: 'Әлихан Болат', group: '2ПО-225', totalXp: 6900, gold: 410, initials: 'ӘБ' },
+            { name: 'Тимур Қайрат', group: '2ПО-225', totalXp: 5400, gold: 290, initials: 'ТҚ' },
+          ].filter((p) => p.name !== activeName);
+        }
 
         const list = [
           ...others.map((p) => ({ ...p, isMe: false })),
@@ -3695,6 +3714,16 @@
 
       applyAvatar();
       updateAllUI();
+
+      (async function initGameHubServer() {
+        const summary = await Store.syncGameHubSummaryFromServer();
+        if (summary && summary.profile) {
+          state.xp = summary.profile.xp;
+          state.lvl = summary.profile.level;
+          state.gold = summary.profile.crowns;
+          updateAllUI();
+        }
+      })();
     })();
   </script>
 </body>

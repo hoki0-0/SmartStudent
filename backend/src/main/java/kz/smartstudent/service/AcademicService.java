@@ -556,6 +556,21 @@ public class AcademicService {
         );
     }
 
+    @Transactional
+    public GameHubProfileDto rewardStudentByTeacher(Long teacherId, Long enrollmentId, int xpAdd, int crownsAdd) {
+        Enrollment enrollment = enrollmentRepo.findDetailedById(enrollmentId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Запись студента не найдена"));
+        if (!enrollment.getCourseOffering().getTeacher().getId().equals(teacherId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Вы можете награждать только студентов своих курсов");
+        }
+        User student = enrollment.getStudent();
+        GameHubProfile profile = gameHubRepo.findById(student.getId())
+            .orElseGet(() -> new GameHubProfile(student, 0, 1, 100, 1));
+        profile.addReward(Math.max(0, Math.min(500, xpAdd)), Math.max(0, Math.min(200, crownsAdd)));
+        gameHubRepo.save(profile);
+        return new GameHubProfileDto(profile.getXp(), profile.getLevel(), profile.getCrowns(), profile.getStreakDays());
+    }
+
     // ==================== HELPERS ====================
 
     private CourseOffering requireTeacherOffering(Long teacherId, Long offeringId) {

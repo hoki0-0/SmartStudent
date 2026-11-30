@@ -5,6 +5,7 @@ import kz.smartstudent.domain.SubmissionStatus;
 import kz.smartstudent.security.AppUserDetails;
 import kz.smartstudent.service.AcademicService;
 import kz.smartstudent.web.dto.AcademicDtos.*;
+import kz.smartstudent.web.dto.GameHubDtos.SyncRewardRequest;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -44,6 +45,13 @@ public class TeacherController {
                                             @PathVariable Long enrollmentId,
                                             @Valid @RequestBody MarkAttendanceRequest request) {
         return academicService.markAttendance(teacher.getId(), enrollmentId, request);
+    }
+
+    @PostMapping("/enrollments/{enrollmentId}/reward")
+    public GameHubProfileDto rewardStudent(@AuthenticationPrincipal AppUserDetails teacher,
+                                           @PathVariable Long enrollmentId,
+                                           @Valid @RequestBody SyncRewardRequest request) {
+        return academicService.rewardStudentByTeacher(teacher.getId(), enrollmentId, request.xpAdd(), Math.max(0, request.crownsDelta()));
     }
 
     @PostMapping("/assignments")

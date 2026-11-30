@@ -33,6 +33,12 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+tasks.processResources {
+    from("../frontend") {
+        into("static")
+    }
+}
+
 tasks.withType<Test> {
     useJUnitPlatform()
 }

@@ -1282,7 +1282,8 @@
       });
     });
 
-    window.awardStudent = function (name, email, xp = 50, gold = 15) {
+    window.awardStudent = function (name, email, xp = 50, gold = 15, enrollmentId = 0) {
+      if (enrollmentId) void Store.teacherRewardStudentServer(enrollmentId, xp, gold);
       Store.awardStudentGameHub(email || name, xp, gold);
       Store.addTeacherTotalGold(gold);
       renderOverview();
@@ -1294,7 +1295,10 @@
     window.awardAllPresent = function () {
       const presentStudents = getStudents().filter((s) => s.att === 'p');
       if (!presentStudents.length) return toast(tLang === 'ru' ? 'Нет присутствующих студентов' : 'Қатысқан студенттер жоқ');
-      presentStudents.forEach((s) => Store.awardStudentGameHub(s.email || s.name, 25, 10));
+      presentStudents.forEach((s) => {
+        if (s.enrollmentId) void Store.teacherRewardStudentServer(s.enrollmentId, 25, 10);
+        Store.awardStudentGameHub(s.email || s.name, 25, 10);
+      });
       Store.addTeacherTotalGold(presentStudents.length * 10);
       renderOverview();
       toast(tLang === 'ru'
@@ -1356,7 +1360,7 @@
             <td><input class="score-input" type="number" min="0" max="100" value="${s.l2}" onchange="setScore(${s.id},'l2',this.value)" /></td>
             <td><input class="score-input" type="number" min="0" max="100" value="${s.rk}" onchange="setScore(${s.id},'rk',this.value)" /></td>
             <td><span class="grade-pill ${g.cls}">${g.text}</span></td>
-            <td><button class="btn btn-gold" style="padding:4px 9px; font-size:0.74rem;" onclick="awardStudent('${esc(s.name)}','${esc(s.email || '')}')">+50 XP · +15 кр</button></td>
+            <td><button class="btn btn-gold" style="padding:4px 9px; font-size:0.74rem;" onclick="awardStudent('${esc(s.name)}','${esc(s.email || '')}',50,15,${s.enrollmentId || 0})">+50 XP · +15 кр</button></td>
           </tr>
         `;
       }).join('');
@@ -1364,14 +1368,20 @@
 
     window.setAtt = function (id, val) {
       const s = getStudents().find((x) => x.id === id);
-      if (s) s.att = val;
+      if (s) {
+        s.att = val;
+        void Store.teacherUpdateAttendanceServer(s.enrollmentId, val);
+      }
       Store.saveTeacherGroups(groupsData);
       renderAll();
     };
 
     window.setScore = function (id, field, val) {
       const s = getStudents().find((x) => x.id === id);
-      if (s) s[field] = Math.max(0, Math.min(100, Number(val) || 0));
+      if (s) {
+        s[field] = Math.max(0, Math.min(100, Number(val) || 0));
+        void Store.teacherUpdateScoreServer(s);
+      }
       Store.saveTeacherGroups(groupsData);
       renderAll();
     };
@@ -1404,6 +1414,9 @@
             </div>
             <small style="color:var(--muted); display:block;">${esc(sub.task)}</small>
             <div class="code-box">${esc(sub.code)}</div>
+            ${sub.hasFile && sub.fileUrl
+              ? `<div style="margin:6px 0;"><a href="${esc(sub.fileUrl)}" style="color:var(--green-tx); font-size:0.8rem; font-weight:700;">${tLang === 'ru' ? 'Скачать файл студента' : 'Студент файлын жүктеу'} (${esc(sub.fileName || 'file')})</a></div>`
+              : ''}
             ${sub.graded
               ? `<small style="color:var(--green-tx);">${tr('commentLabel')}: ${esc(sub.comment || 'OK')}</small>`
               : `<div class="grade-row">
@@ -1427,32 +1440,63 @@
       `).join('');
     }
 
-    window.gradeSub = function (id) {
+    function getActiveOfferingId() {
+      const st = getStudents()[0];
+      if (st && st.offeringId) return st.offeringId;
+      const offs = Store.getTeacherOfferingsCache();
+      return offs[0]?.id || null;
+    }
+
+    window.gradeSub = async function (id) {
       const sub = submissions.find((x) => x.id === id);
       if (!sub) return;
-      sub.score = document.getElementById(`sc-${id}`).value || 90;
-      sub.comment = document.getElementById(`cm-${id}`).value.trim() || (tLang === 'ru' ? 'Принято без замечаний' : 'Ескертусіз қабылданды');
-      sub.graded = true;
-      Store.saveSubmissions(submissions);
-      Store.awardStudentGameHub(sub.email || sub.student, 40, 15);
+      const scoreVal = document.getElementById(`sc-${id}`).value || 90;
+      const commentVal = document.getElementById(`cm-${id}`).value.trim() || (tLang === 'ru' ? 'Принято без замечаний' : 'Ескертусіз қабылданды');
+
+      const res = await Store.teacherGradeSubmissionServer(id, scoreVal, commentVal, 'GRADED');
+      if (!res.ok) {
+        toast(res.message || 'Ошибка сохранения оценки на сервере');
+        return;
+      }
+      if (res.offline) {
+        sub.score = scoreVal;
+        sub.comment = commentVal;
+        sub.graded = true;
+        Store.saveSubmissions(submissions);
+        Store.awardStudentGameHub(sub.email || sub.student, 40, 15);
+      } else {
+        submissions = Store.getSubmissions();
+      }
       Store.addTeacherTotalGold(15);
       renderAll();
       toast(tLang === 'ru'
-        ? `Работа ${sub.student} оценена (+15 крон в Game Hub)`
-        : `${sub.student} жұмысы бағаланды (+15 крон Game Hub-қа түсті)`);
+        ? `Работа ${sub.student} оценена и сохранена в БД`
+        : `${sub.student} жұмысы бағаланып, базада сақталды`);
     };
 
-    document.getElementById('publish-task-btn').addEventListener('click', () => {
+    document.getElementById('publish-task-btn').addEventListener('click', async () => {
       const titleEl = document.getElementById('new-task-title');
       const dateEl = document.getElementById('new-task-date');
       if (!titleEl.value.trim()) return;
+      const cleanTitle = titleEl.value.trim();
+      const dueVal = dateEl.value;
+
+      const srv = await Store.teacherCreateAssignmentServer(getActiveOfferingId(), cleanTitle, dueVal);
+      if (!srv.ok) {
+        toast(srv.message || 'Ошибка создания задания');
+        return;
+      }
+
       tasks.unshift({
-        id: Date.now(),
-        subject: tLang === 'ru' ? 'Основы программирования' : 'Бағдарламалау негіздері',
-        title: titleEl.value.trim(),
-        due: dateEl.value || tr('noDeadline'),
-        format: 'PY / PDF',
-        daysLeft: tLang === 'ru' ? 'Осталось 3 дня' : '3 күн қалды',
+        id: srv.assignment?.id || Date.now(),
+        subject: currentGroup,
+        subjectRu: currentGroup,
+        title: cleanTitle,
+        titleRu: cleanTitle,
+        due: dueVal || tr('noDeadline'),
+        dueRu: dueVal || tr('noDeadline'),
+        format: 'PDF,PY,DOCX,ZIP',
+        daysLeft: tLang === 'ru' ? 'Новое' : 'Жаңа',
         status: 'open',
         fileName: '',
       });
@@ -1460,7 +1504,7 @@
       titleEl.value = '';
       dateEl.value = '';
       renderSubmissions();
-      toast(tLang === 'ru' ? 'Новое задание опубликовано студентам' : 'Жаңа тапсырма студенттерге жарияланды');
+      toast(tLang === 'ru' ? 'Новое задание сохранено в БД для группы!' : 'Жаңа тапсырма базаға сақталды!');
     });
 
     function renderScrolls() {
@@ -1504,21 +1548,33 @@
       `).join('');
     }
 
-    document.getElementById('publish-news-btn').addEventListener('click', () => {
+    document.getElementById('publish-news-btn').addEventListener('click', async () => {
       const tEl = document.getElementById('news-title');
       const bEl = document.getElementById('news-body');
       if (!tEl.value.trim()) return;
-      announcements.unshift({
-        id: Date.now(),
-        title: tEl.value.trim(),
-        body: bEl.value.trim(),
-        date: new Date().toLocaleDateString('ru-RU'),
-      });
-      Store.saveAnnouncements(announcements);
+      const cleanTitle = tEl.value.trim();
+      const cleanBody = bEl.value.trim();
+
+      const srv = await Store.teacherCreateAnnouncementServer(getActiveOfferingId(), cleanTitle, cleanBody);
+      if (!srv.ok) {
+        toast(srv.message || 'Ошибка публикации объявления');
+        return;
+      }
+      if (srv.offline) {
+        announcements.unshift({
+          id: Date.now(),
+          title: cleanTitle,
+          body: cleanBody,
+          date: new Date().toLocaleDateString('ru-RU'),
+        });
+        Store.saveAnnouncements(announcements);
+      } else {
+        announcements = Store.getAnnouncements();
+      }
       tEl.value = '';
       bEl.value = '';
       renderNews();
-      toast(tLang === 'ru' ? 'Объявление отправлено студентам' : 'Хабарландыру студенттерге жіберілді');
+      toast(tLang === 'ru' ? 'Объявление сохранено в БД и отправлено студентам' : 'Хабарландыру базаға сақталып, студенттерге жіберілді');
     });
 
     function renderOverview() {
@@ -1638,8 +1694,10 @@
       qrModal.classList.add('hidden');
     });
 
-    document.getElementById('teacher-logout-link').addEventListener('click', () => {
-      Store.setCurrentUser(null);
+    document.getElementById('teacher-logout-link').addEventListener('click', async (e) => {
+      e.preventDefault();
+      await Store.apiLogout();
+      window.location.href = 'index.html';
     });
 
     function updateTeacherClock() {
@@ -1709,6 +1767,22 @@
 
     applyTeacherLang(tLang);
     setInterval(updateTeacherClock, 1000);
+
+    (async function initTeacherServer() {
+      const data = await Store.syncTeacherFromServer();
+      if (!data) return;
+      groupsData = Store.getTeacherGroups();
+      submissions = Store.getSubmissions();
+      announcements = Store.getAnnouncements();
+
+      const sel = document.getElementById('group-select');
+      const keys = Object.keys(groupsData);
+      if (keys.length) {
+        sel.innerHTML = keys.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+        currentGroup = keys[0];
+      }
+      applyTeacherLang(tLang);
+    })();
   </script>
 </body>
 </html>

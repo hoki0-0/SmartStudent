@@ -91,7 +91,16 @@ public class SecurityConfig {
                 headers.frameOptions(frame -> frame.deny());
                 headers.contentTypeOptions(cto -> {});
                 headers.referrerPolicy(rp -> rp.policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN));
-                headers.contentSecurityPolicy(csp -> csp.policyDirectives("default-src 'self'; frame-ancestors 'none'"));
+                headers.contentSecurityPolicy(csp -> csp.policyDirectives(
+                    "default-src 'self'; " +
+                    "script-src 'self' 'unsafe-inline' https://itunes.apple.com; " +
+                    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+                    "font-src 'self' data: https://fonts.gstatic.com; " +
+                    "img-src 'self' data: blob: https://*.mzstatic.com https://images.unsplash.com; " +
+                    "media-src 'self' data: blob: https://*.mzstatic.com https://*.itunes.apple.com; " +
+                    "connect-src 'self' https://itunes.apple.com; " +
+                    "object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+                ));
                 if (requireSecureHeaders) {
                     headers.httpStrictTransportSecurity(hsts -> hsts.includeSubDomains(true).maxAgeInSeconds(31536000));
                 }
@@ -101,6 +110,12 @@ public class SecurityConfig {
                 .accessDeniedHandler((req, res, deniedEx) -> writeError(res, objectMapper, HttpStatus.FORBIDDEN, "Недостаточно прав или неверный CSRF-токен", req.getRequestURI()))
             )
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers(HttpMethod.GET,
+                    "/", "/index.html", "/teacher.html", "/gamehub.html",
+                    "/styles.css", "/script.js", "/store.js",
+                    "/icon.svg", "/manifest.json", "/service-worker.js",
+                    "/intro-bg.mp4", "/favicon.ico"
+                ).permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/health").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
                 .requestMatchers("/api/teacher/**").hasAnyRole("TEACHER", "ADMIN")

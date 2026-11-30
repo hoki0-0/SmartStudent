@@ -132,6 +132,30 @@ class AcademicSecurityIntegrationTest {
                 .content("{\"itemCode\":\"COFFEE_20\"}"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.purchases[0].itemCode", is("COFFEE_20")));
+
+        // SmartStudent unified frontend assets & Game Hub delta sync
+        mockMvc.perform(get("/index.html"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/teacher.html"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/gamehub.html"))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/gamehub/reward")
+                .with(csrf())
+                .session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"xpAdd\":60,\"crownsDelta\":15}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.crowns", greaterThan(0)));
+
+        MockHttpSession daniyarSession = loginAs("teacher@arqa.edu.kz", "Teacher123!");
+        mockMvc.perform(post("/api/teacher/enrollments/1/reward")
+                .with(csrf())
+                .session(daniyarSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"xpAdd\":50,\"crownsDelta\":15}"))
+            .andExpect(status().isOk());
     }
 
     @Test
