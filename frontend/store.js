@@ -6,6 +6,7 @@
 window.SmartStore = (function () {
   const KEYS = {
     USER: 'smartstudent_current_user',
+    API_BASE: 'smartstudent_api_base',
     TASKS: 'smartstudent_tasks_v3',
     SUBMISSIONS: 'smartstudent_submissions_v2',
     ANNOUNCEMENTS: 'smartstudent_announcements_v3',
@@ -162,8 +163,34 @@ window.SmartStore = (function () {
       .replace(/'/g, '&#39;');
   }
 
-  // ==================== LOW-LEVEL HTTP + CSRF CLIENT ====================
-  const IS_HTTP = typeof window !== 'undefined' && window.location.protocol.startsWith('http');
+  // ==================== LOW-LEVEL HTTP + CSRF CLIENT (WEB + CAPACITOR APK) ====================
+  const IS_CAPACITOR = typeof window !== 'undefined' && (
+    Boolean(window.Capacitor) ||
+    window.location.protocol === 'capacitor:' ||
+    (window.location.hostname === 'localhost' && !window.location.port)
+  );
+  const IS_WEB_HTTP = typeof window !== 'undefined' && window.location.protocol.startsWith('http') && !IS_CAPACITOR;
+
+  function getApiBase() {
+    return (localStorage.getItem(KEYS.API_BASE) || '').trim().replace(/\/+$/, '');
+  }
+
+  function setApiBase(url) {
+    const clean = String(url || '').trim().replace(/\/+$/, '');
+    if (!clean) localStorage.removeItem(KEYS.API_BASE);
+    else localStorage.setItem(KEYS.API_BASE, clean);
+    return clean;
+  }
+
+  function hasServerEndpoint() {
+    if (getApiBase()) return true;
+    return IS_WEB_HTTP;
+  }
+
+  function buildApiUrl(path) {
+    const base = getApiBase();
+    return base ? `${base}${path}` : path;
+  }
 
   function readCookie(name) {
     const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -171,19 +198,22 @@ window.SmartStore = (function () {
     return m ? decodeURIComponent(m[1]) : null;
   }
 
+  let cachedCsrfToken = '';
+
   async function ensureCsrf() {
-    let token = readCookie('XSRF-TOKEN');
+    let token = readCookie('XSRF-TOKEN') || cachedCsrfToken;
     if (token) return token;
-    const res = await fetch('/api/auth/csrf', { credentials: 'include' });
+    const res = await fetch(buildApiUrl('/api/auth/csrf'), { credentials: 'include' });
     if (res.ok) {
       const data = await res.json().catch(() => ({}));
       token = readCookie('XSRF-TOKEN') || data.token || '';
+      if (token) cachedCsrfToken = token;
     }
     return token || '';
   }
 
   async function apiRequest(path, options = {}) {
-    if (!IS_HTTP) {
+    if (!hasServerEndpoint()) {
       const netErr = new Error('OFFLINE_MODE');
       netErr.offline = true;
       throw netErr;
@@ -200,7 +230,7 @@ window.SmartStore = (function () {
 
     let res;
     try {
-      res = await fetch(path, {
+      res = await fetch(buildApiUrl(path), {
         ...options,
         method,
         headers,
@@ -282,7 +312,7 @@ window.SmartStore = (function () {
   }
 
   async function checkServerSession() {
-    if (!IS_HTTP) return getCurrentUser();
+    if (!hasServerEndpoint()) return getCurrentUser();
     try {
       const dto = await apiRequest('/api/auth/me');
       const prev = getCurrentUser();
@@ -302,8 +332,9 @@ window.SmartStore = (function () {
 
   async function apiLogout() {
     try {
-      if (IS_HTTP) await apiRequest('/api/auth/logout', { method: 'POST' });
+      if (hasServerEndpoint()) await apiRequest('/api/auth/logout', { method: 'POST' });
     } catch { /* ignore */ }
+    cachedCsrfToken = '';
     setCurrentUser(null);
   }
 
@@ -321,7 +352,7 @@ window.SmartStore = (function () {
   }
 
   async function syncStudentFromServer() {
-    if (!IS_HTTP) return false;
+    if (!hasServerEndpoint()) return false;
     try {
       const [dash, journal, assignments, ghSummary] = await Promise.all([
         apiRequest('/api/dashboard'),
@@ -432,7 +463,7 @@ window.SmartStore = (function () {
 
   async function submitTaskToServer(assignmentId, file, noteText) {
     const user = getCurrentUser();
-    if (!IS_HTTP || !user || !user.serverBacked) {
+    if (!hasServerEndpoint() || !user || !user.serverBacked) {
       return { ok: true, offline: true };
     }
     try {
@@ -454,7 +485,7 @@ window.SmartStore = (function () {
 
   async function bookConsultationOnServer(teacherName, slotLabel, question) {
     const user = getCurrentUser();
-    if (!IS_HTTP || !user || !user.serverBacked) return { ok: true, offline: true };
+    if (!hasServerEndpoint() || !user || !user.serverBacked) return { ok: true, offline: true };
     // В DataSeeder teacher@arqa.edu.kz -> id 4, omarova@arqa.edu.kz -> id 5
     const teacherId = String(teacherName || '').includes('Омарова') ? 5 : 4;
     try {
@@ -474,7 +505,7 @@ window.SmartStore = (function () {
 
   // ==================== TEACHER SERVER DATA HYDRATION & ACTIONS ====================
   async function syncTeacherFromServer() {
-    if (!IS_HTTP) return null;
+    if (!hasServerEndpoint()) return null;
     try {
       const me = await checkServerSession();
       if (!me || me.role !== 'teacher') return null;
@@ -530,7 +561,7 @@ window.SmartStore = (function () {
           : (s.originalFileName ? `[Прикреплён файл: ${s.originalFileName}]` : 'Без текстового комментария'),
         hasFile: Boolean(s.hasFile),
         fileName: s.originalFileName || '',
-        fileUrl: s.hasFile ? `/api/submissions/${s.id}/file` : '',
+        fileUrl: s.hasFile ? buildApiUrl(`/api/submissions/${s.id}/file`) : '',
         graded: s.status === 'GRADED',
         score: s.score ?? '',
         comment: s.teacherComment || '',
@@ -557,7 +588,7 @@ window.SmartStore = (function () {
 
   async function teacherUpdateAttendanceServer(enrollmentId, attCode) {
     const user = getCurrentUser();
-    if (!IS_HTTP || !user?.serverBacked || !enrollmentId) return;
+    if (!hasServerEndpoint() || !user?.serverBacked || !enrollmentId) return;
     const statusMap = { p: 'PRESENT', l: 'LATE', a: 'ABSENT' };
     const today = new Date().toISOString().slice(0, 10);
     try {
@@ -570,7 +601,7 @@ window.SmartStore = (function () {
 
   async function teacherUpdateScoreServer(studentRow) {
     const user = getCurrentUser();
-    if (!IS_HTTP || !user?.serverBacked || !studentRow?.enrollmentId) return;
+    if (!hasServerEndpoint() || !user?.serverBacked || !studentRow?.enrollmentId) return;
     try {
       await apiRequest(`/api/teacher/enrollments/${studentRow.enrollmentId}/grade`, {
         method: 'PUT',
@@ -585,7 +616,7 @@ window.SmartStore = (function () {
 
   async function teacherGradeSubmissionServer(submissionId, score, comment, status = 'GRADED') {
     const user = getCurrentUser();
-    if (!IS_HTTP || !user?.serverBacked) return { ok: true, offline: true };
+    if (!hasServerEndpoint() || !user?.serverBacked) return { ok: true, offline: true };
     try {
       await apiRequest(`/api/teacher/submissions/${submissionId}/grade`, {
         method: 'POST',
@@ -604,7 +635,7 @@ window.SmartStore = (function () {
 
   async function teacherCreateAssignmentServer(offeringId, title, dueDateStr) {
     const user = getCurrentUser();
-    if (!IS_HTTP || !user?.serverBacked || !offeringId) return { ok: true, offline: true };
+    if (!hasServerEndpoint() || !user?.serverBacked || !offeringId) return { ok: true, offline: true };
     let dueIso;
     if (dueDateStr && /^\d{4}-\d{2}-\d{2}$/.test(dueDateStr)) {
       dueIso = `${dueDateStr}T18:00:00Z`;
@@ -631,7 +662,7 @@ window.SmartStore = (function () {
 
   async function teacherCreateAnnouncementServer(offeringId, title, body) {
     const user = getCurrentUser();
-    if (!IS_HTTP || !user?.serverBacked) return { ok: true, offline: true };
+    if (!hasServerEndpoint() || !user?.serverBacked) return { ok: true, offline: true };
     try {
       await apiRequest('/api/teacher/announcements', {
         method: 'POST',
@@ -650,7 +681,7 @@ window.SmartStore = (function () {
 
   async function teacherRewardStudentServer(enrollmentId, xpAdd, crownsAdd) {
     const user = getCurrentUser();
-    if (!IS_HTTP || !user?.serverBacked || !enrollmentId) return;
+    if (!hasServerEndpoint() || !user?.serverBacked || !enrollmentId) return;
     try {
       await apiRequest(`/api/teacher/enrollments/${enrollmentId}/reward`, {
         method: 'POST',
@@ -662,7 +693,7 @@ window.SmartStore = (function () {
   // ==================== GAME HUB SERVER SYNC ====================
   async function syncGameHubRewardDelta(xpAdd, crownsDelta) {
     const user = getCurrentUser();
-    if (!IS_HTTP || !user?.serverBacked || user.role !== 'student') return null;
+    if (!hasServerEndpoint() || !user?.serverBacked || user.role !== 'student') return null;
     if (xpAdd === 0 && crownsDelta === 0) return null;
     const safeXp = Math.max(0, Math.min(500, Math.round(xpAdd)));
     const safeCrowns = Math.max(-500, Math.min(500, Math.round(crownsDelta)));
@@ -685,8 +716,7 @@ window.SmartStore = (function () {
   }
 
   async function syncGameHubSummaryFromServer() {
-    const user = getCurrentUser();
-    if (!IS_HTTP) return null;
+    if (!hasServerEndpoint()) return null;
     try {
       const me = await checkServerSession();
       if (!me || me.role !== 'student') return null;
@@ -953,7 +983,7 @@ window.SmartStore = (function () {
 
   // ==================== ONE-CLICK DEMO RESET ====================
   function resetDemoState() {
-    const keepKeys = new Set([KEYS.USER, KEYS.LANG, KEYS.THEME, 'smartstudent_theme_v2']);
+    const keepKeys = new Set([KEYS.USER, KEYS.API_BASE, KEYS.LANG, KEYS.THEME, 'smartstudent_theme_v2']);
     const toRemove = [];
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
@@ -964,7 +994,7 @@ window.SmartStore = (function () {
     toRemove.forEach((k) => localStorage.removeItem(k));
     sessionStorage.removeItem('smartstudent_demo_pin_used_nurbi@arqa.edu.kz');
     sessionStorage.removeItem('smartstudent_demo_pin_used_aidana@arqa.edu.kz');
-    if (IS_HTTP && getCurrentUser()?.serverBacked) {
+    if (hasServerEndpoint() && getCurrentUser()?.serverBacked) {
       void syncStudentFromServer();
     }
   }
@@ -972,7 +1002,11 @@ window.SmartStore = (function () {
   return {
     KEYS,
     ACCOUNTS,
-    IS_HTTP,
+    IS_CAPACITOR,
+    getApiBase,
+    setApiBase,
+    hasServerEndpoint,
+    buildApiUrl,
     escapeHtml,
     apiRequest,
     apiLogin,

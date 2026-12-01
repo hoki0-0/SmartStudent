@@ -17,6 +17,6 @@ spring:
 app:
   seed-initial-data: true
   cors:
-    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173}
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:8080,http://127.0.0.1:8080,http://localhost:5173,https://localhost,http://localhost}
   security:
     require-secure-headers: false

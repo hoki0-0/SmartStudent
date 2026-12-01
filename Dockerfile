@@ -29,9 +29,9 @@ RUN printf '%s\n' \
   '  export SPRING_DATASOURCE_PASSWORD="${SPRING_DATASOURCE_PASSWORD:-$PGPASSWORD}"' \
   'fi' \
   'if [ -z "$APP_CORS_ALLOWED_ORIGINS" ] && [ -n "$RENDER_EXTERNAL_URL" ]; then' \
-  '  export APP_CORS_ALLOWED_ORIGINS="$RENDER_EXTERNAL_URL"' \
+  '  export APP_CORS_ALLOWED_ORIGINS="$RENDER_EXTERNAL_URL,https://localhost,http://localhost"' \
   'elif [ -z "$APP_CORS_ALLOWED_ORIGINS" ] && [ -n "$RAILWAY_PUBLIC_DOMAIN" ]; then' \
-  '  export APP_CORS_ALLOWED_ORIGINS="https://$RAILWAY_PUBLIC_DOMAIN"' \
+  '  export APP_CORS_ALLOWED_ORIGINS="https://$RAILWAY_PUBLIC_DOMAIN,https://localhost,http://localhost"' \
   'fi' \
   'exec java -XX:MaxRAMPercentage=70.0 -Djava.security.egd=file:/dev/./urandom -jar /app/app.jar' \
   > /app/entrypoint.sh && chmod +x /app/entrypoint.sh

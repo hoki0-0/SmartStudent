@@ -728,7 +728,8 @@
   });
 
   // ==================== NAVIGATION ====================
-  function switchSection(sectionId) {
+  function switchSection(sectionId, fromPopState = false) {
+    const prev = activeSectionId;
     activeSectionId = sectionTitleKeys[sectionId] ? sectionId : 'dashboard';
     navItems.forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.section === activeSectionId);
@@ -739,6 +740,9 @@
     breadcrumbCurrent.textContent = t(sectionTitleKeys[activeSectionId]);
     localStorage.setItem('smartstudent_active_section', activeSectionId);
     sidebar.classList.remove('open');
+    if (!fromPopState && prev !== activeSectionId && !appView.classList.contains('hidden')) {
+      window.history.pushState({ ssSection: activeSectionId }, '');
+    }
   }
 
   function openCabinet(sectionId = 'dashboard') {
@@ -1115,7 +1119,7 @@
       }
 
       const fileDownloadHtml = (item.hasFile && item.submissionId)
-        ? `<div style="margin-top:6px;"><a href="/api/submissions/${item.submissionId}/file" style="color:var(--accent); font-size:0.82rem; font-weight:600;">${currentLang === 'ru' ? 'Скачать загруженный файл' : 'Жүктелген файлды алу'} (${esc(item.fileName)})</a></div>`
+        ? `<div style="margin-top:6px;"><a href="${esc(Store.buildApiUrl(`/api/submissions/${item.submissionId}/file`))}" style="color:var(--accent); font-size:0.82rem; font-weight:600;">${currentLang === 'ru' ? 'Скачать загруженный файл' : 'Жүктелген файлды алу'} (${esc(item.fileName)})</a></div>`
         : '';
 
       const teacherFeedbackHtml = isGraded
@@ -2359,9 +2363,51 @@
     renderNotifications();
   });
 
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http') && !window.Capacitor) {
     navigator.serviceWorker.register('service-worker.js').catch(() => {});
   }
+
+  // Настройка адреса облачного / Wi-Fi сервера (особенно удобно в Android APK)
+  const srvInput = document.getElementById('server-url-input');
+  const srvSaveBtn = document.getElementById('server-url-save');
+  const srvBadge = document.getElementById('server-cfg-badge');
+  function refreshServerBadge() {
+    if (!srvBadge) return;
+    const base = Store.getApiBase();
+    if (base) {
+      srvBadge.textContent = '· ONLINE';
+      if (srvInput) srvInput.value = base;
+    } else {
+      srvBadge.textContent = Store.IS_CAPACITOR ? '· OFFLINE' : '';
+    }
+  }
+  refreshServerBadge();
+  srvSaveBtn?.addEventListener('click', () => {
+    const saved = Store.setApiBase(srvInput?.value || '');
+    refreshServerBadge();
+    showToast(saved
+      ? (currentLang === 'ru' ? `Сервер подключён: ${saved}` : `Сервер қосылды: ${saved}`)
+      : (currentLang === 'ru' ? 'Включён автономный режим (оффлайн)' : 'Автономды режим қосылды'));
+  });
+
+  // Плавная поддержка системной кнопки/жеста «Назад» на Android
+  window.history.replaceState({ ssRoot: true }, '');
+  window.addEventListener('popstate', () => {
+    const openModals = [idModal, thModal, cmdOverlay, attPinModal].filter((m) => m && !m.classList.contains('hidden'));
+    if (openModals.length) {
+      openModals.forEach((m) => m.classList.add('hidden'));
+      window.history.pushState({ ssModalClosed: true }, '');
+      return;
+    }
+    if (sidebar.classList.contains('open')) {
+      sidebar.classList.remove('open');
+      window.history.pushState({ ssDrawerClosed: true }, '');
+      return;
+    }
+    if (!appView.classList.contains('hidden') && activeSectionId !== 'dashboard') {
+      switchSection('dashboard', true);
+    }
+  });
 
   // ==================== INIT ====================
   applyLanguage(currentLang);
