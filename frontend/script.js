@@ -2382,8 +2382,7 @@
       srvBadge.textContent = '· ONLINE';
       if (srvInput) srvInput.value = base;
     } else {
-      srvBadge.textContent = Store.IS_CAPACITOR ? '· OFFLINE (введите ссылку Render)' : '';
-      if (Store.IS_CAPACITOR && srvDetails) srvDetails.open = true;
+      srvBadge.textContent = Store.IS_CAPACITOR ? '· OFFLINE' : '';
     }
   }
   refreshServerBadge();

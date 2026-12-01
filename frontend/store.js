@@ -164,6 +164,7 @@ window.SmartStore = (function () {
   }
 
   // ==================== LOW-LEVEL HTTP + CSRF CLIENT (WEB + CAPACITOR APK) ====================
+  const DEFAULT_CLOUD_URL = 'https://smartstudent-0iv8.onrender.com';
   const IS_CAPACITOR = typeof window !== 'undefined' && (
     Boolean(window.Capacitor) ||
     window.location.protocol === 'capacitor:' ||
@@ -172,7 +173,11 @@ window.SmartStore = (function () {
   const IS_WEB_HTTP = typeof window !== 'undefined' && window.location.protocol.startsWith('http') && !IS_CAPACITOR;
 
   function getApiBase() {
-    return (localStorage.getItem(KEYS.API_BASE) || '').trim().replace(/\/+$/, '');
+    const saved = localStorage.getItem(KEYS.API_BASE);
+    if (saved !== null) {
+      return saved.trim().replace(/\/+$/, '');
+    }
+    return IS_CAPACITOR ? DEFAULT_CLOUD_URL : '';
   }
 
   function setApiBase(url) {
