@@ -118,6 +118,9 @@ public final class AcademicDtos {
     public record SubmissionDto(
         Long id,
         Long assignmentId,
+        String assignmentTitle,
+        String subjectName,
+        String groupCode,
         Long studentId,
         String studentName,
         int attemptNumber,
@@ -143,13 +146,48 @@ public final class AcademicDtos {
         Long semesterId,
         String semesterName,
         String teacherName,
+        boolean personal,
+        Long targetStudentId,
+        String targetStudentName,
         String title,
         String description,
         Instant dueAt,
         int maxScore,
         String allowedFormats,
         String myStatus,
+        String extensionStatus,
         SubmissionDto latestSubmission
+    ) {}
+
+    public record TeacherAssignmentDto(
+        Long id,
+        Long courseOfferingId,
+        String subjectCode,
+        String subjectName,
+        String groupCode,
+        boolean personal,
+        Long targetStudentId,
+        String targetStudentName,
+        String title,
+        String description,
+        Instant dueAt,
+        int maxScore,
+        String allowedFormats,
+        long submittedCount,
+        Instant createdAt
+    ) {}
+
+    public record ExtensionRequestDto(
+        Long id,
+        Long assignmentId,
+        String assignmentTitle,
+        String subjectName,
+        String groupCode,
+        Long studentId,
+        String studentName,
+        String reason,
+        String status,
+        Instant createdAt
     ) {}
 
     public record AnnouncementDto(
@@ -219,6 +257,7 @@ public final class AcademicDtos {
     // Validated write requests
     public record CreateAssignmentRequest(
         @NotNull Long courseOfferingId,
+        Long targetStudentId,
         @NotBlank @Size(max = 200) String title,
         @NotBlank @Size(max = 4000) String description,
         @NotNull Instant dueAt,
@@ -253,5 +292,17 @@ public final class AcademicDtos {
         @NotNull Long teacherId,
         @NotBlank @Size(max = 80) String slotLabel,
         @NotBlank @Size(max = 1000) String question
+    ) {}
+
+    public record CreateExtensionRequest(
+        @Size(max = 500) String reason
+    ) {}
+
+    public record ResolveExtensionRequest(
+        @NotBlank @Size(max = 24) String status
+    ) {}
+
+    public record UpdateConsultationStatusRequest(
+        @NotBlank @Size(max = 24) String status
     ) {}
 }

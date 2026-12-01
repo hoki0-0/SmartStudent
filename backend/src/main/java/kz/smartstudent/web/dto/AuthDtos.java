@@ -19,6 +19,32 @@ public final class AuthDtos {
         String password
     ) {}
 
+    public record RegisterRequest(
+        @NotBlank(message = "Укажите ФИО")
+        @Size(min = 2, max = 140)
+        String fullName,
+
+        @NotBlank(message = "Укажите email")
+        @Email(message = "Некорректный формат email")
+        @Size(max = 160)
+        String email,
+
+        @NotBlank(message = "Выберите группу")
+        @Size(max = 40)
+        String groupCode,
+
+        @NotBlank(message = "Придумайте пароль (минимум 6 символов)")
+        @Size(min = 6, max = 128)
+        String password
+    ) {}
+
+    public record GroupOptionDto(
+        Long id,
+        String code,
+        String name,
+        int courseYear
+    ) {}
+
     public record UserInfoDto(
         Long id,
         String email,

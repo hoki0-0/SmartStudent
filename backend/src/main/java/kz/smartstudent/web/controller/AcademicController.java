@@ -69,8 +69,9 @@ public class AcademicController {
     public List<StudentAssignmentDto> assignments(@AuthenticationPrincipal AppUserDetails user,
                                                   @RequestParam(required = false) Long subjectId,
                                                   @RequestParam(required = false) Long semesterId,
-                                                  @RequestParam(required = false) String status) {
-        return academicService.getStudentAssignments(user.getId(), subjectId, semesterId, status);
+                                                  @RequestParam(required = false) String status,
+                                                  @RequestParam(required = false) String scope) {
+        return academicService.getStudentAssignments(user.getId(), subjectId, semesterId, status, scope);
     }
 
     @PostMapping(value = "/assignments/{assignmentId}/submissions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -80,6 +81,20 @@ public class AcademicController {
                                           @RequestPart(value = "file", required = false) MultipartFile file,
                                           @RequestPart(value = "note", required = false) String note) {
         return academicService.submitAssignment(user.getId(), assignmentId, file, note);
+    }
+
+    @GetMapping("/extensions")
+    @PreAuthorize("hasRole('STUDENT')")
+    public List<ExtensionRequestDto> extensions(@AuthenticationPrincipal AppUserDetails user) {
+        return academicService.getStudentExtensions(user.getId());
+    }
+
+    @PostMapping("/assignments/{assignmentId}/extension")
+    @PreAuthorize("hasRole('STUDENT')")
+    public ExtensionRequestDto requestExtension(@AuthenticationPrincipal AppUserDetails user,
+                                                @PathVariable Long assignmentId,
+                                                @Valid @RequestBody(required = false) CreateExtensionRequest request) {
+        return academicService.requestExtension(user.getId(), assignmentId, request != null ? request.reason() : null);
     }
 
     @GetMapping("/submissions/{submissionId}/file")

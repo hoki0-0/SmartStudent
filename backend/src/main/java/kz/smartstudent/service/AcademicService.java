@@ -3,10 +3,13 @@ package kz.smartstudent.service;
 import kz.smartstudent.domain.*;
 import kz.smartstudent.repository.*;
 import kz.smartstudent.web.dto.AcademicDtos.*;
+import kz.smartstudent.web.dto.AuthDtos.GroupOptionDto;
+import kz.smartstudent.web.dto.AuthDtos.RegisterRequest;
 import kz.smartstudent.web.dto.AuthDtos.UserInfoDto;
 import kz.smartstudent.web.error.ApiException;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
@@ -14,12 +17,14 @@ import org.springframework.web.multipart.MultipartFile;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
 public class AcademicService {
     private final UserRepository userRepo;
+    private final AcademicGroupRepository groupRepo;
     private final StudentProfileRepository studentProfileRepo;
     private final SemesterRepository semesterRepo;
     private final CourseOfferingRepository offeringRepo;
@@ -28,14 +33,17 @@ public class AcademicService {
     private final ScheduleEntryRepository scheduleRepo;
     private final AssignmentRepository assignmentRepo;
     private final SubmissionRepository submissionRepo;
+    private final ExtensionRequestRepository extensionRepo;
     private final GradeRecordRepository gradeRepo;
     private final AttendanceRecordRepository attendanceRepo;
     private final AnnouncementRepository announcementRepo;
     private final ConsultationRepository consultationRepo;
     private final GameHubProfileRepository gameHubRepo;
     private final FileStorageService fileStorageService;
+    private final PasswordEncoder passwordEncoder;
 
     public AcademicService(UserRepository userRepo,
+                           AcademicGroupRepository groupRepo,
                            StudentProfileRepository studentProfileRepo,
                            SemesterRepository semesterRepo,
                            CourseOfferingRepository offeringRepo,
@@ -44,13 +52,16 @@ public class AcademicService {
                            ScheduleEntryRepository scheduleRepo,
                            AssignmentRepository assignmentRepo,
                            SubmissionRepository submissionRepo,
+                           ExtensionRequestRepository extensionRepo,
                            GradeRecordRepository gradeRepo,
                            AttendanceRecordRepository attendanceRepo,
                            AnnouncementRepository announcementRepo,
                            ConsultationRepository consultationRepo,
                            GameHubProfileRepository gameHubRepo,
-                           FileStorageService fileStorageService) {
+                           FileStorageService fileStorageService,
+                           PasswordEncoder passwordEncoder) {
         this.userRepo = userRepo;
+        this.groupRepo = groupRepo;
         this.studentProfileRepo = studentProfileRepo;
         this.semesterRepo = semesterRepo;
         this.offeringRepo = offeringRepo;
@@ -59,12 +70,59 @@ public class AcademicService {
         this.scheduleRepo = scheduleRepo;
         this.assignmentRepo = assignmentRepo;
         this.submissionRepo = submissionRepo;
+        this.extensionRepo = extensionRepo;
         this.gradeRepo = gradeRepo;
         this.attendanceRepo = attendanceRepo;
         this.announcementRepo = announcementRepo;
         this.consultationRepo = consultationRepo;
         this.gameHubRepo = gameHubRepo;
         this.fileStorageService = fileStorageService;
+        this.passwordEncoder = passwordEncoder;
+    }
+
+    @Transactional(readOnly = true)
+    public List<GroupOptionDto> getAvailableGroups() {
+        return groupRepo.findAll().stream()
+            .sorted(Comparator.comparing(AcademicGroup::getCode))
+            .map(g -> new GroupOptionDto(g.getId(), g.getCode(), g.getName(), g.getCourseYear()))
+            .toList();
+    }
+
+    @Transactional
+    public UserInfoDto registerStudent(RegisterRequest req) {
+        String cleanEmail = req.email().trim().toLowerCase();
+        if (userRepo.findByEmailIgnoreCase(cleanEmail).isPresent()) {
+            throw new ApiException(HttpStatus.CONFLICT, "Пользователь с таким email уже зарегистрирован");
+        }
+        AcademicGroup group = groupRepo.findByCode(req.groupCode().trim())
+            .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Указанная учебная группа не найдена"));
+
+        User student = userRepo.save(new User(
+            cleanEmail,
+            passwordEncoder.encode(req.password()),
+            req.fullName().trim(),
+            Role.STUDENT
+        ));
+
+        String cardNo = String.format("ARQA-2026-%04d", 1000 + student.getId());
+        studentProfileRepo.save(new StudentProfile(student, group, cardNo));
+        gameHubRepo.save(new GameHubProfile(student, 0, 1, 100, 1));
+
+        List<CourseOffering> offerings = offeringRepo.findCurrentByGroupId(group.getId());
+        for (CourseOffering co : offerings) {
+            Enrollment enr = enrollmentRepo.save(new Enrollment(student, co, "ACTIVE"));
+            gradeRepo.save(new GradeRecord(enr, BigDecimal.ZERO, BigDecimal.ZERO, null));
+            iupRepo.save(new IndividualStudyPlan(
+                student,
+                co.getSemester(),
+                co.getSubject(),
+                co.getSubject().getCredits(),
+                "MANDATORY",
+                "IN_PROGRESS"
+            ));
+        }
+
+        return getUserInfo(student.getId());
     }
 
     @Transactional(readOnly = true)
@@ -205,6 +263,11 @@ public class AcademicService {
 
     @Transactional(readOnly = true)
     public List<StudentAssignmentDto> getStudentAssignments(Long studentId, Long subjectId, Long semesterId, String statusFilter) {
+        return getStudentAssignments(studentId, subjectId, semesterId, statusFilter, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudentAssignmentDto> getStudentAssignments(Long studentId, Long subjectId, Long semesterId, String statusFilter, String scopeFilter) {
         List<Assignment> assignments = assignmentRepo.findForStudent(studentId, subjectId, semesterId);
         if (assignments.isEmpty()) return List.of();
 
@@ -214,13 +277,25 @@ public class AcademicService {
             latestSubByAssignment.putIfAbsent(s.getAssignment().getId(), s);
         }
 
+        Map<Long, String> extByAssignment = new HashMap<>();
+        for (ExtensionRequest er : extensionRepo.findDetailedByStudentId(studentId)) {
+            extByAssignment.putIfAbsent(er.getAssignment().getId(), er.getStatus());
+        }
+
         Instant now = Instant.now();
         List<StudentAssignmentDto> result = new ArrayList<>();
         for (Assignment a : assignments) {
+            boolean isPersonal = a.getTargetStudent() != null;
+            if ("PERSONAL".equalsIgnoreCase(scopeFilter) && !isPersonal) continue;
+            if ("GROUP".equalsIgnoreCase(scopeFilter) && isPersonal) continue;
+
             Submission latest = latestSubByAssignment.get(a.getId());
+            String extStatus = extByAssignment.get(a.getId());
+            Instant effectiveDue = "APPROVED".equals(extStatus) ? a.getDueAt().plus(24, ChronoUnit.HOURS) : a.getDueAt();
+
             String myStatus;
             if (latest == null) {
-                myStatus = a.getDueAt().isBefore(now) ? "OVERDUE" : "NOT_SUBMITTED";
+                myStatus = effectiveDue.isBefore(now) ? "OVERDUE" : "NOT_SUBMITTED";
             } else {
                 myStatus = latest.getStatus().name();
             }
@@ -240,22 +315,22 @@ public class AcademicService {
                 co.getSemester().getId(),
                 co.getSemester().getName(),
                 co.getTeacher().getFullName(),
+                isPersonal,
+                isPersonal ? a.getTargetStudent().getId() : null,
+                isPersonal ? a.getTargetStudent().getFullName() : null,
                 a.getTitle(),
                 a.getDescription(),
-                a.getDueAt(),
+                effectiveDue,
                 a.getMaxScore(),
                 a.getAllowedFormats(),
                 myStatus,
+                extStatus,
                 latest != null ? toSubmissionDto(latest) : null
             ));
         }
         return result;
     }
 
-    /**
-     * Creates a new per-student Submission attempt with optional real multipart file.
-     * NEVER mutates Assignment so other students in the same group remain unaffected.
-     */
     @Transactional
     public SubmissionDto submitAssignment(Long studentId, Long assignmentId, MultipartFile file, String note) {
         Assignment assignment = assignmentRepo.findDetailedById(assignmentId)
@@ -264,6 +339,9 @@ public class AcademicService {
         boolean enrolled = enrollmentRepo.existsByStudentIdAndCourseOfferingId(studentId, assignment.getCourseOffering().getId());
         if (!enrolled) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Вы не записаны на курс этого задания");
+        }
+        if (assignment.getTargetStudent() != null && !assignment.getTargetStudent().getId().equals(studentId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Это индивидуальное задание назначено другому студенту");
         }
 
         boolean hasFile = file != null && !file.isEmpty();
@@ -305,6 +383,40 @@ public class AcademicService {
         return toSubmissionDto(submission);
     }
 
+    @Transactional
+    public ExtensionRequestDto requestExtension(Long studentId, Long assignmentId, String reason) {
+        Assignment assignment = assignmentRepo.findDetailedById(assignmentId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Задание не найдено"));
+        if (!enrollmentRepo.existsByStudentIdAndCourseOfferingId(studentId, assignment.getCourseOffering().getId())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Вы не записаны на курс этого задания");
+        }
+        if (assignment.getTargetStudent() != null && !assignment.getTargetStudent().getId().equals(studentId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Задание назначено другому студенту");
+        }
+        if (extensionRepo.existsByAssignmentIdAndStudentIdAndStatus(assignmentId, studentId, "PENDING")) {
+            throw new ApiException(HttpStatus.CONFLICT, "Заявка на продление дедлайна уже отправлена");
+        }
+
+        User student = userRepo.findById(studentId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Студент не найден"));
+        GameHubProfile gh = gameHubRepo.findById(studentId)
+            .orElseGet(() -> gameHubRepo.save(new GameHubProfile(student, 0, 1, 100, 1)));
+        if (gh.getCrowns() < 100) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Для Свитка Времени (+24ч) требуется 100 крон");
+        }
+        gh.spendCrowns(100);
+        gameHubRepo.save(gh);
+
+        String cleanReason = (reason == null || reason.isBlank()) ? "Запрос на продление дедлайна +24ч" : reason.trim();
+        ExtensionRequest saved = extensionRepo.save(new ExtensionRequest(assignment, student, cleanReason));
+        return toExtensionDto(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ExtensionRequestDto> getStudentExtensions(Long studentId) {
+        return extensionRepo.findDetailedByStudentId(studentId).stream().map(this::toExtensionDto).toList();
+    }
+
     public record AuthorizedFileDownload(Resource resource, String safeFileName, String mimeType) {}
 
     @Transactional(readOnly = true)
@@ -343,9 +455,9 @@ public class AcademicService {
 
         List<ScheduleEntryDto> allSchedule = getSchedule(studentId, Role.STUDENT, currentSem != null ? currentSem.getId() : null, null);
 
-        List<StudentAssignmentDto> assignments = getStudentAssignments(studentId, null, currentSem != null ? currentSem.getId() : null, null);
+        List<StudentAssignmentDto> assignments = getStudentAssignments(studentId, null, currentSem != null ? currentSem.getId() : null, null, null);
         int pendingCount = (int) assignments.stream()
-            .filter(a -> "NOT_SUBMITTED".equals(a.myStatus()) || "OVERDUE".equals(a.myStatus()))
+            .filter(a -> "NOT_SUBMITTED".equals(a.myStatus()) || "OVERDUE".equals(a.myStatus()) || "RETURNED".equals(a.myStatus()))
             .count();
 
         List<AnnouncementDto> announcements = getAnnouncements(studentId);
@@ -395,6 +507,21 @@ public class AcademicService {
         }
         Consultation c = consultationRepo.save(new Consultation(student, teacher, req.slotLabel().trim(), req.question().trim()));
         return toConsultationDto(c);
+    }
+
+    @Transactional
+    public ConsultationDto updateConsultationStatus(Long teacherId, Long consultationId, String status) {
+        Consultation c = consultationRepo.findDetailedById(consultationId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Запись на консультацию не найдена"));
+        if (!c.getTeacher().getId().equals(teacherId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Нет доступа к этой консультации");
+        }
+        String norm = status.trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("CONFIRMED", "COMPLETED", "CANCELLED").contains(norm)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Некорректный статус консультации");
+        }
+        c.setStatus(norm);
+        return toConsultationDto(consultationRepo.save(c));
     }
 
     @Transactional(readOnly = true)
@@ -491,16 +618,64 @@ public class AcademicService {
     }
 
     @Transactional
-    public StudentAssignmentDto createAssignment(Long teacherId, CreateAssignmentRequest req) {
+    public TeacherAssignmentDto createAssignment(Long teacherId, CreateAssignmentRequest req) {
         CourseOffering co = requireTeacherOffering(teacherId, req.courseOfferingId());
+        User targetStudent = null;
+        if (req.targetStudentId() != null) {
+            boolean enrolled = enrollmentRepo.existsByStudentIdAndCourseOfferingId(req.targetStudentId(), co.getId());
+            if (!enrolled) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Выбранный студент не записан на данный курс и группу");
+            }
+            targetStudent = userRepo.findById(req.targetStudentId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Студент не найден"));
+        }
+
         Assignment a = assignmentRepo.save(new Assignment(
-            co, req.title().trim(), req.description().trim(), req.dueAt(), req.maxScore(), req.allowedFormats().trim()
+            co,
+            targetStudent,
+            req.title().trim(),
+            req.description().trim(),
+            req.dueAt(),
+            req.maxScore(),
+            req.allowedFormats().trim()
         ));
-        return new StudentAssignmentDto(
-            a.getId(), co.getId(), co.getSubject().getId(), co.getSubject().getCode(), co.getSubject().getName(),
-            co.getGroup().getCode(), co.getSemester().getId(), co.getSemester().getName(), co.getTeacher().getFullName(),
-            a.getTitle(), a.getDescription(), a.getDueAt(), a.getMaxScore(), a.getAllowedFormats(), "NOT_SUBMITTED", null
-        );
+        return toTeacherAssignmentDto(a, 0L);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TeacherAssignmentDto> getTeacherAssignments(Long teacherId, Long offeringId, String scope) {
+        if (offeringId != null) {
+            requireTeacherOffering(teacherId, offeringId);
+        }
+        List<Assignment> list = assignmentRepo.findForTeacher(teacherId, offeringId);
+        if (list.isEmpty()) return List.of();
+
+        List<Long> ids = list.stream().map(Assignment::getId).toList();
+        Map<Long, Long> counts = new HashMap<>();
+        for (Object[] row : submissionRepo.countDistinctStudentsByAssignmentIds(ids)) {
+            counts.put((Long) row[0], (Long) row[1]);
+        }
+
+        return list.stream()
+            .filter(a -> {
+                if ("PERSONAL".equalsIgnoreCase(scope)) return a.getTargetStudent() != null;
+                if ("GROUP".equalsIgnoreCase(scope)) return a.getTargetStudent() == null;
+                return true;
+            })
+            .map(a -> toTeacherAssignmentDto(a, counts.getOrDefault(a.getId(), 0L)))
+            .toList();
+    }
+
+    @Transactional
+    public void deleteAssignment(Long teacherId, Long assignmentId) {
+        Assignment a = assignmentRepo.findDetailedById(assignmentId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Задание не найдено"));
+        if (!a.getCourseOffering().getTeacher().getId().equals(teacherId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Вы можете удалять только свои задания");
+        }
+        extensionRepo.deleteByAssignmentId(assignmentId);
+        submissionRepo.deleteByAssignmentId(assignmentId);
+        assignmentRepo.delete(a);
     }
 
     @Transactional(readOnly = true)
@@ -538,6 +713,31 @@ public class AcademicService {
             });
         }
         return toSubmissionDto(sub);
+    }
+
+    @Transactional(readOnly = true)
+    public List<ExtensionRequestDto> getTeacherExtensions(Long teacherId) {
+        return extensionRepo.findForTeacher(teacherId).stream().map(this::toExtensionDto).toList();
+    }
+
+    @Transactional
+    public ExtensionRequestDto resolveExtension(Long teacherId, Long requestId, String status) {
+        ExtensionRequest er = extensionRepo.findDetailedById(requestId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Заявка не найдена"));
+        if (!er.getAssignment().getCourseOffering().getTeacher().getId().equals(teacherId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Нет доступа к этой заявке");
+        }
+        String norm = status.trim().toUpperCase(Locale.ROOT);
+        if (!Set.of("APPROVED", "REJECTED").contains(norm)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Недопустимый статус решения");
+        }
+        er.setStatus(norm);
+        if ("APPROVED".equals(norm) && er.getAssignment().getTargetStudent() != null) {
+            Assignment a = er.getAssignment();
+            a.setDueAt(a.getDueAt().plus(24, ChronoUnit.HOURS));
+            assignmentRepo.save(a);
+        }
+        return toExtensionDto(extensionRepo.save(er));
     }
 
     @Transactional
@@ -627,9 +827,14 @@ public class AcademicService {
     }
 
     private SubmissionDto toSubmissionDto(Submission s) {
+        Assignment a = s.getAssignment();
+        CourseOffering co = a.getCourseOffering();
         return new SubmissionDto(
             s.getId(),
-            s.getAssignment().getId(),
+            a.getId(),
+            a.getTitle(),
+            co.getSubject().getName(),
+            co.getGroup().getCode(),
             s.getStudent().getId(),
             s.getStudent().getFullName(),
             s.getAttemptNumber(),
@@ -643,6 +848,45 @@ public class AcademicService {
             s.getScore(),
             s.getTeacherComment(),
             s.getGradedAt()
+        );
+    }
+
+    private TeacherAssignmentDto toTeacherAssignmentDto(Assignment a, long submittedCount) {
+        CourseOffering co = a.getCourseOffering();
+        User ts = a.getTargetStudent();
+        return new TeacherAssignmentDto(
+            a.getId(),
+            co.getId(),
+            co.getSubject().getCode(),
+            co.getSubject().getName(),
+            co.getGroup().getCode(),
+            ts != null,
+            ts != null ? ts.getId() : null,
+            ts != null ? ts.getFullName() : null,
+            a.getTitle(),
+            a.getDescription(),
+            a.getDueAt(),
+            a.getMaxScore(),
+            a.getAllowedFormats(),
+            submittedCount,
+            a.getCreatedAt()
+        );
+    }
+
+    private ExtensionRequestDto toExtensionDto(ExtensionRequest er) {
+        Assignment a = er.getAssignment();
+        CourseOffering co = a.getCourseOffering();
+        return new ExtensionRequestDto(
+            er.getId(),
+            a.getId(),
+            a.getTitle(),
+            co.getSubject().getName(),
+            co.getGroup().getCode(),
+            er.getStudent().getId(),
+            er.getStudent().getFullName(),
+            er.getReason(),
+            er.getStatus(),
+            er.getCreatedAt()
         );
     }
 

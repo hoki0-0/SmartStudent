@@ -119,8 +119,8 @@ public class SecurityConfig {
                     "/icon.svg", "/manifest.json", "/service-worker.js",
                     "/intro-bg.mp4", "/favicon.ico"
                 ).permitAll()
-                .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/health").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                .requestMatchers(HttpMethod.GET, "/api/auth/csrf", "/api/auth/groups", "/api/health").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
                 .requestMatchers("/api/teacher/**").hasAnyRole("TEACHER", "ADMIN")
                 .requestMatchers("/api/**").authenticated()
                 .anyRequest().denyAll()

@@ -6,6 +6,7 @@ import kz.smartstudent.security.AppUserDetails;
 import kz.smartstudent.service.AcademicService;
 import kz.smartstudent.web.dto.AcademicDtos.*;
 import kz.smartstudent.web.dto.GameHubDtos.SyncRewardRequest;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
@@ -54,10 +55,24 @@ public class TeacherController {
         return academicService.rewardStudentByTeacher(teacher.getId(), enrollmentId, request.xpAdd(), Math.max(0, request.crownsDelta()));
     }
 
+    @GetMapping("/assignments")
+    public List<TeacherAssignmentDto> assignments(@AuthenticationPrincipal AppUserDetails teacher,
+                                                  @RequestParam(required = false) Long offeringId,
+                                                  @RequestParam(required = false) String scope) {
+        return academicService.getTeacherAssignments(teacher.getId(), offeringId, scope);
+    }
+
     @PostMapping("/assignments")
-    public StudentAssignmentDto createAssignment(@AuthenticationPrincipal AppUserDetails teacher,
+    public TeacherAssignmentDto createAssignment(@AuthenticationPrincipal AppUserDetails teacher,
                                                  @Valid @RequestBody CreateAssignmentRequest request) {
         return academicService.createAssignment(teacher.getId(), request);
+    }
+
+    @DeleteMapping("/assignments/{assignmentId}")
+    public ResponseEntity<Void> deleteAssignment(@AuthenticationPrincipal AppUserDetails teacher,
+                                                 @PathVariable Long assignmentId) {
+        academicService.deleteAssignment(teacher.getId(), assignmentId);
+        return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/submissions")
@@ -72,6 +87,25 @@ public class TeacherController {
                                          @PathVariable Long submissionId,
                                          @Valid @RequestBody GradeSubmissionRequest request) {
         return academicService.gradeSubmission(teacher.getId(), submissionId, request);
+    }
+
+    @GetMapping("/extensions")
+    public List<ExtensionRequestDto> extensions(@AuthenticationPrincipal AppUserDetails teacher) {
+        return academicService.getTeacherExtensions(teacher.getId());
+    }
+
+    @PostMapping("/extensions/{requestId}/resolve")
+    public ExtensionRequestDto resolveExtension(@AuthenticationPrincipal AppUserDetails teacher,
+                                                @PathVariable Long requestId,
+                                                @Valid @RequestBody ResolveExtensionRequest request) {
+        return academicService.resolveExtension(teacher.getId(), requestId, request.status());
+    }
+
+    @PostMapping("/consultations/{consultationId}/status")
+    public ConsultationDto updateConsultationStatus(@AuthenticationPrincipal AppUserDetails teacher,
+                                                    @PathVariable Long consultationId,
+                                                    @Valid @RequestBody UpdateConsultationStatusRequest request) {
+        return academicService.updateConsultationStatus(teacher.getId(), consultationId, request.status());
     }
 
     @PostMapping("/announcements")

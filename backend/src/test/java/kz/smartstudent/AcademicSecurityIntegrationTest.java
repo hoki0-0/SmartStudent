@@ -174,4 +174,90 @@ class AcademicSecurityIntegrationTest {
                 .content("{\"email\":\"" + email + "\",\"password\":\"wrong\"}"))
             .andExpect(status().isTooManyRequests());
     }
+
+    @Test
+    void studentRegistrationTargetedPersonalAssignmentAndExtensionsWork() throws Exception {
+        mockMvc.perform(get("/api/auth/groups"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(2))));
+
+        MvcResult regRes = mockMvc.perform(post("/api/auth/register")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fullName\":\"Диана Нурлан\",\"email\":\"diana.new@arqa.edu.kz\",\"groupCode\":\"2ПО-225\",\"password\":\"Student123!\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.role", is("STUDENT")))
+            .andExpect(jsonPath("$.groupCode", is("2ПО-225")))
+            .andReturn();
+
+        MockHttpSession dianaSession = (MockHttpSession) regRes.getRequest().getSession(false);
+        mockMvc.perform(get("/api/journal").session(dianaSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(3)));
+
+        // Teacher creates a PERSONAL assignment strictly for Nurbi (id = 1) in offering 1 (2ПО-225 · CS201)
+        MockHttpSession daniyarSession = loginAs("teacher@arqa.edu.kz", "Teacher123!");
+        MvcResult personalRes = mockMvc.perform(post("/api/teacher/assignments")
+                .with(csrf())
+                .session(daniyarSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"courseOfferingId\":1,\"targetStudentId\":1,\"title\":\"Индивидуальная защита проекта\",\"description\":\"Личное задание для Нурби\",\"dueAt\":\"2026-12-20T18:00:00Z\",\"maxScore\":100,\"allowedFormats\":\"PDF,PY\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.personal", is(true)))
+            .andExpect(jsonPath("$.targetStudentId", is(1)))
+            .andReturn();
+
+        String personalJson = personalRes.getResponse().getContentAsString();
+        String personalId = personalJson.replaceAll(".*\"id\":(\\d+).*", "$1");
+
+        // Nurbi sees the personal assignment
+        MockHttpSession nurbiSession = loginAs("nurbi@arqa.edu.kz", "Student123!");
+        mockMvc.perform(get("/api/assignments").session(nurbiSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.title == 'Индивидуальная защита проекта')].personal", contains(true)));
+
+        // Alikhan (same group 2ПО-225!) MUST NOT see Nurbi's personal assignment and MUST get 403 on submit
+        MockHttpSession alikhanSession = loginAs("alikhan@arqa.edu.kz", "Student123!");
+        mockMvc.perform(get("/api/assignments").session(alikhanSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.title == 'Индивидуальная защита проекта')]", empty()));
+
+        mockMvc.perform(multipart("/api/assignments/" + personalId + "/submissions")
+                .param("note", "Попытка сдать чужое задание")
+                .with(csrf())
+                .session(alikhanSession))
+            .andExpect(status().isForbidden());
+
+        // Ensure Nurbi has >= 100 crowns even if an earlier test spent crowns in the shop, then request +24h extension
+        mockMvc.perform(post("/api/teacher/enrollments/1/reward")
+                .with(csrf())
+                .session(daniyarSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"xpAdd\":25,\"crownsDelta\":50}"))
+            .andExpect(status().isOk());
+
+        MvcResult extRes = mockMvc.perform(post("/api/assignments/" + personalId + "/extension")
+                .with(csrf())
+                .session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"reason\":\"Нужно +24 часа на тесты\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status", is("PENDING")))
+            .andReturn();
+
+        String extId = extRes.getResponse().getContentAsString().replaceAll(".*\"id\":(\\d+).*", "$1");
+
+        mockMvc.perform(post("/api/teacher/extensions/" + extId + "/resolve")
+                .with(csrf())
+                .session(daniyarSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"status\":\"APPROVED\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status", is("APPROVED")));
+
+        // Teacher can filter their assignments by scope=PERSONAL
+        mockMvc.perform(get("/api/teacher/assignments?scope=PERSONAL").session(daniyarSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.title == 'Индивидуальная защита проекта')]", hasSize(1)));
+    }
 }

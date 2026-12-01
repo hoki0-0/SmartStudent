@@ -13,4 +13,7 @@ public interface CourseOfferingRepository extends JpaRepository<CourseOffering, 
 
     @Query("select co from CourseOffering co join fetch co.subject join fetch co.group join fetch co.semester join fetch co.teacher where co.id = :id")
     Optional<CourseOffering> findDetailedById(@Param("id") Long id);
+
+    @Query("select co from CourseOffering co join fetch co.subject join fetch co.semester where co.group.id = :groupId and co.semester.current = true")
+    List<CourseOffering> findCurrentByGroupId(@Param("groupId") Long groupId);
 }

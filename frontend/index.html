@@ -147,44 +147,64 @@
       </section>
 
       <aside class="login-card">
-        <h2 data-i18n="welcomeTitle">Қош келдіңіз!</h2>
-        <p class="muted small" data-i18n="welcomeSub">Жалғастыру үшін рөліңізді таңдап, жүйеге кіріңіз.</p>
-
-        <div class="role-switch" role="tablist">
-          <button class="role-btn active" data-role="student" type="button" data-i18n="roleStudent">Студент</button>
-          <button class="role-btn" data-role="teacher" type="button" data-i18n="roleTeacher">Оқытушы</button>
+        <div class="role-switch" id="auth-mode-switch" role="tablist" style="margin-bottom:14px;">
+          <button class="role-btn active" data-auth-mode="login" type="button" data-i18n="authModeLogin">Кіру</button>
+          <button class="role-btn" data-auth-mode="register" type="button" data-i18n="authModeRegister">Тіркелу</button>
         </div>
 
-        <form id="login-form" class="login-form" novalidate>
-          <label class="field">
-            <span data-i18n="emailLabel">Институт поштасы</span>
-            <input type="email" id="login-email" value="nurbi@arqa.edu.kz" placeholder="name@arqa.edu.kz" required />
-          </label>
+        <div id="login-pane">
+          <h2 data-i18n="welcomeTitle">Қош келдіңіз!</h2>
+          <p class="muted small" data-i18n="welcomeSub">Жалғастыру үшін жеке аккаунтыңызбен жүйеге кіріңіз.</p>
 
-          <label class="field">
-            <span data-i18n="passLabel">Құпиясөз</span>
-            <input type="password" id="login-password" data-i18n-placeholder="passPlaceholder" placeholder="Құпиясөзді енгізіңіз" required />
-          </label>
+          <form id="login-form" class="login-form" novalidate style="margin-top:14px;">
+            <label class="field">
+              <span data-i18n="emailLabel">Институт поштасы</span>
+              <input type="email" id="login-email" placeholder="name@arqa.edu.kz" autocomplete="username" required />
+            </label>
 
-          <p id="login-error" class="login-error"></p>
+            <label class="field">
+              <span data-i18n="passLabel">Құпиясөз</span>
+              <input type="password" id="login-password" data-i18n-placeholder="passPlaceholder" placeholder="Құпиясөзді енгізіңіз" autocomplete="current-password" required />
+            </label>
 
-          <button id="real-login-btn" class="btn btn-primary btn-full" type="submit" data-i18n="enterBtn">Кіру</button>
-        </form>
+            <p id="login-error" class="login-error"></p>
 
-        <div class="quick-demo-box">
-          <div class="quick-demo-label" data-i18n="quickDemoLabel">Жылдам кіру (Демо аккаунттар)</div>
-          <div class="quick-demo-chips">
-            <button class="demo-chip" data-quick-email="nurbi@arqa.edu.kz" data-quick-pass="Student123!" type="button" data-i18n="chipNurbi">Нұрби · Студент</button>
-            <button class="demo-chip" data-quick-email="aidana@arqa.edu.kz" data-quick-pass="Student123!" type="button" data-i18n="chipAidana">Айдана · Студент</button>
-            <button class="demo-chip" data-quick-email="teacher@arqa.edu.kz" data-quick-pass="Teacher123!" type="button" data-i18n="chipTeacher">Данияр ағай · Оқытушы</button>
-          </div>
-          <details id="server-cfg-details" style="margin-top:10px; font-size:0.76rem; color:var(--muted);">
-            <summary style="cursor:pointer; user-select:none;">Сервер / Облако <span id="server-cfg-badge" style="font-family:var(--font-mono); color:var(--accent);"></span></summary>
-            <div style="display:flex; gap:6px; margin-top:8px;">
-              <input id="server-url-input" type="url" placeholder="https://smartstudent.onrender.com" style="flex:1; min-width:0; padding:7px 9px; font-size:0.76rem;" />
-              <button id="server-url-save" class="btn btn-outline btn-sm" type="button" style="padding:7px 10px;">OK</button>
-            </div>
-          </details>
+            <button id="real-login-btn" class="btn btn-primary btn-full" type="submit" data-i18n="enterBtn">Кіру</button>
+          </form>
+        </div>
+
+        <div id="register-pane" class="hidden">
+          <h2 data-i18n="regTitle">Студентті тіркеу</h2>
+          <p class="muted small" data-i18n="regSub">Тобыңызды таңдаңыз — пәндер мен кесте автоматты түрде қосылады.</p>
+
+          <form id="register-form" class="login-form" novalidate style="margin-top:14px;">
+            <label class="field">
+              <span data-i18n="regNameLabel">Аты-жөні (ФИО)</span>
+              <input type="text" id="reg-name" data-i18n-placeholder="regNamePh" placeholder="Мысалы: Диана Нұрлан" required />
+            </label>
+
+            <label class="field">
+              <span data-i18n="emailLabel">Институт поштасы</span>
+              <input type="email" id="reg-email" placeholder="student@arqa.edu.kz" autocomplete="username" required />
+            </label>
+
+            <label class="field">
+              <span data-i18n="regGroupLabel">Оқу тобы</span>
+              <select id="reg-group" required>
+                <option value="2ПО-225">2ПО-225 · Программное обеспечение</option>
+                <option value="IT-24-2">IT-24-2 · Информационные системы</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span data-i18n="passLabel">Құпиясөз</span>
+              <input type="password" id="reg-password" data-i18n-placeholder="regPassPh" placeholder="Кемінде 6 таңба" minlength="6" autocomplete="new-password" required />
+            </label>
+
+            <p id="register-error" class="login-error"></p>
+
+            <button id="real-register-btn" class="btn btn-primary btn-full" type="submit" data-i18n="regSubmitBtn">Аккаунт ашу</button>
+          </form>
         </div>
       </aside>
     </main>
@@ -206,7 +226,7 @@
 
     <footer class="welcome-container welcome-footer">
       <span data-i18n="footerLeft">© 2026 SmartStudent · Арқа технологиялар институты</span>
-      <span data-i18n="footerRight">Студенттік экожүйе прототипі</span>
+      <span data-i18n="footerRight">Бірыңғай цифрлық кампус платформасы</span>
     </footer>
   </div>
 
@@ -262,7 +282,7 @@
           <strong data-i18n="supportTitle">Сұрағыңыз бар ма?</strong>
           <p data-i18n="supportSub">Кампус қолдау қызметі тәулік бойы көмектеседі.</p>
         </div>
-        <button class="logout-btn" id="reset-demo-btn" type="button" style="margin-bottom:7px;" data-i18n="resetDemoBtn">Демо деректерді жаңарту</button>
+        <button class="logout-btn" id="reset-demo-btn" type="button" style="margin-bottom:7px;" data-i18n="syncDataBtn">Деректерді жаңарту</button>
         <button class="logout-btn" id="logout-btn" type="button" data-i18n="logoutBtn">Аккаунттан шығу</button>
         <div class="sidebar-version">SmartStudent · v2.4 PRO</div>
       </div>
@@ -411,7 +431,7 @@
                 <h3 data-i18n="todaySchedule">Бүгінгі күнделік</h3>
                 <button class="link-btn" data-go="journal" type="button" data-i18n="fullSchedule">Толық кесте →</button>
               </div>
-              <div class="schedule-list">
+              <div class="schedule-list" id="dash-today-schedule">
                 <div class="schedule-item current">
                   <div class="schedule-time">09:00–10:20</div>
                   <div class="schedule-info">
@@ -554,6 +574,7 @@
             <div class="subtabs" id="journal-tabs">
               <button class="subtab active" data-jtab="grades" type="button" data-i18n="tabGrades">Бағалар журналы</button>
               <button class="subtab" data-jtab="week" type="button" data-i18n="tabWeek">Апталық кесте</button>
+              <button class="subtab" data-jtab="transcript" type="button" data-i18n="tabTranscript">Транскрипт · GPA</button>
             </div>
           </div>
 
@@ -597,25 +618,18 @@
           </div>
 
           <div id="jtab-week" class="jtab-panel">
-            <div class="week-grid">
-              <article class="card">
-                <h4 class="day-title" data-i18n="dayMon">Дүйсенбі</h4>
-                <div class="mini-lesson"><span>09:00</span><strong data-i18n="subProg">Бағдарламалау негіздері</strong><small>В-304</small></div>
-                <div class="mini-lesson"><span>10:40</span><strong data-i18n="subMath">Жоғары математика</strong><small>А-212</small></div>
-                <div class="mini-lesson"><span>13:00</span><strong data-i18n="subEng">Академиялық ағылшын тілі</strong><small>С-108</small></div>
-              </article>
-              <article class="card">
-                <h4 class="day-title" data-i18n="dayTue">Сейсенбі</h4>
-                <div class="mini-lesson"><span>09:00</span><strong data-i18n="subSql">Дерекқорлар (SQL)</strong><small>В-201</small></div>
-                <div class="mini-lesson"><span>10:40</span><strong data-i18n="subWeb">Веб-технологиялар</strong><small>В-305</small></div>
-              </article>
-              <article class="card">
-                <h4 class="day-title" data-i18n="dayWed">Сәрсенбі</h4>
-                <div class="mini-lesson"><span>10:40</span><strong data-i18n="subProg">Бағдарламалау негіздері</strong><small>В-304</small></div>
-                <div class="mini-lesson"><span>13:00</span><strong data-i18n="subMath">Жоғары математика</strong><small>А-212</small></div>
-                <div class="mini-lesson"><span>14:40</span><strong data-i18n="subPe">Дене шынықтыру</strong><small>Спорт зал</small></div>
-              </article>
+            <div style="display:flex; justify-content:flex-end; margin-bottom:12px;">
+              <select id="student-week-parity" class="search-input" style="max-width:240px;">
+                <option value="ALL">Барлық апталар / Все недели</option>
+                <option value="ODD">Тақ апта / Нечётная неделя</option>
+                <option value="EVEN">Жұп апта / Чётная неделя</option>
+              </select>
             </div>
+            <div class="week-grid" id="student-week-grid"></div>
+          </div>
+
+          <div id="jtab-transcript" class="jtab-panel">
+            <div id="student-transcript-box"></div>
           </div>
         </section>
 
@@ -629,8 +643,22 @@
             <div class="subtabs" id="task-filters">
               <button class="subtab active" data-tfilter="all" type="button" data-i18n="filterAll">Барлығы</button>
               <button class="subtab" data-tfilter="open" type="button" data-i18n="filterOpen">Орындау керек</button>
-              <button class="subtab" data-tfilter="sent" type="button" data-i18n="filterSent">Жіберілген</button>
+              <button class="subtab" data-tfilter="sent" type="button" data-i18n="filterSent">Тексерілуде</button>
+              <button class="subtab" data-tfilter="graded" type="button" data-i18n="filterGraded">Бағаланды</button>
+              <button class="subtab" data-tfilter="returned" type="button" data-i18n="filterReturned">Қайта өңдеуге</button>
             </div>
+          </div>
+
+          <div class="card" style="padding:12px 14px; margin-bottom:16px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+            <select id="student-task-subject" class="search-input" style="min-width:190px; flex:1;">
+              <option value="" data-i18n="allSubjectsOpt">Барлық пәндер</option>
+            </select>
+            <select id="student-task-scope" class="search-input" style="min-width:170px;">
+              <option value="ALL" data-i18n="scopeAllOpt">Барлық түрлері</option>
+              <option value="GROUP" data-i18n="scopeGroupOpt">Топтық тапсырмалар</option>
+              <option value="PERSONAL" data-i18n="scopePersonalOpt">Жеке маған</option>
+            </select>
+            <input type="search" id="student-task-search" class="search-input" style="min-width:210px; flex:1.2;" data-i18n-placeholder="taskSearchPh" placeholder="Тапсырма немесе пән бойынша іздеу..." />
           </div>
 
           <div class="tasks-list" id="tasks-list"></div>
@@ -1066,7 +1094,7 @@
           <div class="id-bottom">
             <div>
               <small style="display:block; font-size:0.66rem; color:rgba(255,255,255,0.6);">CARD NUMBER</small>
-              <strong style="font-family:'JetBrains Mono', monospace; font-size:0.88rem;">ARQA-2026-0148</strong>
+              <strong id="id-card-number" style="font-family:'JetBrains Mono', monospace; font-size:0.88rem;">ARQA-2026-0148</strong>
             </div>
             <div class="id-qr">
               <svg width="54" height="54" viewBox="0 0 21 21" xmlns="http://www.w3.org/2000/svg">

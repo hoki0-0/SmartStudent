@@ -1,7 +1,5 @@
 // ==================== SMARTSTUDENT SHARED DATA STORE + SPRING BOOT API BRIDGE ====================
-// Единый слой хранения и синхронизации с Spring Boot backend (index.html, teacher.html, gamehub.html)
-// При работе через http://localhost:8080 все данные идут через реальный сервер и БД;
-// при открытии оффлайн (APK / file://) автоматически включается автономный кэш.
+// Единый слой синхронизации с Spring Boot backend (index.html, teacher.html, gamehub.html)
 
 window.SmartStore = (function () {
   const KEYS = {
@@ -11,11 +9,14 @@ window.SmartStore = (function () {
     SUBMISSIONS: 'smartstudent_submissions_v2',
     ANNOUNCEMENTS: 'smartstudent_announcements_v3',
     SCROLLS: 'smartstudent_scrolls_v2',
+    CONSULTATIONS: 'smartstudent_consultations_v1',
     TEACHER_GROUPS: 'smartstudent_teacher_groups_v2',
     TEACHER_OFFERINGS: 'smartstudent_teacher_offerings_v1',
+    TEACHER_ASSIGNMENTS: 'smartstudent_teacher_assignments_v1',
     TEACHER_GOLD: 'smartstudent_teacher_gold_v2',
     SERVER_JOURNAL: 'smartstudent_server_journal_v1',
     SERVER_SCHEDULE: 'smartstudent_server_schedule_v1',
+    SERVER_TRANSCRIPT: 'smartstudent_server_transcript_v1',
     SERVER_LEADERBOARD: 'smartstudent_server_lb_v1',
     ALERTS: 'smartstudent_alerts_v1',
     ATT_SESSION: 'smartstudent_att_session_v1',
@@ -23,111 +24,49 @@ window.SmartStore = (function () {
     LANG: 'smartstudent_lang',
   };
 
-  // Запасные аккаунты для оффлайн-режима (APK без сервера)
+  // Резервные записи только для автономного режима без сети
   const ACCOUNTS = [
-    { email: 'nurbi@arqa.edu.kz', pass: 'Student123!', altPass: '1234', role: 'student', name: 'Нұрби Шамшиден', group: '2ПО-225', course: '2-курс', gpa: 3.85, cardNumber: 'ARQA-2026-0148' },
-    { email: 'aidana@arqa.edu.kz', pass: 'Student123!', altPass: '1234', role: 'student', name: 'Айдана Сәрсен', group: 'IT-24-2', course: '2-курс', gpa: 3.80, cardNumber: 'ARQA-2026-0210' },
-    { email: 'alikhan@arqa.edu.kz', pass: 'Student123!', altPass: '1234', role: 'student', name: 'Әлихан Болат', group: '2ПО-225', course: '2-курс', gpa: 3.10, cardNumber: 'ARQA-2026-0149' },
-    { email: 'teacher@arqa.edu.kz', pass: 'Teacher123!', altPass: 'admin', role: 'teacher', name: 'Данияр Әбілов', group: 'IT кафедрасы', title: 'ағай' },
-    { email: 'omarova@arqa.edu.kz', pass: 'Teacher123!', altPass: 'math123', role: 'teacher', name: 'Айсұлу Омарова', group: 'Математика кафедрасы', title: 'апай' },
+    { email: 'nurbi@arqa.edu.kz', pass: 'Student123!', role: 'student', name: 'Нұрби Шамшиден', group: '2ПО-225', course: '2-курс', gpa: 3.85, cardNumber: 'ARQA-2026-0148' },
+    { email: 'aidana@arqa.edu.kz', pass: 'Student123!', role: 'student', name: 'Айдана Сәрсен', group: 'IT-24-2', course: '2-курс', gpa: 3.80, cardNumber: 'ARQA-2026-0210' },
+    { email: 'alikhan@arqa.edu.kz', pass: 'Student123!', role: 'student', name: 'Әлихан Болат', group: '2ПО-225', course: '2-курс', gpa: 3.10, cardNumber: 'ARQA-2026-0149' },
+    { email: 'teacher@arqa.edu.kz', pass: 'Teacher123!', role: 'teacher', name: 'Данияр Әбілов', group: 'IT кафедрасы', title: 'ағай' },
+    { email: 'omarova@arqa.edu.kz', pass: 'Teacher123!', role: 'teacher', name: 'Айсұлу Омарова', group: 'Математика кафедрасы', title: 'апай' },
   ];
 
   const DEFAULT_GROUPS = {
-    '2ПО-225': [
-      { id: 1, enrollmentId: 1, name: 'Нұрби Шамшиден', email: 'nurbi@arqa.edu.kz', att: 'p', l1: 94, l2: 96, rk: 95 },
-      { id: 2, enrollmentId: 5, name: 'Әлихан Болат', email: 'alikhan@arqa.edu.kz', att: 'l', l1: 64, l2: 68, rk: 66 },
+    '2ПО-225 · CS201': [
+      { id: 1, enrollmentId: 1, studentId: 1, offeringId: 1, groupCode: '2ПО-225', name: 'Нұрби Шамшиден', email: 'nurbi@arqa.edu.kz', att: 'p', l1: 94, l2: 96, rk: 95 },
+      { id: 2, enrollmentId: 5, studentId: 3, offeringId: 1, groupCode: '2ПО-225', name: 'Әлихан Болат', email: 'alikhan@arqa.edu.kz', att: 'l', l1: 64, l2: 68, rk: 66 },
     ],
-    'IT-24-2': [
-      { id: 11, enrollmentId: 7, name: 'Айдана Сәрсен', email: 'aidana@arqa.edu.kz', att: 'p', l1: 93, l2: 95, rk: 94 },
+    'IT-24-2 · CS201': [
+      { id: 11, enrollmentId: 7, studentId: 2, offeringId: 4, groupCode: 'IT-24-2', name: 'Айдана Сәрсен', email: 'aidana@arqa.edu.kz', att: 'p', l1: 93, l2: 95, rk: 94 },
     ],
   };
 
   const DEFAULT_TASKS = [
     {
       id: 1,
-      subject: 'Бағдарламалау негіздері (Python)',
+      subjectId: 1,
+      subject: 'Основы программирования (Python)',
       subjectRu: 'Основы программирования (Python)',
       title: 'Лабораторная №4: Списки, словари и генераторы',
       titleRu: 'Лабораторная №4: Списки, словари и генераторы',
+      description: 'Реализуйте обработку учебного датасета в Python с использованием list/dict comprehensions.',
       due: '4 күн ішінде',
       dueRu: 'Через 4 дня',
       format: 'PY,PDF,ZIP,TXT',
       daysLeft: '4 күн қалды',
       daysLeftRu: 'Осталось 4 дня',
       status: 'open',
-      fileName: '',
-    },
-    {
-      id: 2,
-      subject: 'Дерекқорлар (SQL)',
-      subjectRu: 'Базы данных (SQL)',
-      title: 'Практическая №3: Нормализация и JOIN-запросы',
-      titleRu: 'Практическая №3: Нормализация и JOIN-запросы',
-      due: '6 күн ішінде',
-      dueRu: 'Через 6 дней',
-      format: 'SQL,PDF,TXT,ZIP',
-      daysLeft: '6 күн қалды',
-      daysLeftRu: 'Осталось 6 дней',
-      status: 'open',
-      fileName: '',
-    },
-    {
-      id: 3,
-      subject: 'Жоғары математика',
-      subjectRu: 'Высшая математика',
-      title: 'Расчётная работа: Производные и пределы',
-      titleRu: 'Расчётная работа: Производные и пределы',
-      due: '2 күн ішінде',
-      dueRu: 'Через 2 дня',
-      format: 'PDF,DOCX',
-      daysLeft: '2 күн қалды',
-      daysLeftRu: 'Осталось 2 дня',
-      status: 'open',
+      myStatus: 'NOT_SUBMITTED',
+      personal: false,
       fileName: '',
     },
   ];
 
-  const DEFAULT_SUBMISSIONS = [
-    {
-      id: 201,
-      student: 'Әлихан Болат',
-      email: 'alikhan@arqa.edu.kz',
-      group: '2ПО-225',
-      task: 'Лабораторная №4: Списки, словари и генераторы',
-      code: 'Загрузил решение лабы №4',
-      graded: false,
-      score: '',
-      comment: '',
-      hasFile: false,
-      fileUrl: '',
-    },
-  ];
-
-  const DEFAULT_ANNOUNCEMENTS = [
-    {
-      id: 1,
-      title: 'Рубежный контроль РК-2 на следующей неделе',
-      titleRu: 'Рубежный контроль РК-2 на следующей неделе',
-      body: 'Просьба сдать все лабораторные работы по Python и SQL до пятницы 18:00.',
-      bodyRu: 'Просьба сдать все лабораторные работы по Python и SQL до пятницы 18:00.',
-      date: '29.11.2026',
-      author: 'Данияр Әбілов',
-    },
-    {
-      id: 2,
-      title: 'Консультации перед сессией',
-      titleRu: 'Консультации перед сессией',
-      body: 'Дополнительные Office Hours по высшей математике проходят по средам в 15:00, каб. A-212.',
-      bodyRu: 'Дополнительные Office Hours по высшей математике проходят по средам в 15:00, каб. A-212.',
-      date: '28.11.2026',
-      author: 'Айсұлу Омарова',
-    },
-  ];
-
-  const DEFAULT_SCROLLS = [
-    { id: 301, student: 'Айдана Сәрсен', email: 'aidana@arqa.edu.kz', task: 'Python: тізімдер мен циклдер (+24с)', status: 'pending' },
-    { id: 302, student: 'Әлихан Болат', email: 'alikhan@arqa.edu.kz', task: 'Дерекқорлар SQL: №3 лаба (+24с)', status: 'pending' },
-  ];
+  const DEFAULT_SUBMISSIONS = [];
+  const DEFAULT_ANNOUNCEMENTS = [];
+  const DEFAULT_SCROLLS = [];
 
   const DEFAULT_GAMEHUB = {
     xp: 680,
@@ -163,7 +102,7 @@ window.SmartStore = (function () {
       .replace(/'/g, '&#39;');
   }
 
-  // ==================== LOW-LEVEL HTTP + CSRF CLIENT (WEB + CAPACITOR APK) ====================
+  // ==================== LOW-LEVEL HTTP + CSRF CLIENT ====================
   const DEFAULT_CLOUD_URL = 'https://smartstudent-0iv8.onrender.com';
   const IS_CAPACITOR = typeof window !== 'undefined' && (
     Boolean(window.Capacitor) ||
@@ -244,7 +183,7 @@ window.SmartStore = (function () {
         headers,
         credentials: 'include',
       });
-    } catch (e) {
+    } catch {
       const netErr = new Error('OFFLINE_MODE');
       netErr.offline = true;
       throw netErr;
@@ -254,7 +193,8 @@ window.SmartStore = (function () {
     const isJson = (res.headers.get('content-type') || '').includes('application/json');
     const payload = isJson ? await res.json().catch(() => null) : null;
     if (!res.ok) {
-      const err = new Error(payload?.message || `Ошибка сервера (${res.status})`);
+      const fieldMsg = payload?.fieldErrors ? Object.values(payload.fieldErrors).join('; ') : '';
+      const err = new Error(fieldMsg || payload?.message || `Ошибка сервера (${res.status})`);
       err.status = res.status;
       throw err;
     }
@@ -290,7 +230,28 @@ window.SmartStore = (function () {
     }
   }
 
-  // ==================== AUTHENTICATION WITH SPRING BOOT ====================
+  // ==================== AUTH & STUDENT REGISTRATION ====================
+  async function fetchAvailableGroups() {
+    if (!hasServerEndpoint()) {
+      return [
+        { id: 1, code: '2ПО-225', name: 'Программное обеспечение', courseYear: 2 },
+        { id: 2, code: 'IT-24-2', name: 'Информационные системы', courseYear: 2 },
+      ];
+    }
+    try {
+      const list = await apiRequest('/api/auth/groups');
+      return Array.isArray(list) && list.length ? list : [
+        { id: 1, code: '2ПО-225', name: 'Программное обеспечение', courseYear: 2 },
+        { id: 2, code: 'IT-24-2', name: 'Информационные системы', courseYear: 2 },
+      ];
+    } catch {
+      return [
+        { id: 1, code: '2ПО-225', name: 'Программное обеспечение', courseYear: 2 },
+        { id: 2, code: 'IT-24-2', name: 'Информационные системы', courseYear: 2 },
+      ];
+    }
+  }
+
   async function apiLogin(email, password) {
     const cleanEmail = (email || '').trim().toLowerCase();
     const cleanPass = (password || '').trim();
@@ -308,14 +269,49 @@ window.SmartStore = (function () {
       if (!err.offline) {
         return { ok: false, message: err.message || 'Неверный email или пароль' };
       }
-      // Запасной оффлайн-режим (только когда сервер недоступен / открыт APK)
-      const fallback = ACCOUNTS.find(
-        (a) => a.email === cleanEmail && (a.pass === cleanPass || a.altPass === cleanPass)
-      );
+      const fallback = ACCOUNTS.find((a) => a.email === cleanEmail && a.pass === cleanPass);
       if (!fallback) {
         return { ok: false, message: 'Неверная почта или пароль' };
       }
       const offlineUser = { ...fallback, serverBacked: false };
+      setCurrentUser(offlineUser);
+      return { ok: true, user: offlineUser, server: false };
+    }
+  }
+
+  async function apiRegister(fullName, email, groupCode, password) {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    try {
+      const dto = await apiRequest('/api/auth/register', {
+        method: 'POST',
+        body: JSON.stringify({
+          fullName: (fullName || '').trim(),
+          email: cleanEmail,
+          groupCode: (groupCode || '2ПО-225').trim(),
+          password: password || '',
+        }),
+      });
+      cachedCsrfToken = '';
+      await ensureCsrf(true).catch(() => {});
+      const mapped = mapServerUser(dto);
+      setCurrentUser(mapped);
+      return { ok: true, user: mapped, server: true };
+    } catch (err) {
+      if (!err.offline) {
+        return { ok: false, message: err.message || 'Ошибка регистрации' };
+      }
+      const offlineUser = {
+        id: Date.now(),
+        email: cleanEmail,
+        role: 'student',
+        name: (fullName || 'Студент').trim(),
+        group: groupCode || '2ПО-225',
+        course: '2-курс',
+        cardNumber: 'ARQA-2026-1099',
+        gpa: 0,
+        serverBacked: false,
+      };
+      ACCOUNTS.push({ ...offlineUser, pass: password });
       setCurrentUser(offlineUser);
       return { ok: true, user: offlineUser, server: false };
     }
@@ -364,10 +360,11 @@ window.SmartStore = (function () {
   async function syncStudentFromServer() {
     if (!hasServerEndpoint()) return false;
     try {
-      const [dash, journal, assignments, ghSummary] = await Promise.all([
+      const [dash, journal, assignments, transcript, ghSummary] = await Promise.all([
         apiRequest('/api/dashboard'),
         apiRequest('/api/journal'),
         apiRequest('/api/assignments'),
+        apiRequest('/api/transcript'),
         apiRequest('/api/gamehub/summary'),
       ]);
 
@@ -375,15 +372,14 @@ window.SmartStore = (function () {
       const updatedUser = {
         ...(cur || {}),
         ...mapServerUser(dash.user),
-        gpa: Number(dash.cumulativeGpa || 3.8),
+        gpa: Number(dash.cumulativeGpa || 0),
       };
       setCurrentUser(updatedUser);
 
-      // Сохраняем реальное расписание и журнал из БД
       writeJSON(KEYS.SERVER_SCHEDULE, dash.todaySchedule || []);
       writeJSON(KEYS.SERVER_JOURNAL, journal || []);
+      writeJSON(KEYS.SERVER_TRANSCRIPT, transcript || null);
 
-      // Задания и индивидуальные сдачи студента
       const mappedTasks = (assignments || []).map((a) => {
         const dl = formatDaysLeft(a.dueAt);
         const sub = a.latestSubmission;
@@ -391,31 +387,39 @@ window.SmartStore = (function () {
         return {
           id: a.id,
           serverBacked: true,
+          subjectId: a.subjectId,
+          subjectCode: a.subjectCode,
           subject: a.subjectName,
           subjectRu: a.subjectName,
+          teacherName: a.teacherName,
+          personal: Boolean(a.personal),
+          targetStudentName: a.targetStudentName || null,
           title: a.title,
           titleRu: a.title,
-          description: a.description,
+          description: a.description || '',
           due: dl.dueKk,
           dueRu: dl.dueRu,
+          dueIso: a.dueAt,
           format: a.allowedFormats || 'PDF,PY,DOCX',
           daysLeft: a.myStatus === 'RETURNED' ? 'Қайта өңдеуге' : dl.kk,
           daysLeftRu: a.myStatus === 'RETURNED' ? 'На доработку' : dl.ru,
           status: isSent ? 'sent' : 'open',
           myStatus: a.myStatus,
+          extensionStatus: a.extensionStatus || null,
           maxScore: a.maxScore || 100,
           fileName: sub?.originalFileName || (sub?.studentNote ? 'Комментарий' : ''),
+          studentNote: sub?.studentNote || '',
           hasFile: Boolean(sub?.hasFile),
           submissionId: sub?.id || null,
           attemptNumber: sub?.attemptNumber || 0,
           graded: a.myStatus === 'GRADED',
+          returned: a.myStatus === 'RETURNED',
           score: sub?.score ?? null,
           comment: sub?.teacherComment || '',
         };
       });
       writeJSON(KEYS.TASKS, mappedTasks);
 
-      // Синхронизируем оценённые сдачи для уведомлений
       const gradedSubs = mappedTasks
         .filter((t) => t.submissionId)
         .map((t) => ({
@@ -432,8 +436,7 @@ window.SmartStore = (function () {
         }));
       writeJSON(KEYS.SUBMISSIONS, gradedSubs);
 
-      // Объявления из БД
-      if (Array.isArray(dash.announcements) && dash.announcements.length) {
+      if (Array.isArray(dash.announcements)) {
         const mappedAnns = dash.announcements.map((an) => ({
           id: an.id,
           title: an.title,
@@ -446,7 +449,6 @@ window.SmartStore = (function () {
         writeJSON(KEYS.ANNOUNCEMENTS, mappedAnns);
       }
 
-      // Game Hub профиль, покупки и лидерборд из БД
       if (ghSummary && ghSummary.profile) {
         const localGh = getGameHubState(updatedUser.email);
         const serverPurchases = (ghSummary.purchases || []).map((p) => p.itemName);
@@ -460,7 +462,7 @@ window.SmartStore = (function () {
           hasGoldFrame: localGh.hasGoldFrame || mergedBought.some((x) => String(x).toLowerCase().includes('рамка')),
         };
         writeJSON(getGameHubKey(updatedUser.email), nextGh);
-        localStorage.setItem('smartstudent_streak_days', String(ghSummary.profile.streakDays || 12));
+        localStorage.setItem('smartstudent_streak_days', String(ghSummary.profile.streakDays || 1));
         writeJSON(KEYS.SERVER_LEADERBOARD, ghSummary.leaderboard || []);
       }
 
@@ -479,8 +481,9 @@ window.SmartStore = (function () {
     try {
       const fd = new FormData();
       if (file) fd.append('file', file);
-      const fallbackNote = !file && (!noteText || !noteText.trim()) ? 'Решение отправлено через кабинет SmartStudent' : (noteText || '').trim();
-      if (fallbackNote) fd.append('note', fallbackNote);
+      const cleanNote = (noteText || '').trim();
+      if (cleanNote) fd.append('note', cleanNote);
+      else if (!file) fd.append('note', 'Решение отправлено через кабинет студента');
 
       const sub = await apiRequest(`/api/assignments/${assignmentId}/submissions`, {
         method: 'POST',
@@ -493,10 +496,26 @@ window.SmartStore = (function () {
     }
   }
 
+  async function requestExtensionOnServer(assignmentId, reason) {
+    const user = getCurrentUser();
+    if (!hasServerEndpoint() || !user || !user.serverBacked) {
+      return { ok: true, offline: true };
+    }
+    try {
+      const dto = await apiRequest(`/api/assignments/${assignmentId}/extension`, {
+        method: 'POST',
+        body: JSON.stringify({ reason: reason || 'Запрос на продление дедлайна (+24ч)' }),
+      });
+      await syncStudentFromServer();
+      return { ok: true, extension: dto };
+    } catch (err) {
+      return { ok: false, message: err.message || 'Не удалось отправить запрос на продление' };
+    }
+  }
+
   async function bookConsultationOnServer(teacherName, slotLabel, question) {
     const user = getCurrentUser();
     if (!hasServerEndpoint() || !user || !user.serverBacked) return { ok: true, offline: true };
-    // В DataSeeder teacher@arqa.edu.kz -> id 4, omarova@arqa.edu.kz -> id 5
     const teacherId = String(teacherName || '').includes('Омарова') ? 5 : 4;
     try {
       await apiRequest('/api/consultations', {
@@ -520,13 +539,18 @@ window.SmartStore = (function () {
       const me = await checkServerSession();
       if (!me || me.role !== 'teacher') return null;
 
-      const [offerings, allSubs, anns] = await Promise.all([
+      const [offerings, teacherAssignments, allSubs, extensions, consultations, anns] = await Promise.all([
         apiRequest('/api/teacher/offerings'),
+        apiRequest('/api/teacher/assignments'),
         apiRequest('/api/teacher/submissions'),
+        apiRequest('/api/teacher/extensions'),
+        apiRequest('/api/consultations'),
         apiRequest('/api/announcements'),
       ]);
 
       writeJSON(KEYS.TEACHER_OFFERINGS, offerings || []);
+      writeJSON(KEYS.TEACHER_ASSIGNMENTS, teacherAssignments || []);
+      writeJSON(KEYS.CONSULTATIONS, consultations || []);
 
       const groupsMap = {};
       for (const off of offerings || []) {
@@ -541,6 +565,7 @@ window.SmartStore = (function () {
             studentId: st.studentId,
             offeringId: off.id,
             groupCode: off.groupCode,
+            subjectName: off.subjectName,
             name: st.studentName,
             email: '',
             att: attCode,
@@ -562,21 +587,40 @@ window.SmartStore = (function () {
       const mappedSubs = (allSubs || []).map((s) => ({
         id: s.id,
         assignmentId: s.assignmentId,
+        assignmentTitle: s.assignmentTitle || `Задание #${s.assignmentId}`,
+        subjectName: s.subjectName || '',
+        studentId: s.studentId,
         student: s.studentName,
         email: '',
-        group: `#${s.attemptNumber}`,
-        task: `Задание #${s.assignmentId} · Попытка #${s.attemptNumber}`,
+        group: s.groupCode || '',
+        attemptNumber: s.attemptNumber || 1,
+        task: `${s.subjectName ? s.subjectName + ' · ' : ''}${s.assignmentTitle || 'Задание'} (попытка #${s.attemptNumber || 1})`,
         code: s.studentNote
           ? `${s.studentNote}${s.originalFileName ? `\n[Файл: ${s.originalFileName}]` : ''}`
           : (s.originalFileName ? `[Прикреплён файл: ${s.originalFileName}]` : 'Без текстового комментария'),
         hasFile: Boolean(s.hasFile),
         fileName: s.originalFileName || '',
         fileUrl: s.hasFile ? buildApiUrl(`/api/submissions/${s.id}/file`) : '',
+        rawStatus: s.status,
         graded: s.status === 'GRADED',
+        returned: s.status === 'RETURNED',
         score: s.score ?? '',
         comment: s.teacherComment || '',
       }));
       writeJSON(KEYS.SUBMISSIONS, mappedSubs);
+
+      if (Array.isArray(extensions)) {
+        writeJSON(KEYS.SCROLLS, extensions.map((er) => ({
+          id: er.id,
+          assignmentId: er.assignmentId,
+          student: er.studentName,
+          groupCode: er.groupCode,
+          email: '',
+          task: `${er.groupCode} · ${er.subjectName}: ${er.assignmentTitle} (+24ч)`,
+          reason: er.reason,
+          status: er.status.toLowerCase(),
+        })));
+      }
 
       if (Array.isArray(anns)) {
         writeJSON(KEYS.ANNOUNCEMENTS, anns.map((a) => ({
@@ -585,12 +629,13 @@ window.SmartStore = (function () {
           titleRu: a.title,
           body: a.body,
           bodyRu: a.body,
+          subjectName: a.subjectName || 'Общее',
           date: a.createdAt ? new Date(a.createdAt).toLocaleDateString('ru-RU') : '',
           author: a.authorName,
         })));
       }
 
-      return { offerings, groupsMap, submissions: mappedSubs };
+      return { offerings, groupsMap, submissions: mappedSubs, assignments: teacherAssignments };
     } catch {
       return null;
     }
@@ -632,7 +677,7 @@ window.SmartStore = (function () {
         method: 'POST',
         body: JSON.stringify({
           score: Math.max(0, Math.min(1000, Number(score) || 0)),
-          teacherComment: comment || 'Проверено преподавателем',
+          teacherComment: comment || (status === 'RETURNED' ? 'Возвращено на доработку' : 'Проверено преподавателем'),
           status,
         }),
       });
@@ -643,28 +688,77 @@ window.SmartStore = (function () {
     }
   }
 
-  async function teacherCreateAssignmentServer(offeringId, title, dueDateStr) {
+  async function teacherCreateAssignmentServer(payload) {
     const user = getCurrentUser();
+    const { offeringId, targetStudentId, title, description, dueDateStr, maxScore, allowedFormats } = payload;
     if (!hasServerEndpoint() || !user?.serverBacked || !offeringId) return { ok: true, offline: true };
+
     let dueIso;
-    if (dueDateStr && /^\d{4}-\d{2}-\d{2}$/.test(dueDateStr)) {
+    if (dueDateStr && dueDateStr.includes('T')) {
+      dueIso = new Date(dueDateStr).toISOString();
+    } else if (dueDateStr && /^\d{4}-\d{2}-\d{2}$/.test(dueDateStr)) {
       dueIso = `${dueDateStr}T18:00:00Z`;
     } else {
       dueIso = new Date(Date.now() + 5 * 86400000).toISOString();
     }
+
     try {
       const created = await apiRequest('/api/teacher/assignments', {
         method: 'POST',
         body: JSON.stringify({
           courseOfferingId: Number(offeringId),
+          targetStudentId: targetStudentId ? Number(targetStudentId) : null,
           title: title.trim(),
-          description: 'Задание опубликовано через кабинет преподавателя SmartStudent.',
+          description: (description || '').trim() || 'Ознакомьтесь с требованиями задания и прикрепите файл решения.',
           dueAt: dueIso,
-          maxScore: 100,
-          allowedFormats: 'PDF,PY,DOCX,ZIP,SQL,TXT',
+          maxScore: Math.max(1, Math.min(1000, Number(maxScore) || 100)),
+          allowedFormats: (allowedFormats || 'PDF,PY,DOCX,ZIP,SQL,TXT').trim(),
         }),
       });
+      await syncTeacherFromServer();
       return { ok: true, assignment: created };
+    } catch (err) {
+      return { ok: false, message: err.message };
+    }
+  }
+
+  async function teacherDeleteAssignmentServer(assignmentId) {
+    const user = getCurrentUser();
+    if (!hasServerEndpoint() || !user?.serverBacked || !assignmentId) return { ok: true, offline: true };
+    try {
+      await apiRequest(`/api/teacher/assignments/${assignmentId}`, { method: 'DELETE' });
+      await syncTeacherFromServer();
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, message: err.message };
+    }
+  }
+
+  async function teacherResolveExtensionServer(requestId, status) {
+    const user = getCurrentUser();
+    if (!hasServerEndpoint() || !user?.serverBacked || !requestId) return { ok: true, offline: true };
+    try {
+      await apiRequest(`/api/teacher/extensions/${requestId}/resolve`, {
+        method: 'POST',
+        body: JSON.stringify({ status: status.toUpperCase() }),
+      });
+      await syncTeacherFromServer();
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, message: err.message };
+    }
+  }
+
+  async function teacherUpdateConsultationServer(consultationId, status) {
+    const user = getCurrentUser();
+    if (!hasServerEndpoint() || !user?.serverBacked || !consultationId) return { ok: true, offline: true };
+    try {
+      await apiRequest(`/api/teacher/consultations/${consultationId}/status`, {
+        method: 'POST',
+        body: JSON.stringify({ status: status.toUpperCase() }),
+      });
+      await syncTeacherFromServer();
+      return { ok: true };
     } catch (err) {
       return { ok: false, message: err.message };
     }
@@ -745,7 +839,7 @@ window.SmartStore = (function () {
     }
   }
 
-  // ==================== EXISTING STORE HELPERS ====================
+  // ==================== HELPERS ====================
   function findEmailByName(name) {
     const acc = ACCOUNTS.find((a) => a.name === name);
     if (acc) return acc.email;
@@ -793,46 +887,22 @@ window.SmartStore = (function () {
     return gh;
   }
 
-  function getServerJournal() {
-    return readJSON(KEYS.SERVER_JOURNAL, []);
-  }
-  function getServerSchedule() {
-    return readJSON(KEYS.SERVER_SCHEDULE, []);
-  }
-  function getServerLeaderboard() {
-    return readJSON(KEYS.SERVER_LEADERBOARD, []);
-  }
-  function getTeacherOfferingsCache() {
-    return readJSON(KEYS.TEACHER_OFFERINGS, []);
-  }
+  function getServerJournal() { return readJSON(KEYS.SERVER_JOURNAL, []); }
+  function getServerSchedule() { return readJSON(KEYS.SERVER_SCHEDULE, []); }
+  function getServerTranscript() { return readJSON(KEYS.SERVER_TRANSCRIPT, null); }
+  function getServerLeaderboard() { return readJSON(KEYS.SERVER_LEADERBOARD, []); }
+  function getTeacherOfferingsCache() { return readJSON(KEYS.TEACHER_OFFERINGS, []); }
+  function getTeacherAssignmentsCache() { return readJSON(KEYS.TEACHER_ASSIGNMENTS, []); }
+  function getConsultationsCache() { return readJSON(KEYS.CONSULTATIONS, []); }
 
-  function getTasks() {
-    return readJSON(KEYS.TASKS, DEFAULT_TASKS);
-  }
-  function saveTasks(tasks) {
-    writeJSON(KEYS.TASKS, tasks);
-  }
-
-  function getSubmissions() {
-    return readJSON(KEYS.SUBMISSIONS, DEFAULT_SUBMISSIONS);
-  }
-  function saveSubmissions(subs) {
-    writeJSON(KEYS.SUBMISSIONS, subs);
-  }
-
-  function getAnnouncements() {
-    return readJSON(KEYS.ANNOUNCEMENTS, DEFAULT_ANNOUNCEMENTS);
-  }
-  function saveAnnouncements(list) {
-    writeJSON(KEYS.ANNOUNCEMENTS, list);
-  }
-
-  function getScrolls() {
-    return readJSON(KEYS.SCROLLS, DEFAULT_SCROLLS);
-  }
-  function saveScrolls(list) {
-    writeJSON(KEYS.SCROLLS, list);
-  }
+  function getTasks() { return readJSON(KEYS.TASKS, DEFAULT_TASKS); }
+  function saveTasks(tasks) { writeJSON(KEYS.TASKS, tasks); }
+  function getSubmissions() { return readJSON(KEYS.SUBMISSIONS, DEFAULT_SUBMISSIONS); }
+  function saveSubmissions(subs) { writeJSON(KEYS.SUBMISSIONS, subs); }
+  function getAnnouncements() { return readJSON(KEYS.ANNOUNCEMENTS, DEFAULT_ANNOUNCEMENTS); }
+  function saveAnnouncements(list) { writeJSON(KEYS.ANNOUNCEMENTS, list); }
+  function getScrolls() { return readJSON(KEYS.SCROLLS, DEFAULT_SCROLLS); }
+  function saveScrolls(list) { writeJSON(KEYS.SCROLLS, list); }
 
   function requestTimeScroll(studentName, email, taskLabel) {
     const scrolls = getScrolls();
@@ -840,23 +910,16 @@ window.SmartStore = (function () {
       id: Date.now(),
       student: studentName || 'Студент',
       email: email || '',
-      task: taskLabel || 'Кезекті зертханалық жұмыс (+24с)',
+      task: taskLabel || 'Зертханалық жұмыс (+24с)',
       status: 'pending',
     });
     saveScrolls(scrolls);
     return scrolls;
   }
 
-  function getTeacherGroups() {
-    return readJSON(KEYS.TEACHER_GROUPS, DEFAULT_GROUPS);
-  }
-  function saveTeacherGroups(groups) {
-    writeJSON(KEYS.TEACHER_GROUPS, groups);
-  }
-
-  function getTeacherTotalGold() {
-    return Number(localStorage.getItem(KEYS.TEACHER_GOLD) || '0');
-  }
+  function getTeacherGroups() { return readJSON(KEYS.TEACHER_GROUPS, DEFAULT_GROUPS); }
+  function saveTeacherGroups(groups) { writeJSON(KEYS.TEACHER_GROUPS, groups); }
+  function getTeacherTotalGold() { return Number(localStorage.getItem(KEYS.TEACHER_GOLD) || '0'); }
   function addTeacherTotalGold(amount) {
     const next = getTeacherTotalGold() + amount;
     localStorage.setItem(KEYS.TEACHER_GOLD, String(next));
@@ -894,11 +957,8 @@ window.SmartStore = (function () {
     ]);
   }
 
-  function saveNotes(notes, email) {
-    writeJSON(getNotesKey(email), notes);
-  }
+  function saveNotes(notes, email) { writeJSON(getNotesKey(email), notes); }
 
-  // ==================== LIVE PIN ATTENDANCE SESSION ====================
   function startAttendanceSession(group, durationSec = 180) {
     const pin = String(Math.floor(1000 + Math.random() * 9000));
     const session = {
@@ -923,22 +983,14 @@ window.SmartStore = (function () {
     const targetEmail = (email || '').toLowerCase();
 
     if (sess) {
-      if (cleanPin !== String(sess.pin)) {
-        return { ok: false, reason: 'wrong_pin' };
-      }
+      if (cleanPin !== String(sess.pin)) return { ok: false, reason: 'wrong_pin' };
       if (Array.isArray(sess.checkedEmails) && sess.checkedEmails.includes(targetEmail)) {
         return { ok: false, reason: 'already_marked' };
       }
       sess.checkedEmails = [...(sess.checkedEmails || []), targetEmail];
       writeJSON(KEYS.ATT_SESSION, sess);
-    } else if (cleanPin !== '4829') {
-      return { ok: false, reason: 'no_session' };
     } else {
-      const demoKey = `smartstudent_demo_pin_used_${targetEmail}`;
-      if (sessionStorage.getItem(demoKey) === '1') {
-        return { ok: false, reason: 'already_marked' };
-      }
-      sessionStorage.setItem(demoKey, '1');
+      return { ok: false, reason: 'no_session' };
     }
 
     const groups = getTeacherGroups();
@@ -951,10 +1003,7 @@ window.SmartStore = (function () {
     return { ok: true };
   }
 
-  // ==================== TEACHER -> STUDENT ALERTS ====================
-  function getAlerts() {
-    return readJSON(KEYS.ALERTS, []);
-  }
+  function getAlerts() { return readJSON(KEYS.ALERTS, []); }
 
   function sendStudentAlert(email, studentName, titleKk, titleRu, bodyKk, bodyRu) {
     const list = getAlerts();
@@ -977,7 +1026,6 @@ window.SmartStore = (function () {
     return getAlerts().filter((a) => !a.email || a.email === e || (studentName && a.student === studentName));
   }
 
-  // ==================== STUDENT LIVE ACADEMIC RECORD ====================
   function getStudentJournalRow(email, name) {
     const e = (email || '').toLowerCase();
     const groups = getTeacherGroups();
@@ -991,19 +1039,7 @@ window.SmartStore = (function () {
     return { att: 'p', l1: 95, l2: 92, rk: 94, avg: 94 };
   }
 
-  // ==================== ONE-CLICK DEMO RESET ====================
   function resetDemoState() {
-    const keepKeys = new Set([KEYS.USER, KEYS.API_BASE, KEYS.LANG, KEYS.THEME, 'smartstudent_theme_v2']);
-    const toRemove = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith('smartstudent_') && !keepKeys.has(k)) {
-        toRemove.push(k);
-      }
-    }
-    toRemove.forEach((k) => localStorage.removeItem(k));
-    sessionStorage.removeItem('smartstudent_demo_pin_used_nurbi@arqa.edu.kz');
-    sessionStorage.removeItem('smartstudent_demo_pin_used_aidana@arqa.edu.kz');
     if (hasServerEndpoint() && getCurrentUser()?.serverBacked) {
       void syncStudentFromServer();
     }
@@ -1019,25 +1055,34 @@ window.SmartStore = (function () {
     buildApiUrl,
     escapeHtml,
     apiRequest,
+    fetchAvailableGroups,
     apiLogin,
+    apiRegister,
     checkServerSession,
     apiLogout,
     syncStudentFromServer,
     submitTaskToServer,
+    requestExtensionOnServer,
     bookConsultationOnServer,
     syncTeacherFromServer,
     teacherUpdateAttendanceServer,
     teacherUpdateScoreServer,
     teacherGradeSubmissionServer,
     teacherCreateAssignmentServer,
+    teacherDeleteAssignmentServer,
+    teacherResolveExtensionServer,
+    teacherUpdateConsultationServer,
     teacherCreateAnnouncementServer,
     teacherRewardStudentServer,
     syncGameHubRewardDelta,
     syncGameHubSummaryFromServer,
     getServerJournal,
     getServerSchedule,
+    getServerTranscript,
     getServerLeaderboard,
     getTeacherOfferingsCache,
+    getTeacherAssignmentsCache,
+    getConsultationsCache,
     getCurrentUser,
     setCurrentUser,
     getGameHubKey,

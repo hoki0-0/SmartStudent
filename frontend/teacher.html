@@ -636,6 +636,43 @@
     }
     .input:focus, textarea:focus { border-color: var(--accent); background: var(--card); }
     .form-stack { display: flex; flex-direction: column; gap: 9px; }
+    .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .field-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+      letter-spacing: 0.02em;
+    }
+    .sub-filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .scope-tag-personal {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: var(--amber-bg);
+      border: 1px solid var(--amber-bd);
+      color: var(--amber-tx);
+    }
+    .scope-tag-group {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: var(--green-bg);
+      border: 1px solid var(--green-bd);
+      color: var(--green-tx);
+    }
 
     .bar { height: 6px; background: var(--card); border-radius: 3px; overflow: hidden; margin-top: 5px; }
     .bar-fill { height: 100%; background: var(--accent); border-radius: 3px; }
@@ -755,9 +792,10 @@
           <button class="active" data-tlang="kk" type="button">ҚАЗ</button>
           <button data-tlang="ru" type="button">РУС</button>
         </div>
+        <button id="sync-teacher-btn" class="btn" type="button" style="padding:5px 10px; font-size:0.76rem;" data-ti="syncBtn">Жаңарту</button>
         <select id="group-select" class="group-select">
-          <option value="2ПО-225">2ПО-225 · Python</option>
-          <option value="IT-24-2">IT-24-2 · SQL / Python</option>
+          <option value="2ПО-225 · CS201">2ПО-225 · CS201</option>
+          <option value="IT-24-2 · CS201">IT-24-2 · CS201</option>
         </select>
         <div class="profile-chip">
           <div class="avatar" id="teacher-avatar">ДӘ</div>
@@ -907,12 +945,12 @@
         </div>
       </section>
 
-      <!-- 3. HOMEWORK GRADING QUEUE WITH FAST FILTERS -->
+      <!-- 3. HOMEWORK GRADING QUEUE WITH FAST FILTERS & TARGETED ASSIGNMENTS -->
       <section id="tab-grading" class="page-section">
         <div class="page-head">
           <div>
             <h1 data-ti="tabGrading">Тапсырмаларды тексеру кезегі</h1>
-            <p data-ti="gradingSub">Кезектегі жұмыстарды сүзгілеп тексеріңіз немесе жаңа тапсырма жариялаңыз.</p>
+            <p data-ti="gradingSub">Кезектегі жұмыстарды сүзгілеп тексеріңіз немесе топқа не жеке студентке тапсырма жариялаңыз.</p>
           </div>
         </div>
 
@@ -930,7 +968,14 @@
                 <button class="filter-pill" data-sfilter="graded" type="button">
                   <span data-ti="sfGraded">Бағаланған</span> <span class="filter-count" id="sf-count-graded">0</span>
                 </button>
+                <button class="filter-pill" data-sfilter="returned" type="button">
+                  <span data-ti="sfReturned">Қайтарылған</span> <span class="filter-count" id="sf-count-returned">0</span>
+                </button>
               </div>
+            </div>
+            <div class="sub-filter-bar">
+              <select id="sub-group-filter" class="input" style="max-width:175px;"></select>
+              <input id="sub-search" class="dense-search" style="flex:1; min-width:160px;" type="search" data-ti-ph="subSearchPh" placeholder="Студент, пән немесе тапсырма..." />
             </div>
             <div id="submissions-list"></div>
           </div>
@@ -938,26 +983,101 @@
           <div class="panel">
             <h2 data-ti="publishTaskTitle">Жаңа тапсырма жариялау</h2>
             <div class="form-stack">
-              <input id="new-task-title" class="input" type="text" data-ti-ph="newTaskPh" placeholder="Тапсырма атауы (мысалы: №5 Лаба — Сөздіктер)" />
-              <input id="new-task-date" class="input" type="date" />
-              <button id="publish-task-btn" class="btn btn-primary" type="button" data-ti="publishTaskBtn">Топқа жариялау</button>
+              <div class="form-grid-2">
+                <div>
+                  <label class="field-label" for="new-task-offering" data-ti="taskCourseLbl">Топ және пән</label>
+                  <select id="new-task-offering" class="input"></select>
+                </div>
+                <div>
+                  <label class="field-label" for="new-task-target" data-ti="taskTargetLbl">Кімге арналған</label>
+                  <select id="new-task-target" class="input"></select>
+                </div>
+              </div>
+
+              <div>
+                <label class="field-label" for="new-task-title" data-ti="taskTitleLbl">Тапсырма тақырыбы</label>
+                <input id="new-task-title" class="input" type="text" data-ti-ph="newTaskPh" placeholder="Тапсырма атауы (мысалы: №5 Лаба — Сөздіктер)" />
+              </div>
+
+              <div>
+                <label class="field-label" for="new-task-desc" data-ti="taskDescLbl">Сипаттама және талаптар</label>
+                <textarea id="new-task-desc" rows="2" data-ti-ph="newTaskDescPh" placeholder="Не істеу керек, қандай форматта тапсыру қажет..."></textarea>
+              </div>
+
+              <div class="form-grid-2">
+                <div>
+                  <label class="field-label" for="new-task-date" data-ti="taskDueLbl">Дедлайн күні</label>
+                  <input id="new-task-date" class="input" type="date" />
+                </div>
+                <div>
+                  <label class="field-label" for="new-task-maxscore" data-ti="taskMaxLbl">Макс. балл</label>
+                  <input id="new-task-maxscore" class="input" type="number" min="10" max="1000" value="100" />
+                </div>
+              </div>
+
+              <div>
+                <label class="field-label" for="new-task-formats" data-ti="taskFmtLbl">Рұқсат етілген форматтар</label>
+                <input id="new-task-formats" class="input" type="text" value="PDF,PY,DOCX,ZIP,SQL,TXT" />
+              </div>
+
+              <button id="publish-task-btn" class="btn btn-primary" type="button" data-ti="publishTaskBtn">Тапсырманы жариялау</button>
             </div>
-            <h2 style="margin-top:18px;" data-ti="activeTasksTitle">Белсенді тапсырмалар</h2>
+
+            <div class="toolbar-row" style="margin-top:20px;">
+              <h2 style="margin:0;" data-ti="activeTasksTitle">Белсенді тапсырмалар</h2>
+              <div class="filter-pills" id="pub-task-filters">
+                <button class="filter-pill active" data-pfilter="ALL" type="button">
+                  <span data-ti="pfAll">Барлығы</span> <span class="filter-count" id="pf-count-all">0</span>
+                </button>
+                <button class="filter-pill" data-pfilter="GROUP" type="button">
+                  <span data-ti="pfGroup">Топтық</span> <span class="filter-count" id="pf-count-group">0</span>
+                </button>
+                <button class="filter-pill" data-pfilter="PERSONAL" type="button">
+                  <span data-ti="pfPersonal">Жеке</span> <span class="filter-count" id="pf-count-personal">0</span>
+                </button>
+              </div>
+            </div>
+            <div class="sub-filter-bar">
+              <select id="pub-task-group" class="input" style="max-width:165px;"></select>
+              <input id="pub-task-search" class="dense-search" style="flex:1; min-width:150px;" type="search" data-ti-ph="pubSearchPh" placeholder="Тапсырма немесе студент аты..." />
+            </div>
             <div id="published-tasks"></div>
           </div>
         </div>
       </section>
 
-      <!-- 4. SCROLLS -->
+      <!-- 4. SCROLLS & CONSULTATIONS -->
       <section id="tab-scrolls" class="page-section">
         <div class="page-head">
           <div>
-            <h1 data-ti="scrollsTitle">Уақыт шиыршықтары (+24 сағат)</h1>
-            <p data-ti="scrollsSub">Студенттер Game Hub дүкенінен сатып алған дедлайн ұзарту сұраныстары.</p>
+            <h1 data-ti="scrollsTitle">Дедлайн сұраныстары және кеңестер</h1>
+            <p data-ti="scrollsSub">Дедлайн ұзарту (+24 сағат) және Office Hours кеңесіне жазылған студенттер.</p>
           </div>
         </div>
-        <div class="panel">
-          <div id="scrolls-list"></div>
+        <div class="grid-2">
+          <div class="panel">
+            <div class="toolbar-row">
+              <h2 style="margin:0;" data-ti="extPanelTitle">Дедлайн ұзарту (+24с)</h2>
+              <div class="filter-pills" id="scroll-filters">
+                <button class="filter-pill active" data-efilter="all" type="button"><span data-ti="sfAll">Барлығы</span></button>
+                <button class="filter-pill" data-efilter="pending" type="button"><span data-ti="sfPending">Күтуде</span></button>
+                <button class="filter-pill" data-efilter="resolved" type="button"><span data-ti="efResolved">Шешілген</span></button>
+              </div>
+            </div>
+            <div id="scrolls-list"></div>
+          </div>
+
+          <div class="panel">
+            <div class="toolbar-row">
+              <h2 style="margin:0;" data-ti="consultPanelTitle">Кеңес беруге жазылулар</h2>
+              <div class="filter-pills" id="consult-filters">
+                <button class="filter-pill active" data-cfilter="all" type="button"><span data-ti="sfAll">Барлығы</span></button>
+                <button class="filter-pill" data-cfilter="pending" type="button"><span data-ti="sfPending">Күтуде</span></button>
+                <button class="filter-pill" data-cfilter="resolved" type="button"><span data-ti="efResolved">Шешілген</span></button>
+              </div>
+            </div>
+            <div id="consults-list"></div>
+          </div>
         </div>
       </section>
 
@@ -974,6 +1094,10 @@
           <div class="panel">
             <h2 data-ti="writeNewsTitle">Жаңа хабарлама жазу</h2>
             <div class="form-stack">
+              <div>
+                <label class="field-label" for="news-offering" data-ti="newsTargetLbl">Қай топқа жіберу</label>
+                <select id="news-offering" class="input"></select>
+              </div>
               <input id="news-title" class="input" type="text" data-ti-ph="newsTitlePh" placeholder="Тақырып (мысалы: Кабинет ауысты)" />
               <textarea id="news-body" rows="4" data-ti-ph="newsBodyPh" placeholder="Хабарлама мәтіні..."></textarea>
               <button id="publish-news-btn" class="btn btn-primary" type="button" data-ti="publishNewsBtn">Жариялау</button>
@@ -1008,7 +1132,7 @@
       </p>
 
       <div style="display:flex; gap:8px; justify-content:center;">
-        <button id="qr-sim-btn" class="btn btn-primary" type="button" data-ti="qrSimBtn">+1 студент (демо)</button>
+        <button id="qr-sim-btn" class="btn btn-primary" type="button" data-ti="qrSimBtn">Қолмен +1 белгілеу</button>
         <button id="qr-close-btn" class="btn" type="button" data-ti="closeBtn">Жабу</button>
       </div>
     </div>
@@ -1025,11 +1149,12 @@
       kk: {
         rolePill: 'ОҚЫТУШЫ',
         qrBtn: 'QR-қатысу ашу',
+        syncBtn: 'Жаңарту',
         navLabel: 'ОҚЫТУШЫ КЕҢІСТІГІ',
         tabOverview: 'Басты бет',
         tabJournal: 'Журнал және бағалар',
-        tabGrading: 'Тапсырма кезегі',
-        tabScrolls: 'Уақыт шиыршықтары',
+        tabGrading: 'Тапсырмалар мен ДЗ',
+        tabScrolls: 'Сұраныстар мен кеңестер',
         tabNews: 'Топқа хабарландыру',
         logout: '← Шығу (Басты бет)',
         crumbRoot: 'Оқытушы кабинеті',
@@ -1050,7 +1175,7 @@
         les2Title: '10:40–12:00 · Алгоритмдер және деректер құрылымы',
         les2Sub: 'Топ: IT-24-2 · Каб. B-304 · Дәріс',
         les3Title: '14:00–15:20 · Кеңес беру уақыты (Office Hours)',
-        les3Sub: 'Каб. B-304 · 2 студент жазылған',
+        les3Sub: 'Каб. B-304 · Студенттер жазылу кезегі',
         nowTag: 'Қазір',
         nextTag: 'Келесі',
         consultTag: 'Кеңес',
@@ -1064,23 +1189,55 @@
         jSearchPh: 'Студент аты-жөні...',
         colStudent: 'Студент',
         colAtt: 'Қатысу',
-        colL1: 'Лаба 1',
-        colL2: 'Лаба 2',
-        colRk: 'Аралық (РК)',
+        colL1: 'РК 1',
+        colL2: 'РК 2',
+        colRk: 'Емтихан / Аралық',
         colFinal: 'Қорытынды',
-        gradingSub: 'Кезектегі жұмыстарды сүзгілеп тексеріңіз немесе жаңа тапсырма жариялаңыз.',
+        gradingSub: 'Кезектегі жұмыстарды сүзгілеп тексеріңіз немесе топқа не жеке студентке тапсырма жариялаңыз.',
         incomingTitle: 'Жұмыстар кезегі',
         sfAll: 'Барлығы',
         sfPending: 'Күтуде',
         sfGraded: 'Бағаланған',
+        sfReturned: 'Қайтарылған',
+        efResolved: 'Шешілген',
+        subSearchPh: 'Студент, пән немесе тапсырма...',
+        allGroupsOpt: 'Барлық топтар',
         publishTaskTitle: 'Жаңа тапсырма жариялау',
+        taskCourseLbl: 'Топ және пән',
+        taskTargetLbl: 'Кімге арналған',
+        targetWholeGroup: 'Бүкіл топқа (жалпы тапсырма)',
+        targetPersonalPrefix: 'Жеке студентке',
+        taskTitleLbl: 'Тапсырма тақырыбы',
         newTaskPh: 'Тапсырма атауы (мысалы: №5 Лаба — Сөздіктер)',
-        publishTaskBtn: 'Топқа жариялау',
+        taskDescLbl: 'Сипаттама және талаптар',
+        newTaskDescPh: 'Не істеу керек, қандай форматта тапсыру қажет...',
+        taskDueLbl: 'Дедлайн күні',
+        taskMaxLbl: 'Макс. балл',
+        taskFmtLbl: 'Рұқсат етілген форматтар',
+        publishTaskBtn: 'Бүкіл топқа жариялау',
+        publishPersonalBtn: 'Жеке студентке жариялау',
         activeTasksTitle: 'Белсенді тапсырмалар',
-        scrollsTitle: 'Уақыт шиыршықтары (+24 сағат)',
-        scrollsSub: 'Студенттер Game Hub дүкенінен сатып алған дедлайн ұзарту сұраныстары.',
+        pfAll: 'Барлығы',
+        pfGroup: 'Топтық',
+        pfPersonal: 'Жеке',
+        pubSearchPh: 'Тапсырма немесе студент аты...',
+        groupPrefix: 'Топ',
+        personalPrefix: 'Жеке',
+        submittedCntLbl: 'Тапсырды',
+        deleteBtn: 'Өшіру',
+        personalHwBtn: 'Жеке ДЗ',
+        scrollsTitle: 'Дедлайн сұраныстары және кеңестер',
+        scrollsSub: 'Дедлайн ұзарту (+24 сағат) және Office Hours кеңесіне жазылған студенттер.',
+        extPanelTitle: 'Дедлайн ұзарту (+24с)',
+        consultPanelTitle: 'Кеңес беруге жазылулар',
+        confirmConsultBtn: 'Растау',
+        completeConsultBtn: 'Аяқтау',
+        confirmedTag: 'Расталды',
+        completedTag: 'Аяқталды',
         newsSub: 'Жарияланған хабарландырулар студенттердің Басты бетінде бірден көрсетіледі.',
         writeNewsTitle: 'Жаңа хабарлама жазу',
+        newsTargetLbl: 'Қай топқа жіберу',
+        newsAllGroups: 'Барлық топтарыма',
         newsTitlePh: 'Тақырып (мысалы: Кабинет ауысты)',
         newsBodyPh: 'Хабарлама мәтіні...',
         publishNewsBtn: 'Жариялау',
@@ -1088,15 +1245,18 @@
         qrModalTitle: 'Сабаққа QR-қатысу',
         qrTimeLeft: 'Қалған уақыт:',
         qrMarked: 'Белгіленді:',
-        qrSimBtn: '+1 студент (демо)',
+        qrSimBtn: 'Қолмен +1 белгілеу',
         closeBtn: 'Жабу',
         attP: 'Қ', attL: 'К', attA: 'Ж',
         attFullP: 'Қатысты', attFullL: 'Кешікті', attFullA: 'Жоқ',
         gradedTag: 'Бағаланды',
         pendingTag: 'Тексерілуде',
+        returnedTag: 'Қайтарылды',
         commentLabel: 'Пікір',
         commentPh: 'Қысқаша кері байланыс...',
         gradeBtn: 'Бағалау',
+        returnBtn: 'Қайтару',
+        regradeBtn: 'Өзгерту',
         approveBtn: 'Мақұлдау',
         rejectBtn: 'Бас тарту',
         approvedTag: 'Мақұлданды (+24с)',
@@ -1106,21 +1266,22 @@
         lowScoreTxt: 'Төмен балл',
         avgTxt: 'Орташа балл',
         journalBtn: 'Журнал →',
-        notifyBtn: 'Ескерту жіберу',
+        notifyBtn: 'Ескерту',
         noDeadline: 'Мерзімсіз',
         emptyFilter: 'Таңдалған сүзгі бойынша жазба жоқ.',
         greet: (n, h) => `Қайырлы күн, ${n} ${h}!`,
-        sub: (g) => `Топ ${g} · Тығыз үлгерім журналы мен ДЗ кезегі.`,
+        sub: (g) => `Топ ${g} · Тығыз үлгерім журналы мен тапсырмалар.`,
         qrGroup: (g) => `Топ: ${g} · Студенттер SmartStudent арқылы сканерлейді`,
       },
       ru: {
         rolePill: 'ПРЕПОДАВАТЕЛЬ',
         qrBtn: 'Открыть QR-перекличку',
+        syncBtn: 'Обновить',
         navLabel: 'КАБИНЕТ ПРЕПОДАВАТЕЛЯ',
         tabOverview: 'Сводка',
         tabJournal: 'Журнал успеваемости',
-        tabGrading: 'Очередь проверки ДЗ',
-        tabScrolls: 'Свитки времени',
+        tabGrading: 'Задания и проверка ДЗ',
+        tabScrolls: 'Заявки и консультации',
         tabNews: 'Объявления группе',
         logout: '← Выйти (Главная)',
         crumbRoot: 'Кабинет преподавателя',
@@ -1141,7 +1302,7 @@
         les2Title: '10:40–12:00 · Алгоритмы и структуры данных',
         les2Sub: 'Группа: IT-24-2 · Каб. B-304 · Лекция',
         les3Title: '14:00–15:20 · Часы консультаций (Office Hours)',
-        les3Sub: 'Каб. B-304 · Записано 2 студента',
+        les3Sub: 'Каб. B-304 · Записи студентов на консультацию',
         nowTag: 'Сейчас',
         nextTag: 'Далее',
         consultTag: 'Консультация',
@@ -1155,23 +1316,55 @@
         jSearchPh: 'Поиск по ФИО студента...',
         colStudent: 'Студент',
         colAtt: 'Посещаемость',
-        colL1: 'Лаба 1',
-        colL2: 'Лаба 2',
-        colRk: 'Рубежный (РК)',
+        colL1: 'РК 1',
+        colL2: 'РК 2',
+        colRk: 'Экзамен / Рубеж',
         colFinal: 'Итог',
-        gradingSub: 'Быстрая фильтрация очереди сданных работ и публикация новых заданий.',
+        gradingSub: 'Фильтрация сданных работ и выдача заданий определенной группе или конкретному студенту.',
         incomingTitle: 'Очередь ДЗ',
         sfAll: 'Все',
         sfPending: 'Ждут проверки',
         sfGraded: 'Проверенные',
-        publishTaskTitle: 'Опубликовать новое задание',
+        sfReturned: 'На доработке',
+        efResolved: 'Решенные',
+        subSearchPh: 'Студент, предмет или задание...',
+        allGroupsOpt: 'Все группы',
+        publishTaskTitle: 'Выложить новое задание',
+        taskCourseLbl: 'Группа и дисциплина',
+        taskTargetLbl: 'Кому назначить',
+        targetWholeGroup: 'Всей группе (общее задание)',
+        targetPersonalPrefix: 'Индивидуально',
+        taskTitleLbl: 'Название задания',
         newTaskPh: 'Название задания (например: Лаба №5 — Словари)',
-        publishTaskBtn: 'Опубликовать группе',
-        activeTasksTitle: 'Активные задания',
-        scrollsTitle: 'Свитки времени (+24 часа)',
-        scrollsSub: 'Заявки на продление дедлайна, купленные студентами в Game Hub.',
-        newsSub: 'Опубликованные объявления сразу появляются на главной странице студентов.',
+        taskDescLbl: 'Описание и требования',
+        newTaskDescPh: 'Укажите условие задачи, критерии оценки и формат ответа...',
+        taskDueLbl: 'Срок сдачи (дедлайн)',
+        taskMaxLbl: 'Макс. балл',
+        taskFmtLbl: 'Допустимые форматы файлов',
+        publishTaskBtn: 'Опубликовать всей группе',
+        publishPersonalBtn: 'Выдать лично студенту',
+        activeTasksTitle: 'Выложенные задания',
+        pfAll: 'Все',
+        pfGroup: 'Групповые',
+        pfPersonal: 'Индивидуальные',
+        pubSearchPh: 'Поиск по заданию или студенту...',
+        groupPrefix: 'Группа',
+        personalPrefix: 'Лично',
+        submittedCntLbl: 'Сдано',
+        deleteBtn: 'Удалить',
+        personalHwBtn: 'Личное ДЗ',
+        scrollsTitle: 'Продления дедлайна и консультации',
+        scrollsSub: 'Запросы на +24 часа к дедлайну и записи студентов на Office Hours.',
+        extPanelTitle: 'Продления дедлайна (+24ч)',
+        consultPanelTitle: 'Записи на консультацию',
+        confirmConsultBtn: 'Подтвердить',
+        completeConsultBtn: 'Завершить',
+        confirmedTag: 'Подтверждено',
+        completedTag: 'Завершено',
+        newsSub: 'Опубликованные объявления сразу появляются на главной странице выбранной группы.',
         writeNewsTitle: 'Новое объявление',
+        newsTargetLbl: 'Целевая аудитория',
+        newsAllGroups: 'Всем моим группам',
         newsTitlePh: 'Заголовок (например: Смена кабинета)',
         newsBodyPh: 'Текст объявления...',
         publishNewsBtn: 'Опубликовать',
@@ -1179,20 +1372,23 @@
         qrModalTitle: 'QR-перекличка на занятии',
         qrTimeLeft: 'Осталось времени:',
         qrMarked: 'Отметились:',
-        qrSimBtn: '+1 студент (демо)',
+        qrSimBtn: 'Отметить +1 вручную',
         closeBtn: 'Закрыть',
         attP: 'П', attL: 'О', attA: 'Н',
         attFullP: 'Присутствует', attFullL: 'Опоздал', attFullA: 'Пропуск',
         gradedTag: 'Оценено',
         pendingTag: 'На проверке',
+        returnedTag: 'На доработке',
         commentLabel: 'Комментарий',
         commentPh: 'Краткая обратная связь...',
         gradeBtn: 'Оценить',
+        returnBtn: 'На доработку',
+        regradeBtn: 'Изменить',
         approveBtn: 'Одобрить',
         rejectBtn: 'Отклонить',
         approvedTag: 'Одобрено (+24ч)',
         rejectedTag: 'Отклонено',
-        allGood: 'У всех студентов стабильная успеваемость',
+        allGood: 'У всех студентов группы стабильная успеваемость',
         absentTxt: 'Пропуск',
         lowScoreTxt: 'Низкий рейтинг',
         avgTxt: 'Средний балл',
@@ -1201,8 +1397,8 @@
         noDeadline: 'Без срока',
         emptyFilter: 'Нет записей по выбранному фильтру.',
         greet: (n) => `Добрый день, ${n}!`,
-        sub: (g) => `Группа ${g} · Плотный журнал успеваемости и очередь ДЗ.`,
-        qrGroup: (g) => `Группа: ${g} · Студенты сканируют через SmartStudent`,
+        sub: (g) => `Поток ${g} · Журнал успеваемости, проверка и адресная выдача заданий.`,
+        qrGroup: (g) => `Поток: ${g} · Студенты сканируют через SmartStudent`,
       },
     };
 
@@ -1211,24 +1407,150 @@
     let journalFilter = 'all';
     let journalQuery = '';
     let subFilter = 'all';
+    let subGroupVal = 'ALL';
+    let subQuery = '';
+    let pubScopeFilter = 'ALL';
+    let pubGroupVal = 'ALL';
+    let pubQuery = '';
+    let extFilter = 'all';
+    let consultFilter = 'all';
+    const regradeOpenIds = new Set();
+
     const tr = (k) => DICT[tLang][k] || DICT.kk[k] || k;
 
     let groupsData = Store.getTeacherGroups();
-    let currentGroup = document.getElementById('group-select').value;
+    let currentGroup = Object.keys(groupsData)[0] || document.getElementById('group-select').value;
     let submissions = Store.getSubmissions();
     let tasks = Store.getTasks();
+    let teacherAssignments = Store.getTeacherAssignmentsCache();
     let scrolls = Store.getScrolls();
+    let consultations = Store.getConsultationsCache();
     let announcements = Store.getAnnouncements();
 
     function getStudents() {
       return groupsData[currentGroup] || [];
     }
 
+    function getAvailableOfferings() {
+      const cached = Store.getTeacherOfferingsCache();
+      if (Array.isArray(cached) && cached.length) return cached;
+      return Object.entries(groupsData).map(([key, rows], idx) => {
+        const parts = key.split(' · ');
+        return {
+          id: rows[0]?.offeringId || (idx + 1),
+          groupCode: rows[0]?.groupCode || parts[0] || key,
+          subjectCode: parts[1] || 'CS201',
+          subjectName: rows[0]?.subjectName || parts[1] || 'Дисциплина',
+        };
+      });
+    }
+
+    function getStudentsForOffering(offeringId) {
+      const numId = Number(offeringId);
+      const map = new Map();
+      for (const rows of Object.values(groupsData)) {
+        for (const st of rows || []) {
+          if (Number(st.offeringId) === numId && st.studentId) {
+            map.set(Number(st.studentId), st);
+          }
+        }
+      }
+      return Array.from(map.values()).sort((a, b) => a.name.localeCompare(b.name));
+    }
+
+    function populateOfferingAndFilterControls(preserveSelection = true) {
+      const offs = getAvailableOfferings();
+      const offSel = document.getElementById('new-task-offering');
+      const newsOffSel = document.getElementById('news-offering');
+      const prevOff = preserveSelection ? offSel.value : '';
+      const activeGroupRowOffId = getStudents()[0]?.offeringId;
+
+      offSel.innerHTML = offs.map((o) =>
+        `<option value="${o.id}">${esc(o.groupCode)} · ${esc(o.subjectName)}</option>`
+      ).join('');
+      if (prevOff && offs.some((o) => String(o.id) === String(prevOff))) {
+        offSel.value = prevOff;
+      } else if (activeGroupRowOffId && offs.some((o) => Number(o.id) === Number(activeGroupRowOffId))) {
+        offSel.value = String(activeGroupRowOffId);
+      }
+
+      const prevNewsOff = newsOffSel.value;
+      newsOffSel.innerHTML = `<option value="">${esc(tr('newsAllGroups'))}</option>` +
+        offs.map((o) => `<option value="${o.id}">${esc(o.groupCode)} · ${esc(o.subjectName)}</option>`).join('');
+      if (prevNewsOff && offs.some((o) => String(o.id) === String(prevNewsOff))) {
+        newsOffSel.value = prevNewsOff;
+      }
+
+      populateTargetStudentsSelect(preserveSelection);
+
+      const uniqueGroups = Array.from(new Set([
+        ...offs.map((o) => o.groupCode),
+        ...submissions.map((s) => s.group).filter(Boolean),
+        ...teacherAssignments.map((a) => a.groupCode).filter(Boolean),
+      ])).filter(Boolean);
+
+      const subGrpSel = document.getElementById('sub-group-filter');
+      subGrpSel.innerHTML = `<option value="ALL">${esc(tr('allGroupsOpt'))}</option>` +
+        uniqueGroups.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
+      if (uniqueGroups.includes(subGroupVal)) subGrpSel.value = subGroupVal;
+      else subGroupVal = 'ALL';
+
+      const pubGrpSel = document.getElementById('pub-task-group');
+      pubGrpSel.innerHTML = `<option value="ALL">${esc(tr('allGroupsOpt'))}</option>` +
+        uniqueGroups.map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join('');
+      if (uniqueGroups.includes(pubGroupVal)) pubGrpSel.value = pubGroupVal;
+      else pubGroupVal = 'ALL';
+    }
+
+    function populateTargetStudentsSelect(preserveStudent = true) {
+      const offSel = document.getElementById('new-task-offering');
+      const targetSel = document.getElementById('new-task-target');
+      const prevStudent = preserveStudent ? targetSel.value : '';
+      const enrolled = getStudentsForOffering(offSel.value);
+
+      targetSel.innerHTML = `<option value="">${esc(tr('targetWholeGroup'))}</option>` +
+        enrolled.map((st) => `<option value="${st.studentId}">${esc(tr('targetPersonalPrefix'))}: ${esc(st.name)}</option>`).join('');
+
+      if (prevStudent && enrolled.some((st) => String(st.studentId) === String(prevStudent))) {
+        targetSel.value = prevStudent;
+      } else {
+        targetSel.value = '';
+      }
+      updatePublishButtonLabel();
+    }
+
+    function updatePublishButtonLabel() {
+      const targetSel = document.getElementById('new-task-target');
+      const btn = document.getElementById('publish-task-btn');
+      btn.textContent = targetSel.value ? tr('publishPersonalBtn') : tr('publishTaskBtn');
+    }
+
+    document.getElementById('new-task-offering').addEventListener('change', () => {
+      populateTargetStudentsSelect(false);
+    });
+    document.getElementById('new-task-target').addEventListener('change', updatePublishButtonLabel);
+
+    window.openPersonalTask = function (offeringId, studentId) {
+      switchTab('grading');
+      const offSel = document.getElementById('new-task-offering');
+      if (offeringId) {
+        offSel.value = String(offeringId);
+        populateTargetStudentsSelect(false);
+      }
+      const targetSel = document.getElementById('new-task-target');
+      if (studentId) {
+        targetSel.value = String(studentId);
+        updatePublishButtonLabel();
+      }
+      const titleInput = document.getElementById('new-task-title');
+      titleInput.focus();
+    };
+
     function toast(msg) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.add('show');
-      setTimeout(() => el.classList.remove('show'), 2400);
+      setTimeout(() => el.classList.remove('show'), 2600);
     }
 
     const tabKeys = {
@@ -1253,8 +1575,16 @@
     document.getElementById('group-select').addEventListener('change', (e) => {
       currentGroup = e.target.value;
       document.getElementById('group-subtitle').textContent = DICT[tLang].sub(currentGroup);
+      populateOfferingAndFilterControls(false);
       renderAll();
-      toast(tLang === 'ru' ? `Выбрана группа: ${currentGroup}` : `Топ ауыстырылды: ${currentGroup}`);
+      toast(tLang === 'ru' ? `Выбран поток: ${currentGroup}` : `Топ ауыстырылды: ${currentGroup}`);
+    });
+
+    document.getElementById('sync-teacher-btn').addEventListener('click', async () => {
+      const ok = await refreshFromServer();
+      toast(ok
+        ? (tLang === 'ru' ? 'Данные синхронизированы с сервером' : 'Сервермен синхрондалды')
+        : (tLang === 'ru' ? 'Обновлено локально' : 'Жергілікті жаңартылды'));
     });
 
     // Journal Filters & Search
@@ -1272,13 +1602,57 @@
       renderJournal();
     });
 
-    // Submission Queue Filters
+    // Submission Queue Filters & Search
     document.querySelectorAll('#sub-filters .filter-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
         document.querySelectorAll('#sub-filters .filter-pill').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         subFilter = btn.dataset.sfilter;
         renderSubmissions();
+      });
+    });
+    document.getElementById('sub-group-filter').addEventListener('change', (e) => {
+      subGroupVal = e.target.value;
+      renderSubmissions();
+    });
+    document.getElementById('sub-search').addEventListener('input', (e) => {
+      subQuery = e.target.value.trim().toLowerCase();
+      renderSubmissions();
+    });
+
+    // Published Assignments Filters & Search
+    document.querySelectorAll('#pub-task-filters .filter-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#pub-task-filters .filter-pill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        pubScopeFilter = btn.dataset.pfilter;
+        renderPublishedTasks();
+      });
+    });
+    document.getElementById('pub-task-group').addEventListener('change', (e) => {
+      pubGroupVal = e.target.value;
+      renderPublishedTasks();
+    });
+    document.getElementById('pub-task-search').addEventListener('input', (e) => {
+      pubQuery = e.target.value.trim().toLowerCase();
+      renderPublishedTasks();
+    });
+
+    // Extension & Consultation Filters
+    document.querySelectorAll('#scroll-filters .filter-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#scroll-filters .filter-pill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        extFilter = btn.dataset.efilter;
+        renderScrolls();
+      });
+    });
+    document.querySelectorAll('#consult-filters .filter-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('#consult-filters .filter-pill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        consultFilter = btn.dataset.cfilter;
+        renderConsultations();
       });
     });
 
@@ -1348,7 +1722,10 @@
         const g = letterGrade(avg);
         return `
           <tr>
-            <td><strong>${esc(s.name)}</strong></td>
+            <td>
+              <strong>${esc(s.name)}</strong>
+              <button class="btn" style="padding:2px 7px; font-size:0.68rem; margin-top:3px;" onclick="openPersonalTask(${s.offeringId || 0},${s.studentId || 0})" type="button">${esc(tr('personalHwBtn'))}</button>
+            </td>
             <td>
               <div class="att-group">
                 <button class="att-btn ${s.att === 'p' ? 'p' : ''}" onclick="setAtt(${s.id},'p')">${tr('attP')}</button>
@@ -1386,16 +1763,32 @@
       renderAll();
     };
 
+    window.toggleRegrade = function (id) {
+      if (regradeOpenIds.has(id)) regradeOpenIds.delete(id);
+      else regradeOpenIds.add(id);
+      renderSubmissions();
+    };
+
     function renderSubmissions() {
-      const pendingLen = submissions.filter((s) => !s.graded).length;
+      const isPending = (s) => !s.graded && !s.returned;
+      const pendingLen = submissions.filter(isPending).length;
       const gradedLen = submissions.filter((s) => s.graded).length;
+      const returnedLen = submissions.filter((s) => s.returned).length;
+
       document.getElementById('sf-count-all').textContent = submissions.length;
       document.getElementById('sf-count-pending').textContent = pendingLen;
       document.getElementById('sf-count-graded').textContent = gradedLen;
+      document.getElementById('sf-count-returned').textContent = returnedLen;
 
       const list = submissions.filter((s) => {
-        if (subFilter === 'pending') return !s.graded;
-        if (subFilter === 'graded') return Boolean(s.graded);
+        if (subFilter === 'pending' && !isPending(s)) return false;
+        if (subFilter === 'graded' && !s.graded) return false;
+        if (subFilter === 'returned' && !s.returned) return false;
+        if (subGroupVal !== 'ALL' && s.group !== subGroupVal) return false;
+        if (subQuery) {
+          const hay = `${s.student || ''} ${s.group || ''} ${s.task || ''} ${s.code || ''} ${s.fileName || ''}`.toLowerCase();
+          if (!hay.includes(subQuery)) return false;
+        }
         return true;
       });
 
@@ -1403,122 +1796,267 @@
       if (!list.length) {
         wrap.innerHTML = `<p style="color:var(--muted); font-size:0.84rem; margin:6px 0;">${esc(tr('emptyFilter'))}</p>`;
       } else {
-        wrap.innerHTML = list.map((sub) => `
-          <div class="sub-card">
-            <div class="sub-meta-row">
-              <div>
-                <strong style="font-size:0.88rem;">${esc(sub.student)}</strong>
-                ${sub.group ? `<span class="group-tag">${esc(sub.group)}</span>` : ''}
+        wrap.innerHTML = list.map((sub) => {
+          const statusCls = sub.graded ? 'g-a' : (sub.returned ? 'g-f' : 'g-c');
+          const statusLabel = sub.graded
+            ? `${tr('gradedTag')}: ${esc(sub.score)}`
+            : (sub.returned ? tr('returnedTag') : tr('pendingTag'));
+          const showForm = !sub.graded || regradeOpenIds.has(sub.id);
+
+          return `
+            <div class="sub-card">
+              <div class="sub-meta-row">
+                <div>
+                  <strong style="font-size:0.88rem;">${esc(sub.student)}</strong>
+                  ${sub.group ? `<span class="group-tag">${esc(sub.group)}</span>` : ''}
+                </div>
+                <div style="display:flex; gap:6px; align-items:center;">
+                  <span class="grade-pill ${statusCls}">${statusLabel}</span>
+                  ${sub.graded ? `<button class="btn" style="padding:2px 7px; font-size:0.7rem;" onclick="toggleRegrade(${sub.id})" type="button">${esc(tr('regradeBtn'))}</button>` : ''}
+                </div>
               </div>
-              <span class="grade-pill ${sub.graded ? 'g-a' : 'g-c'}">${sub.graded ? `${tr('gradedTag')}: ${esc(sub.score)}` : tr('pendingTag')}</span>
+              <small style="color:var(--muted); display:block;">${esc(sub.task)}</small>
+              <div class="code-box">${esc(sub.code)}</div>
+              ${sub.hasFile && sub.fileUrl
+                ? `<div style="margin:6px 0;"><a href="${esc(sub.fileUrl)}" target="_blank" rel="noopener" style="color:var(--green-tx); font-size:0.8rem; font-weight:700;">${tLang === 'ru' ? 'Скачать прикреплённый файл' : 'Бекітілген файлды жүктеу'} (${esc(sub.fileName || 'file')})</a></div>`
+                : ''}
+              ${sub.comment
+                ? `<small style="display:block; margin-bottom:6px; color:${sub.returned ? 'var(--coral-tx)' : 'var(--green-tx)'};">${tr('commentLabel')}: ${esc(sub.comment)}</small>`
+                : ''}
+              ${showForm
+                ? `<div class="grade-row">
+                    <input id="sc-${sub.id}" class="score-input" type="number" min="0" max="1000" value="${sub.score !== '' && sub.score !== null ? esc(sub.score) : '95'}" />
+                    <input id="cm-${sub.id}" class="input" style="flex:1; min-width:130px;" type="text" value="${esc(sub.comment || '')}" placeholder="${esc(tr('commentPh'))}" />
+                    <button class="btn btn-green" onclick="gradeSub(${sub.id}, 'GRADED')" type="button">${esc(tr('gradeBtn'))}</button>
+                    <button class="btn btn-gold" onclick="gradeSub(${sub.id}, 'RETURNED')" type="button">${esc(tr('returnBtn'))}</button>
+                  </div>`
+                : ''
+              }
             </div>
-            <small style="color:var(--muted); display:block;">${esc(sub.task)}</small>
-            <div class="code-box">${esc(sub.code)}</div>
-            ${sub.hasFile && sub.fileUrl
-              ? `<div style="margin:6px 0;"><a href="${esc(sub.fileUrl)}" style="color:var(--green-tx); font-size:0.8rem; font-weight:700;">${tLang === 'ru' ? 'Скачать файл студента' : 'Студент файлын жүктеу'} (${esc(sub.fileName || 'file')})</a></div>`
-              : ''}
-            ${sub.graded
-              ? `<small style="color:var(--green-tx);">${tr('commentLabel')}: ${esc(sub.comment || 'OK')}</small>`
-              : `<div class="grade-row">
-                  <input id="sc-${sub.id}" class="score-input" type="number" min="0" max="100" value="95" />
-                  <input id="cm-${sub.id}" class="input" style="flex:1;" type="text" placeholder="${esc(tr('commentPh'))}" />
-                  <button class="btn btn-green" onclick="gradeSub(${sub.id})">${tr('gradeBtn')}</button>
-                </div>`
-            }
-          </div>
-        `).join('');
+          `;
+        }).join('');
       }
 
-      document.getElementById('published-tasks').innerHTML = tasks.map((tItem) => `
-        <div class="list-item">
-          <div>
-            <strong>${esc((tLang === 'ru' && tItem.titleRu) ? tItem.titleRu : tItem.title)}</strong>
-            <small>${esc((tLang === 'ru' && tItem.subjectRu) ? tItem.subjectRu : (tItem.subject || 'Python'))}</small>
+      renderPublishedTasks();
+    }
+
+    function renderPublishedTasks() {
+      const serverList = Array.isArray(teacherAssignments) && teacherAssignments.length
+        ? teacherAssignments.map((a) => ({
+            ...a,
+            scope: (a.personal || a.scope === 'PERSONAL') ? 'PERSONAL' : 'GROUP',
+          }))
+        : tasks.map((tItem) => ({
+            id: tItem.id,
+            groupCode: tItem.groupCode || (tItem.subject || '').split(' ')[0] || '2ПО-225',
+            subjectName: (tLang === 'ru' && tItem.subjectRu) ? tItem.subjectRu : (tItem.subject || 'Python'),
+            scope: tItem.personal ? 'PERSONAL' : 'GROUP',
+            targetStudentName: tItem.targetStudentName || null,
+            title: (tLang === 'ru' && tItem.titleRu) ? tItem.titleRu : tItem.title,
+            description: tItem.description || '',
+            dueAt: tItem.dueIso || null,
+            dueFallback: (tLang === 'ru' && tItem.dueRu) ? tItem.dueRu : (tItem.due || tr('noDeadline')),
+            maxScore: tItem.maxScore || 100,
+            submittedCount: tItem.submittedCount || 0,
+          }));
+
+      const groupCount = serverList.filter((a) => a.scope !== 'PERSONAL').length;
+      const personalCount = serverList.filter((a) => a.scope === 'PERSONAL').length;
+      document.getElementById('pf-count-all').textContent = serverList.length;
+      document.getElementById('pf-count-group').textContent = groupCount;
+      document.getElementById('pf-count-personal').textContent = personalCount;
+
+      const filtered = serverList.filter((a) => {
+        if (pubScopeFilter !== 'ALL' && a.scope !== pubScopeFilter) return false;
+        if (pubGroupVal !== 'ALL' && a.groupCode !== pubGroupVal) return false;
+        if (pubQuery) {
+          const hay = `${a.title || ''} ${a.subjectName || ''} ${a.groupCode || ''} ${a.targetStudentName || ''} ${a.description || ''}`.toLowerCase();
+          if (!hay.includes(pubQuery)) return false;
+        }
+        return true;
+      });
+
+      const wrap = document.getElementById('published-tasks');
+      if (!filtered.length) {
+        wrap.innerHTML = `<p style="color:var(--muted); font-size:0.84rem; margin:6px 0;">${esc(tr('emptyFilter'))}</p>`;
+        return;
+      }
+
+      const loc = tLang === 'ru' ? 'ru-RU' : 'kk-KZ';
+      wrap.innerHTML = filtered.map((a) => {
+        const dueLabel = a.dueAt
+          ? new Date(a.dueAt).toLocaleDateString(loc, { day: '2-digit', month: 'short', year: 'numeric' })
+          : (a.dueFallback || tr('noDeadline'));
+        const scopeBadge = a.scope === 'PERSONAL'
+          ? `<span class="scope-tag-personal">${esc(tr('personalPrefix'))}: ${esc(a.targetStudentName || 'Студент')}</span>`
+          : `<span class="scope-tag-group">${esc(tr('groupPrefix'))}: ${esc(a.groupCode)}</span>`;
+
+        return `
+          <div class="list-item" style="align-items:flex-start;">
+            <div style="flex:1; min-width:180px;">
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin-bottom:3px;">
+                ${scopeBadge}
+                <small class="mono-num" style="color:var(--muted);">${esc(tr('submittedCntLbl'))}: ${Number(a.submittedCount || 0)} · max ${Number(a.maxScore || 100)}</small>
+              </div>
+              <strong>${esc(a.title)}</strong>
+              <small style="display:block;">${esc(a.groupCode)} · ${esc(a.subjectName)}</small>
+              ${a.description ? `<small style="display:block; color:var(--text-2); margin-top:3px;">${esc(a.description)}</small>` : ''}
+            </div>
+            <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
+              <span class="grade-pill g-b">${esc(dueLabel)}</span>
+              <button class="btn btn-red" style="padding:3px 8px; font-size:0.72rem;" onclick="deleteTeacherAssignment(${a.id})" type="button">${esc(tr('deleteBtn'))}</button>
+            </div>
           </div>
-          <span class="grade-pill g-b">${esc((tLang === 'ru' && tItem.dueRu) ? tItem.dueRu : (tItem.due || tr('noDeadline')))}</span>
-        </div>
-      `).join('');
+        `;
+      }).join('');
     }
 
-    function getActiveOfferingId() {
-      const st = getStudents()[0];
-      if (st && st.offeringId) return st.offeringId;
-      const offs = Store.getTeacherOfferingsCache();
-      return offs[0]?.id || null;
-    }
-
-    window.gradeSub = async function (id) {
-      const sub = submissions.find((x) => x.id === id);
-      if (!sub) return;
-      const scoreVal = document.getElementById(`sc-${id}`).value || 90;
-      const commentVal = document.getElementById(`cm-${id}`).value.trim() || (tLang === 'ru' ? 'Принято без замечаний' : 'Ескертусіз қабылданды');
-
-      const res = await Store.teacherGradeSubmissionServer(id, scoreVal, commentVal, 'GRADED');
+    window.deleteTeacherAssignment = async function (assignmentId) {
+      const res = await Store.teacherDeleteAssignmentServer(assignmentId);
       if (!res.ok) {
-        toast(res.message || 'Ошибка сохранения оценки на сервере');
+        toast(res.message || 'Не удалось удалить задание');
         return;
       }
       if (res.offline) {
+        tasks = tasks.filter((x) => x.id !== assignmentId);
+        Store.saveTasks(tasks);
+      } else {
+        teacherAssignments = Store.getTeacherAssignmentsCache();
+        submissions = Store.getSubmissions();
+      }
+      renderAll();
+      toast(tLang === 'ru' ? 'Задание удалено' : 'Тапсырма өшірілді');
+    };
+
+    window.gradeSub = async function (id, status = 'GRADED') {
+      const sub = submissions.find((x) => x.id === id);
+      if (!sub) return;
+      const rawScore = document.getElementById(`sc-${id}`)?.value;
+      const scoreVal = status === 'RETURNED' ? (Number(rawScore) || 0) : (Number(rawScore) || 90);
+      const defaultComment = status === 'RETURNED'
+        ? (tLang === 'ru' ? 'Возвращено на доработку: исправьте замечания и отправьте повторно' : 'Қайта өңдеуге жіберілді: ескертулерді түзетіңіз')
+        : (tLang === 'ru' ? 'Принято без замечаний' : 'Ескертусіз қабылданды');
+      const commentVal = (document.getElementById(`cm-${id}`)?.value || '').trim() || defaultComment;
+
+      const res = await Store.teacherGradeSubmissionServer(id, scoreVal, commentVal, status);
+      if (!res.ok) {
+        toast(res.message || 'Ошибка сохранения на сервере');
+        return;
+      }
+      regradeOpenIds.delete(id);
+      if (res.offline) {
         sub.score = scoreVal;
         sub.comment = commentVal;
-        sub.graded = true;
+        sub.graded = status === 'GRADED';
+        sub.returned = status === 'RETURNED';
         Store.saveSubmissions(submissions);
-        Store.awardStudentGameHub(sub.email || sub.student, 40, 15);
+        if (status === 'GRADED') Store.awardStudentGameHub(sub.email || sub.student, 40, 15);
       } else {
         submissions = Store.getSubmissions();
       }
-      Store.addTeacherTotalGold(15);
+      if (status === 'GRADED') Store.addTeacherTotalGold(15);
       renderAll();
-      toast(tLang === 'ru'
-        ? `Работа ${sub.student} оценена и сохранена в БД`
-        : `${sub.student} жұмысы бағаланып, базада сақталды`);
+      toast(status === 'RETURNED'
+        ? (tLang === 'ru' ? `Работа ${sub.student} отправлена на доработку` : `${sub.student} жұмысы қайта өңдеуге жіберілді`)
+        : (tLang === 'ru' ? `Работа ${sub.student} оценена (${scoreVal} б.)` : `${sub.student} жұмысы бағаланды (${scoreVal} б.)`));
     };
 
     document.getElementById('publish-task-btn').addEventListener('click', async () => {
+      const offEl = document.getElementById('new-task-offering');
+      const targetEl = document.getElementById('new-task-target');
       const titleEl = document.getElementById('new-task-title');
+      const descEl = document.getElementById('new-task-desc');
       const dateEl = document.getElementById('new-task-date');
-      if (!titleEl.value.trim()) return;
-      const cleanTitle = titleEl.value.trim();
-      const dueVal = dateEl.value;
+      const maxEl = document.getElementById('new-task-maxscore');
+      const fmtEl = document.getElementById('new-task-formats');
 
-      const srv = await Store.teacherCreateAssignmentServer(getActiveOfferingId(), cleanTitle, dueVal);
+      const cleanTitle = titleEl.value.trim();
+      if (!cleanTitle) {
+        titleEl.focus();
+        return toast(tLang === 'ru' ? 'Введите название задания' : 'Тапсырма атауын енгізіңіз');
+      }
+
+      const offeringId = Number(offEl.value) || getAvailableOfferings()[0]?.id || 1;
+      const targetStudentId = targetEl.value ? Number(targetEl.value) : null;
+      const targetStudentLabel = targetStudentId
+        ? targetEl.options[targetEl.selectedIndex]?.textContent.replace(/^.*?:\s*/, '')
+        : null;
+      const dueVal = dateEl.value;
+      const cleanDesc = descEl.value.trim();
+      const maxScore = Number(maxEl.value) || 100;
+      const allowedFormats = fmtEl.value.trim() || 'PDF,PY,DOCX,ZIP,SQL,TXT';
+
+      const srv = await Store.teacherCreateAssignmentServer({
+        offeringId,
+        targetStudentId,
+        title: cleanTitle,
+        description: cleanDesc,
+        dueDateStr: dueVal,
+        maxScore,
+        allowedFormats,
+      });
       if (!srv.ok) {
         toast(srv.message || 'Ошибка создания задания');
         return;
       }
 
-      tasks.unshift({
-        id: srv.assignment?.id || Date.now(),
-        subject: currentGroup,
-        subjectRu: currentGroup,
-        title: cleanTitle,
-        titleRu: cleanTitle,
-        due: dueVal || tr('noDeadline'),
-        dueRu: dueVal || tr('noDeadline'),
-        format: 'PDF,PY,DOCX,ZIP',
-        daysLeft: tLang === 'ru' ? 'Новое' : 'Жаңа',
-        status: 'open',
-        fileName: '',
-      });
-      Store.saveTasks(tasks);
+      if (srv.offline) {
+        const offObj = getAvailableOfferings().find((o) => Number(o.id) === offeringId);
+        tasks.unshift({
+          id: Date.now(),
+          groupCode: offObj?.groupCode || currentGroup,
+          subject: offObj?.subjectName || currentGroup,
+          subjectRu: offObj?.subjectName || currentGroup,
+          personal: Boolean(targetStudentId),
+          targetStudentName: targetStudentLabel,
+          title: cleanTitle,
+          titleRu: cleanTitle,
+          description: cleanDesc,
+          due: dueVal || tr('noDeadline'),
+          dueRu: dueVal || tr('noDeadline'),
+          maxScore,
+          format: allowedFormats,
+          daysLeft: tLang === 'ru' ? 'Новое' : 'Жаңа',
+          status: 'open',
+          fileName: '',
+        });
+        Store.saveTasks(tasks);
+      } else {
+        teacherAssignments = Store.getTeacherAssignmentsCache();
+      }
+
       titleEl.value = '';
+      descEl.value = '';
       dateEl.value = '';
-      renderSubmissions();
-      toast(tLang === 'ru' ? 'Новое задание сохранено в БД для группы!' : 'Жаңа тапсырма базаға сақталды!');
+      populateOfferingAndFilterControls(true);
+      renderAll();
+      toast(targetStudentId
+        ? (tLang === 'ru' ? `Индивидуальное задание назначено: ${targetStudentLabel}` : `Жеке тапсырма берілді: ${targetStudentLabel}`)
+        : (tLang === 'ru' ? 'Задание опубликовано для всей группы!' : 'Тапсырма бүкіл топқа жарияланды!'));
     });
 
     function renderScrolls() {
       const wrap = document.getElementById('scrolls-list');
-      wrap.innerHTML = scrolls.map((r) => `
+      const filtered = scrolls.filter((r) => {
+        if (extFilter === 'pending') return r.status === 'pending';
+        if (extFilter === 'resolved') return r.status !== 'pending';
+        return true;
+      });
+      if (!filtered.length) {
+        wrap.innerHTML = `<p style="color:var(--muted); font-size:0.84rem; margin:6px 0;">${esc(tr('emptyFilter'))}</p>`;
+        return;
+      }
+      wrap.innerHTML = filtered.map((r) => `
         <div class="list-item">
           <div>
             <strong>${esc(r.student)}</strong>
-            <small>${esc(r.task)}</small>
+            <small style="display:block;">${esc(r.task)}</small>
+            ${r.reason ? `<small style="display:block; color:var(--text-2);">${esc(r.reason)}</small>` : ''}
           </div>
           ${r.status === 'pending'
             ? `<div style="display:flex; gap:8px;">
-                <button class="btn btn-green" onclick="resolveScroll(${r.id},'approved')">${tr('approveBtn')}</button>
-                <button class="btn btn-red" onclick="resolveScroll(${r.id},'rejected')">${tr('rejectBtn')}</button>
+                <button class="btn btn-green" onclick="resolveScroll(${r.id},'approved')" type="button">${esc(tr('approveBtn'))}</button>
+                <button class="btn btn-red" onclick="resolveScroll(${r.id},'rejected')" type="button">${esc(tr('rejectBtn'))}</button>
               </div>`
             : `<span class="grade-pill ${r.status === 'approved' ? 'g-a' : 'g-f'}">${r.status === 'approved' ? tr('approvedTag') : tr('rejectedTag')}</span>`
           }
@@ -1526,21 +2064,88 @@
       `).join('');
     }
 
-    window.resolveScroll = function (id, status) {
-      const r = scrolls.find((x) => x.id === id);
-      if (r) r.status = status;
-      Store.saveScrolls(scrolls);
+    window.resolveScroll = async function (id, status) {
+      const srv = await Store.teacherResolveExtensionServer(id, status);
+      if (!srv.ok) {
+        toast(srv.message || 'Ошибка обработки запроса');
+        return;
+      }
+      if (srv.offline) {
+        const r = scrolls.find((x) => x.id === id);
+        if (r) r.status = status;
+        Store.saveScrolls(scrolls);
+      } else {
+        scrolls = Store.getScrolls();
+        teacherAssignments = Store.getTeacherAssignmentsCache();
+      }
       renderAll();
       toast(status === 'approved'
         ? (tLang === 'ru' ? 'Дедлайн продлён на +24 часа' : 'Дедлайн +24 сағатқа ұзартылды')
         : (tLang === 'ru' ? 'Заявка отклонена' : 'Сұраныс қабылданбады'));
     };
 
+    function renderConsultations() {
+      const wrap = document.getElementById('consults-list');
+      const filtered = consultations.filter((c) => {
+        const isPend = c.status === 'REQUESTED';
+        if (consultFilter === 'pending') return isPend;
+        if (consultFilter === 'resolved') return !isPend;
+        return true;
+      });
+      if (!filtered.length) {
+        wrap.innerHTML = `<p style="color:var(--muted); font-size:0.84rem; margin:6px 0;">${esc(tr('emptyFilter'))}</p>`;
+        return;
+      }
+      wrap.innerHTML = filtered.map((c) => {
+        const statusBadge = c.status === 'CONFIRMED'
+          ? `<span class="grade-pill g-a">${esc(tr('confirmedTag'))}</span>`
+          : (c.status === 'COMPLETED' ? `<span class="grade-pill g-b">${esc(tr('completedTag'))}</span>` : '');
+        return `
+          <div class="list-item">
+            <div>
+              <strong>${esc(c.studentName)} · <span class="mono-num">${esc(c.slotLabel)}</span></strong>
+              <small style="display:block; color:var(--text-2);">${esc(c.question)}</small>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center;">
+              ${statusBadge}
+              ${c.status === 'REQUESTED'
+                ? `<button class="btn btn-green" onclick="updateConsult(${c.id},'CONFIRMED')" type="button">${esc(tr('confirmConsultBtn'))}</button>`
+                : ''}
+              ${c.status !== 'COMPLETED'
+                ? `<button class="btn" onclick="updateConsult(${c.id},'COMPLETED')" type="button">${esc(tr('completeConsultBtn'))}</button>`
+                : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.updateConsult = async function (id, status) {
+      const res = await Store.teacherUpdateConsultationServer(id, status);
+      if (!res.ok) {
+        toast(res.message || 'Ошибка обновления консультации');
+        return;
+      }
+      if (!res.offline) {
+        consultations = Store.getConsultationsCache();
+      }
+      renderAll();
+      toast(tLang === 'ru' ? 'Статус консультации обновлён' : 'Кеңес мәртебесі жаңартылды');
+    };
+
     function renderNews() {
-      document.getElementById('news-list').innerHTML = announcements.map((n) => `
+      const wrap = document.getElementById('news-list');
+      if (!announcements.length) {
+        wrap.innerHTML = `<p style="color:var(--muted); font-size:0.84rem; margin:6px 0;">${esc(tr('emptyFilter'))}</p>`;
+        return;
+      }
+      wrap.innerHTML = announcements.map((n) => `
         <div class="list-item" style="display:block;">
-          <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-            <strong>${esc((tLang === 'ru' && n.titleRu) ? n.titleRu : n.title)}</strong>
+          <div style="display:flex; justify-content:space-between; gap:8px; margin-bottom:4px;">
+            <div>
+              <strong>${esc((tLang === 'ru' && n.titleRu) ? n.titleRu : n.title)}</strong>
+              ${n.subjectName ? `<small style="color:var(--green-tx);">${esc(n.subjectName)}</small>` : ''}
+            </div>
             <small class="mono-num">${esc(n.date || '')}</small>
           </div>
           <small style="display:block; color:var(--text-2);">${esc((tLang === 'ru' && n.bodyRu) ? n.bodyRu : n.body)}</small>
@@ -1549,13 +2154,14 @@
     }
 
     document.getElementById('publish-news-btn').addEventListener('click', async () => {
+      const offVal = document.getElementById('news-offering').value;
       const tEl = document.getElementById('news-title');
       const bEl = document.getElementById('news-body');
       if (!tEl.value.trim()) return;
       const cleanTitle = tEl.value.trim();
       const cleanBody = bEl.value.trim();
 
-      const srv = await Store.teacherCreateAnnouncementServer(getActiveOfferingId(), cleanTitle, cleanBody);
+      const srv = await Store.teacherCreateAnnouncementServer(offVal ? Number(offVal) : null, cleanTitle, cleanBody);
       if (!srv.ok) {
         toast(srv.message || 'Ошибка публикации объявления');
         return;
@@ -1574,7 +2180,7 @@
       tEl.value = '';
       bEl.value = '';
       renderNews();
-      toast(tLang === 'ru' ? 'Объявление сохранено в БД и отправлено студентам' : 'Хабарландыру базаға сақталып, студенттерге жіберілді');
+      toast(tLang === 'ru' ? 'Объявление опубликовано' : 'Хабарландыру жарияланды');
     });
 
     function renderOverview() {
@@ -1584,8 +2190,9 @@
       const groupAvg = students.length
         ? (students.reduce((acc, s) => acc + calcAvg(s), 0) / students.length).toFixed(1)
         : '0.0';
-      const pendingSubs = submissions.filter((s) => !s.graded).length;
-      const pendingReqs = scrolls.filter((r) => r.status === 'pending').length;
+      const pendingSubs = submissions.filter((s) => !s.graded && !s.returned).length;
+      const pendingReqs = scrolls.filter((r) => r.status === 'pending').length +
+        consultations.filter((c) => c.status === 'REQUESTED').length;
 
       document.getElementById('kpi-att').textContent = `${attPct}%`;
       document.getElementById('kpi-avg').textContent = groupAvg;
@@ -1622,9 +2229,10 @@
                 <strong>${esc(s.name)}</strong>
                 <small>${tr('avgTxt')}: <span class="mono-num">${calcAvg(s)}</span> · ${s.att === 'a' ? tr('absentTxt') : tr('lowScoreTxt')}</small>
               </div>
-              <div style="display:flex; align-items:center; gap:6px;">
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 <span class="grade-pill g-f">${s.att === 'a' ? tr('absentTxt') : '< 70'}</span>
-                <button class="btn" style="padding:4px 9px; font-size:0.74rem;" onclick="notifyRiskStudent('${esc(s.name)}','${esc(s.email || '')}')" type="button">${esc(tr('notifyBtn'))}</button>
+                <button class="btn" style="padding:4px 8px; font-size:0.73rem;" onclick="openPersonalTask(${s.offeringId || 0},${s.studentId || 0})" type="button">${esc(tr('personalHwBtn'))}</button>
+                <button class="btn" style="padding:4px 8px; font-size:0.73rem;" onclick="notifyRiskStudent('${esc(s.name)}','${esc(s.email || '')}')" type="button">${esc(tr('notifyBtn'))}</button>
               </div>
             </div>
           `).join('')
@@ -1642,7 +2250,7 @@
         'Приглашаю на консультацию (Office Hours, каб. В-304) по вопросам посещаемости и текущего рейтинга.'
       );
       toast(tLang === 'ru'
-        ? `Уведомление отправлено в личный кабинет ${name}`
+        ? `Уведомление отправлено студенту ${name}`
         : `${name} жеке кабинетіне ескерту жіберілді`);
     };
 
@@ -1651,6 +2259,7 @@
       renderJournal();
       renderSubmissions();
       renderScrolls();
+      renderConsultations();
       renderNews();
     }
 
@@ -1680,10 +2289,11 @@
       const absent = getStudents().find((s) => s.att !== 'p');
       if (absent) {
         absent.att = 'p';
+        void Store.teacherUpdateAttendanceServer(absent.enrollmentId, 'p');
         Store.saveTeacherGroups(groupsData);
         renderAll();
         document.getElementById('qr-scanned').textContent = getStudents().filter((s) => s.att === 'p').length;
-        toast(tLang === 'ru' ? `${absent.name} отмечен по QR` : `${absent.name} QR арқылы белгіленді`);
+        toast(tLang === 'ru' ? `${absent.name} отмечен присутствующим` : `${absent.name} қатысты деп белгіленді`);
       } else {
         toast(tLang === 'ru' ? 'Все студенты уже отмечены' : 'Барлық студент белгіленіп қойды');
       }
@@ -1731,6 +2341,7 @@
       document.getElementById('teacher-greeting').textContent = DICT[tLang].greet(firstName, honorific);
       document.getElementById('group-subtitle').textContent = DICT[tLang].sub(currentGroup);
 
+      populateOfferingAndFilterControls(true);
       updateTeacherClock();
       renderAll();
     }
@@ -1739,7 +2350,6 @@
       btn.addEventListener('click', () => applyTeacherLang(btn.dataset.tlang));
     });
 
-    // Subtle cursor spotlight on panels
     document.addEventListener('pointermove', (e) => {
       const card = e.target.closest?.('.panel, .stat-card');
       if (!card) return;
@@ -1748,13 +2358,15 @@
       card.style.setProperty('--spot-y', `${e.clientY - r.top}px`);
     });
 
-    // Live Cross-Tab Sync (updates instantly when student submits work, requests scroll, or enters PIN)
     window.addEventListener('storage', () => {
       groupsData = Store.getTeacherGroups();
       submissions = Store.getSubmissions();
       tasks = Store.getTasks();
+      teacherAssignments = Store.getTeacherAssignmentsCache();
       scrolls = Store.getScrolls();
+      consultations = Store.getConsultationsCache();
       announcements = Store.getAnnouncements();
+      populateOfferingAndFilterControls(true);
       renderAll();
       if (!qrModal.classList.contains('hidden')) {
         document.getElementById('qr-scanned').textContent = getStudents().filter((s) => s.att === 'p').length;
@@ -1765,24 +2377,40 @@
       navigator.serviceWorker.register('service-worker.js').catch(() => {});
     }
 
-    applyTeacherLang(tLang);
-    setInterval(updateTeacherClock, 1000);
-
-    (async function initTeacherServer() {
+    async function refreshFromServer() {
       const data = await Store.syncTeacherFromServer();
-      if (!data) return;
+      if (!data) return false;
       groupsData = Store.getTeacherGroups();
       submissions = Store.getSubmissions();
+      teacherAssignments = Store.getTeacherAssignmentsCache();
+      scrolls = Store.getScrolls();
+      consultations = Store.getConsultationsCache();
       announcements = Store.getAnnouncements();
 
+      const sel = document.getElementById('group-select');
+      const keys = Object.keys(groupsData);
+      if (keys.length) {
+        const prev = currentGroup;
+        sel.innerHTML = keys.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
+        currentGroup = keys.includes(prev) ? prev : keys[0];
+        sel.value = currentGroup;
+      }
+      applyTeacherLang(tLang);
+      return true;
+    }
+
+    (function initGroupSelect() {
       const sel = document.getElementById('group-select');
       const keys = Object.keys(groupsData);
       if (keys.length) {
         sel.innerHTML = keys.map((k) => `<option value="${esc(k)}">${esc(k)}</option>`).join('');
         currentGroup = keys[0];
       }
-      applyTeacherLang(tLang);
     })();
+
+    applyTeacherLang(tLang);
+    setInterval(updateTeacherClock, 1000);
+    void refreshFromServer();
   </script>
 </body>
 </html>

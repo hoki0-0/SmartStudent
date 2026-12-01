@@ -27,13 +27,21 @@
       bannerTitle: 'Сенің күнің. Сенің кампусың.',
       bannerSub: 'Арқа технологиялар институты · Астана · 2026–2027',
       welcomeTitle: 'Қош келдіңіз!',
-      welcomeSub: 'Жалғастыру үшін рөліңізді таңдап, жүйеге кіріңіз.',
+      welcomeSub: 'Жалғастыру үшін жеке аккаунтыңызбен жүйеге кіріңіз.',
+      authModeLogin: 'Кіру',
+      authModeRegister: 'Тіркелу',
+      regTitle: 'Студентті тіркеу',
+      regSub: 'Тобыңызды таңдаңыз — пәндер мен кесте автоматты түрде қосылады.',
+      regNameLabel: 'Аты-жөні (ФИО)',
+      regNamePh: 'Мысалы: Диана Нұрлан',
+      regGroupLabel: 'Оқу тобы',
+      regPassPh: 'Кемінде 6 таңба',
+      regSubmitBtn: 'Аккаунт ашу',
       roleStudent: 'Студент',
       roleTeacher: 'Оқытушы',
       emailLabel: 'Институт поштасы',
       passLabel: 'Құпиясөз',
       passPlaceholder: 'Құпиясөзді енгізіңіз',
-      quickDemoLabel: 'Жылдам кіру (Демо аккаунттар)',
       feat1Title: 'Бәрі ретімен',
       feat1Desc: 'Кесте, бағалар, қатысу және мерзімдер бір панельде жинақталған.',
       feat2Title: 'Тікелей байланыс',
@@ -41,7 +49,7 @@
       feat3Title: 'Оқу және мотивация',
       feat3Desc: 'Тегін кітапхана, студенттік жеңілдіктер және Game Hub марапат жүйесі.',
       footerLeft: '© 2026 SmartStudent · Арқа технологиялар институты',
-      footerRight: 'Студенттік экожүйе прототипі',
+      footerRight: 'Бірыңғай цифрлық кампус платформасы',
       instName: 'Арқа технологиялар институты',
       instCity: 'Астана · 2026–2027',
       navGroupLabel: 'СТУДЕНТ КЕҢІСТІГІ',
@@ -101,6 +109,7 @@
       sessionDate: 'Қысқы сессия: 21 желтоқсаннан басталады.',
       tabGrades: 'Бағалар журналы',
       tabWeek: 'Апталық кесте',
+      tabTranscript: 'Транскрипт · GPA',
       colSubject: 'Пән атауы',
       colTeacher: 'Оқытушы',
       colAtt: 'Қатысу',
@@ -112,11 +121,26 @@
       dayMon: 'Дүйсенбі',
       dayTue: 'Сейсенбі',
       dayWed: 'Сәрсенбі',
+      dayThu: 'Бейсенбі',
+      dayFri: 'Жұма',
+      daySat: 'Сенбі',
       myTasksTitle: 'Менің тапсырмаларым',
       myTasksSub: 'Файлды тіркеп «Жіберу» батырмасын басыңыз — жұмыс оқытушы кабинетіне бірден түседі.',
       filterAll: 'Барлығы',
       filterOpen: 'Орындау керек',
-      filterSent: 'Жіберілген',
+      filterSent: 'Тексерілуде',
+      filterGraded: 'Бағаланды',
+      filterReturned: 'Қайта өңдеуге',
+      allSubjectsOpt: 'Барлық пәндер',
+      scopeAllOpt: 'Барлық түрлері',
+      scopeGroupOpt: 'Топтық тапсырмалар',
+      scopePersonalOpt: 'Жеке маған',
+      taskSearchPh: 'Тапсырма немесе пән бойынша іздеу...',
+      taskNotePh: 'Шешімге пікір немесе сілтеме (міндетті емес)...',
+      personalBadge: 'Жеке сізге',
+      groupBadge: 'Топтық',
+      resubmitBtn: 'Қайта жіберу',
+      syncDataBtn: 'Деректерді жаңарту',
       libSub: '48 тегін электронды кітап · Тіркелу қажет емес',
       bookSearchPlaceholder: 'Кітап немесе автор іздеу...',
       readDownload: 'Оқу / Жүктеу',
@@ -256,13 +280,21 @@
       bannerTitle: 'Твой день. Твой кампус.',
       bannerSub: 'Институт технологий Арқа · Астана · 2026–2027',
       welcomeTitle: 'Добро пожаловать!',
-      welcomeSub: 'Выберите роль и войдите в свой аккаунт.',
+      welcomeSub: 'Войдите в свой аккаунт студента или преподавателя.',
+      authModeLogin: 'Вход',
+      authModeRegister: 'Регистрация',
+      regTitle: 'Регистрация студента',
+      regSub: 'Выберите учебную группу — дисциплины и расписание подключатся автоматически.',
+      regNameLabel: 'Имя и фамилия (ФИО)',
+      regNamePh: 'Например: Диана Нурлан',
+      regGroupLabel: 'Учебная группа',
+      regPassPh: 'Минимум 6 символов',
+      regSubmitBtn: 'Создать аккаунт',
       roleStudent: 'Студент',
       roleTeacher: 'Преподаватель',
       emailLabel: 'Почта института',
       passLabel: 'Пароль',
       passPlaceholder: 'Введите пароль',
-      quickDemoLabel: 'Быстрый вход (Демо-аккаунты)',
       feat1Title: 'Всё по порядку',
       feat1Desc: 'Расписание, оценки, посещаемость и дедлайны собраны на одной панели.',
       feat2Title: 'Прямая связь',
@@ -270,7 +302,7 @@
       feat3Title: 'Учёба и мотивация',
       feat3Desc: 'Бесплатная библиотека, скидки кампуса и система наград Game Hub.',
       footerLeft: '© 2026 SmartStudent · Институт технологий Арқа',
-      footerRight: 'Прототип студенческой экосистемы',
+      footerRight: 'Единая цифровая платформа кампуса',
       instName: 'Институт технологий Арқа',
       instCity: 'Астана · 2026–2027',
       navGroupLabel: 'КАБИНЕТ СТУДЕНТА',
@@ -330,6 +362,7 @@
       sessionDate: 'Зимняя сессия начинается 21 декабря.',
       tabGrades: 'Журнал оценок',
       tabWeek: 'Недельное расписание',
+      tabTranscript: 'Транскрипт · GPA',
       colSubject: 'Предмет',
       colTeacher: 'Преподаватель',
       colAtt: 'Посещаемость',
@@ -341,11 +374,26 @@
       dayMon: 'Понедельник',
       dayTue: 'Вторник',
       dayWed: 'Среда',
+      dayThu: 'Четверг',
+      dayFri: 'Пятница',
+      daySat: 'Суббота',
       myTasksTitle: 'Мои задания',
-      myTasksSub: 'Прикрепите файл и нажмите «Отправить» — работа сразу появится у преподавателя.',
+      myTasksSub: 'Прикрепите файл или комментарий и нажмите «Отправить» — работа сразу появится у преподавателя.',
       filterAll: 'Все',
       filterOpen: 'Нужно сдать',
-      filterSent: 'Отправленные',
+      filterSent: 'На проверке',
+      filterGraded: 'Оценено',
+      filterReturned: 'На доработку',
+      allSubjectsOpt: 'Все дисциплины',
+      scopeAllOpt: 'Все задания',
+      scopeGroupOpt: 'Групповые',
+      scopePersonalOpt: 'Личные мне',
+      taskSearchPh: 'Поиск по названию, предмету или описанию...',
+      taskNotePh: 'Комментарий к решению или ссылка (необязательно)...',
+      personalBadge: 'Индивидуально вам',
+      groupBadge: 'Для группы',
+      resubmitBtn: 'Отправить повторно',
+      syncDataBtn: 'Синхронизировать данные',
       libSub: '48 бесплатных электронных книг · Без регистрации',
       bookSearchPlaceholder: 'Поиск книги или автора...',
       readDownload: 'Читать / Скачать',
@@ -823,30 +871,43 @@
     });
   }
 
-  // ==================== LOGIN & PROFILE SYNC ====================
+  // ==================== LOGIN, REGISTRATION & PROFILE SYNC ====================
   const loginForm = document.getElementById('login-form');
   const emailInput = document.getElementById('login-email');
   const passInput = document.getElementById('login-password');
   const loginError = document.getElementById('login-error');
 
-  document.querySelectorAll('.role-btn').forEach((btn) => {
+  const loginPane = document.getElementById('login-pane');
+  const registerPane = document.getElementById('register-pane');
+  const registerForm = document.getElementById('register-form');
+  const regNameInput = document.getElementById('reg-name');
+  const regEmailInput = document.getElementById('reg-email');
+  const regGroupSelect = document.getElementById('reg-group');
+  const regPassInput = document.getElementById('reg-password');
+  const registerError = document.getElementById('register-error');
+
+  document.querySelectorAll('#auth-mode-switch .role-btn').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.role-btn').forEach((b) => b.classList.remove('active'));
+      document.querySelectorAll('#auth-mode-switch .role-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
-      emailInput.value = btn.dataset.role === 'teacher' ? 'teacher@arqa.edu.kz' : 'nurbi@arqa.edu.kz';
-      passInput.value = '';
-      loginError.textContent = '';
+      const isReg = btn.dataset.authMode === 'register';
+      loginPane?.classList.toggle('hidden', isReg);
+      registerPane?.classList.toggle('hidden', !isReg);
+      if (loginError) loginError.textContent = '';
+      if (registerError) registerError.textContent = '';
     });
   });
 
-  document.querySelectorAll('.demo-chip[data-quick-email]').forEach((chip) => {
-    chip.addEventListener('click', () => {
-      emailInput.value = chip.dataset.quickEmail;
-      passInput.value = chip.dataset.quickPass;
-      loginError.textContent = '';
-      handleLogin();
-    });
-  });
+  async function loadRegistrationGroups() {
+    if (!regGroupSelect) return;
+    const groups = await Store.fetchAvailableGroups();
+    if (Array.isArray(groups) && groups.length) {
+      regGroupSelect.innerHTML = groups.map((g) =>
+        `<option value="${esc(g.code)}">${esc(g.code)} · ${esc(g.name)}</option>`
+      ).join('');
+    }
+  }
+  void loadRegistrationGroups();
 
   async function handleLogin() {
     loginError.textContent = '';
@@ -864,8 +925,8 @@
       const res = await Store.apiLogin(email, pass);
       if (!res.ok) {
         loginError.textContent = res.message || (currentLang === 'ru'
-          ? 'Неверная почта или пароль. Выберите демо-аккаунт ниже.'
-          : 'Пошта немесе құпиясөз қате. Төмендегі демо аккаунтты таңдай аласыз.');
+          ? 'Неверная почта или пароль.'
+          : 'Пошта немесе құпиясөз қате.');
         return;
       }
 
@@ -885,9 +946,53 @@
     }
   }
 
-  loginForm.addEventListener('submit', (e) => {
+  loginForm?.addEventListener('submit', (e) => {
     e.preventDefault();
     handleLogin();
+  });
+
+  registerForm?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!registerError) return;
+    registerError.textContent = '';
+
+    const fullName = (regNameInput?.value || '').trim();
+    const email = (regEmailInput?.value || '').trim().toLowerCase();
+    const groupCode = (regGroupSelect?.value || '2ПО-225').trim();
+    const pass = regPassInput?.value || '';
+
+    if (fullName.length < 2) {
+      registerError.textContent = currentLang === 'ru' ? 'Укажите имя и фамилию.' : 'Аты-жөніңізді енгізіңіз.';
+      return;
+    }
+    if (!email.includes('@')) {
+      registerError.textContent = currentLang === 'ru' ? 'Введите корректный email.' : 'Дұрыс поштаны енгізіңіз.';
+      return;
+    }
+    if (pass.length < 6) {
+      registerError.textContent = currentLang === 'ru' ? 'Пароль должен содержать минимум 6 символов.' : 'Құпиясөз кемінде 6 таңбадан тұруы керек.';
+      return;
+    }
+
+    const btn = document.getElementById('real-register-btn');
+    if (btn) btn.disabled = true;
+    try {
+      const res = await Store.apiRegister(fullName, email, groupCode, pass);
+      if (!res.ok) {
+        registerError.textContent = res.message || (currentLang === 'ru' ? 'Ошибка регистрации.' : 'Тіркелу қатесі.');
+        return;
+      }
+      sessionStorage.setItem('smartstudent_entered', 'true');
+      if (res.user.serverBacked) {
+        await Store.syncStudentFromServer();
+      }
+      openCabinet('dashboard');
+      showToast(currentLang === 'ru'
+        ? `Аккаунт создан! Добро пожаловать, ${res.user.name}`
+        : `Аккаунт ашылды! Қош келдіңіз, ${res.user.name}`);
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   });
 
   function syncProfileUI() {
@@ -918,11 +1023,16 @@
     }
   }
 
-  // ==================== DASHBOARD & TASKS ====================
+  // ==================== DASHBOARD, SCHEDULE, TRANSCRIPT & TASKS ====================
   let currentTaskFilter = 'all';
+  let taskSubjectVal = '';
+  let taskScopeVal = 'ALL';
+  let taskSearchVal = '';
 
   function getTaskSemanticStatusClass(item) {
-    if (item.status === 'sent') return 'status-green';
+    if (item.returned || item.myStatus === 'RETURNED') return 'status-coral';
+    if (item.graded || item.myStatus === 'GRADED') return 'status-green';
+    if (item.status === 'sent' || item.myStatus === 'SUBMITTED') return 'status-green';
     const raw = `${item.daysLeft || ''} ${item.daysLeftRu || ''}`.toLowerCase();
     if (raw.includes('просроч') || raw.includes('өтті') || raw.includes('0 ')) return 'status-coral';
     const match = raw.match(/(\d+)/);
@@ -943,7 +1053,6 @@
     if (countEl) countEl.textContent = `${openTasks.length} ${t('tasksCountSuffix')}`;
     if (subEl) subEl.textContent = I18N[currentLang].tasksSubFmt(openTasks.length, sentTasks.length);
 
-    // Sync Bento Wallet Crowns, Streak & Segmented XP Bar
     const user = Store.getCurrentUser() || Store.ACCOUNTS[0];
     const gh = Store.getGameHubState(user.email);
     const crownsEl = document.getElementById('dash-crowns-val');
@@ -966,24 +1075,62 @@
       });
     }
 
+    // Dynamic Today Schedule on Dashboard
+    const todayWrap = document.getElementById('dash-today-schedule');
+    if (todayWrap) {
+      const serverSch = Store.getServerSchedule();
+      if (Array.isArray(serverSch) && serverSch.length > 0) {
+        const now = new Date();
+        const nowMins = now.getHours() * 60 + now.getMinutes();
+        const todayDow = now.getDay() === 0 ? 1 : now.getDay();
+        let daySlots = serverSch.filter((s) => s.dayOfWeek === todayDow);
+        if (!daySlots.length) {
+          const minDow = Math.min(...serverSch.map((s) => s.dayOfWeek));
+          daySlots = serverSch.filter((s) => s.dayOfWeek === minDow);
+        }
+        daySlots.sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)));
+        todayWrap.innerHTML = daySlots.slice(0, 4).map((s) => {
+          const [sh, sm] = String(s.startTime || '09:00').split(':').map(Number);
+          const [eh, em] = String(s.endTime || '10:20').split(':').map(Number);
+          const isNow = s.dayOfWeek === (now.getDay() === 0 ? 7 : now.getDay())
+            && nowMins >= (sh * 60 + sm) && nowMins < (eh * 60 + em);
+          return `
+            <div class="schedule-item ${isNow ? 'current' : ''}">
+              <div class="schedule-time">${esc(String(s.startTime).slice(0, 5))}–${esc(String(s.endTime).slice(0, 5))}</div>
+              <div class="schedule-info">
+                <strong>${esc(s.subjectName)}</strong>
+                <span>${esc(s.room)} · ${esc(s.teacherName)} · ${esc(s.lessonType)}</span>
+              </div>
+              ${isNow ? `<span class="status-tag status-blue">${esc(t('nowTag'))}</span>` : ''}
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
     const deadlinesEl = document.getElementById('dash-deadlines');
     if (deadlinesEl) {
-      deadlinesEl.innerHTML = tasks.slice(0, 3).map((item) => {
+      const sortedForDash = [...tasks].sort((a, b) => (a.status === 'open' ? -1 : 1) - (b.status === 'open' ? -1 : 1));
+      deadlinesEl.innerHTML = sortedForDash.slice(0, 4).map((item) => {
         const subTxt = (currentLang === 'ru' && item.subjectRu) ? item.subjectRu : item.subject;
         const titleTxt = (currentLang === 'ru' && item.titleRu) ? item.titleRu : item.title;
         const dueTxt = (currentLang === 'ru' && item.dueRu) ? item.dueRu : item.due;
         const daysTxt = (currentLang === 'ru' && item.daysLeftRu) ? item.daysLeftRu : (item.daysLeft || t('openTag'));
         const semCls = getTaskSemanticStatusClass(item);
+        const statusTxt = item.graded
+          ? `${currentLang === 'ru' ? 'Оценено' : 'Бағаланды'}: ${item.score}`
+          : (item.status === 'sent' ? t('checkingTag') : daysTxt);
         return `
           <div class="deadline-item">
             <div>
-              <span class="subject-tag">${esc(subTxt)}</span>
+              <div class="task-badges-row">
+                <span class="subject-tag">${esc(subTxt)}</span>
+                ${item.personal ? `<span class="personal-task-tag">${esc(t('personalBadge'))}</span>` : ''}
+              </div>
               <strong>${esc(titleTxt)}</strong>
               <span class="muted small">${esc(dueTxt)}</span>
             </div>
-            <span class="status-tag ${semCls}">
-              ${item.status === 'sent' ? t('checkingTag') : esc(daysTxt)}
-            </span>
+            <span class="status-tag ${semCls}">${esc(statusTxt)}</span>
           </div>
         `;
       }).join('');
@@ -992,19 +1139,21 @@
     const newsEl = document.getElementById('dash-news-list');
     if (newsEl) {
       const announcements = Store.getAnnouncements();
-      newsEl.innerHTML = announcements.slice(0, 4).map((n) => {
-        const titleTxt = (currentLang === 'ru' && n.titleRu) ? n.titleRu : n.title;
-        const bodyTxt = (currentLang === 'ru' && n.bodyRu) ? n.bodyRu : n.body;
-        return `
-          <div class="news-item">
-            <div class="news-item-head">
-              <strong>${esc(titleTxt)}</strong>
-              <span class="muted small">${esc(n.date || '')}</span>
-            </div>
-            <p class="muted small">${esc(bodyTxt)}</p>
-          </div>
-        `;
-      }).join('');
+      newsEl.innerHTML = announcements.length
+        ? announcements.slice(0, 4).map((n) => {
+            const titleTxt = (currentLang === 'ru' && n.titleRu) ? n.titleRu : n.title;
+            const bodyTxt = (currentLang === 'ru' && n.bodyRu) ? n.bodyRu : n.body;
+            return `
+              <div class="news-item">
+                <div class="news-item-head">
+                  <strong>${esc(titleTxt)}</strong>
+                  <span class="muted small">${esc(n.date || '')}</span>
+                </div>
+                <p class="muted small">${esc(bodyTxt)}</p>
+              </div>
+            `;
+          }).join('')
+        : `<p class="muted small">${currentLang === 'ru' ? 'Объявлений пока нет.' : 'Хабарландырулар әзірге жоқ.'}</p>`;
     }
   }
 
@@ -1015,6 +1164,130 @@
     if (score >= 70) return { label: `B (3.0)`, cls: 'status-blue' };
     if (score >= 60) return { label: `C (2.0)`, cls: 'status-amber' };
     return { label: `F (0.0)`, cls: 'status-coral' };
+  }
+
+  function renderWeeklySchedule() {
+    const grid = document.getElementById('student-week-grid');
+    if (!grid) return;
+    const parityFilter = document.getElementById('student-week-parity')?.value || 'ALL';
+    const serverSch = Store.getServerSchedule();
+
+    const dayKeys = [
+      { dow: 1, key: 'dayMon' },
+      { dow: 2, key: 'dayTue' },
+      { dow: 3, key: 'dayWed' },
+      { dow: 4, key: 'dayThu' },
+      { dow: 5, key: 'dayFri' },
+      { dow: 6, key: 'daySat' },
+    ];
+
+    const fallbackSlots = [
+      { dayOfWeek: 1, startTime: '09:00', endTime: '10:20', subjectName: t('subProg'), room: 'B-304', teacherName: 'Данияр Әбілов', lessonType: 'Практика', weekParity: 'ALL' },
+      { dayOfWeek: 1, startTime: '10:40', endTime: '12:00', subjectName: t('subMath'), room: 'A-212', teacherName: 'Айсұлу Омарова', lessonType: 'Лекция', weekParity: 'ALL' },
+      { dayOfWeek: 2, startTime: '09:00', endTime: '10:20', subjectName: t('subSql'), room: 'B-205', teacherName: 'Ерлан Сейітов', lessonType: 'Лабораторная', weekParity: 'ALL' },
+      { dayOfWeek: 3, startTime: '10:40', endTime: '12:00', subjectName: t('subEng'), room: 'C-108', teacherName: 'Меруерт Қасым', lessonType: 'Семинар', weekParity: 'ALL' },
+    ];
+
+    const rawSlots = (Array.isArray(serverSch) && serverSch.length > 0) ? serverSch : fallbackSlots;
+    const slots = rawSlots.filter((s) => {
+      if (parityFilter === 'ALL') return true;
+      const wp = (s.weekType || s.weekParity || 'ALL').toUpperCase();
+      return wp === 'ALL' || wp === parityFilter;
+    });
+
+    const renderedDays = dayKeys
+      .map((d) => ({
+        title: t(d.key),
+        items: slots
+          .filter((s) => Number(s.dayOfWeek) === d.dow)
+          .sort((a, b) => String(a.startTime).localeCompare(String(b.startTime))),
+      }))
+      .filter((d) => d.items.length > 0);
+
+    if (!renderedDays.length) {
+      grid.innerHTML = `<div class="card"><p class="muted small">${currentLang === 'ru' ? 'На выбранной неделе пар нет.' : 'Таңдалған аптада сабақ жоқ.'}</p></div>`;
+      return;
+    }
+
+    grid.innerHTML = renderedDays.map((day) => `
+      <article class="card">
+        <h3 class="day-title">${esc(day.title)}</h3>
+        ${day.items.map((item) => `
+          <div class="mini-lesson">
+            <span>${esc(String(item.startTime).slice(0, 5))}–${esc(String(item.endTime).slice(0, 5))}</span>
+            <strong>${esc(item.subjectName)}</strong>
+            <small>${esc(item.room)} · ${esc(item.teacherName)} · ${esc(item.lessonType)}</small>
+          </div>
+        `).join('')}
+      </article>
+    `).join('');
+  }
+
+  document.getElementById('student-week-parity')?.addEventListener('change', renderWeeklySchedule);
+
+  function renderTranscript() {
+    const box = document.getElementById('student-transcript-box');
+    if (!box) return;
+    const user = Store.getCurrentUser() || Store.ACCOUNTS[0];
+    const trData = Store.getServerTranscript();
+
+    if (trData && Array.isArray(trData.semesters) && trData.semesters.length) {
+      box.innerHTML = `
+        <div class="transcript-kpis">
+          <div class="card" style="padding:14px 16px;">
+            <span class="muted small">${currentLang === 'ru' ? 'Кумулятивный GPA' : 'Жалпы GPA'}</span>
+            <strong class="mono-num" style="display:block; font-size:1.5rem; margin-top:4px; color:var(--accent);">${Number(trData.cumulativeGpa || 0).toFixed(2)}</strong>
+          </div>
+          <div class="card" style="padding:14px 16px;">
+            <span class="muted small">${currentLang === 'ru' ? 'Освоено кредитов (ECTS)' : 'Меңгерілген кредиттер (ECTS)'}</span>
+            <strong class="mono-num" style="display:block; font-size:1.5rem; margin-top:4px;">${esc(trData.totalCredits || 0)}</strong>
+          </div>
+          <div class="card" style="padding:14px 16px;">
+            <span class="muted small">${currentLang === 'ru' ? 'Номер студ. билета' : 'Студенттік билет №'}</span>
+            <strong class="mono-num" style="display:block; font-size:1.15rem; margin-top:6px;">${esc(trData.cardNumber || user.cardNumber || 'ARQA-2026-0148')}</strong>
+          </div>
+        </div>
+        ${trData.semesters.map((sem) => `
+          <article class="card table-wrap" style="margin-bottom:14px;">
+            <div class="card-head">
+              <h3>${esc(sem.semesterLabel)}</h3>
+              <span class="status-tag status-green mono-num">GPA ${Number(sem.semesterGpa || 0).toFixed(2)}</span>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>${currentLang === 'ru' ? 'Код' : 'Код'}</th>
+                  <th>${esc(t('colSubject'))}</th>
+                  <th>ECTS</th>
+                  <th>${esc(t('colScore'))}</th>
+                  <th>GPA</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${(sem.courses || []).map((c) => `
+                  <tr>
+                    <td class="mono-num">${esc(c.subjectCode)}</td>
+                    <td><strong>${esc(c.subjectName)}</strong></td>
+                    <td>${esc(c.credits)}</td>
+                    <td><strong>${Math.round(Number(c.finalScore || 0))} / 100</strong></td>
+                    <td><span class="status-tag status-green mono-num">${esc(c.letterGrade)} (${Number(c.gpaPoints || 0).toFixed(2)})</span></td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </article>
+        `).join('')}
+      `;
+      return;
+    }
+
+    box.innerHTML = `
+      <div class="card">
+        <p class="muted small">${currentLang === 'ru'
+          ? `Студент: ${user.name} (${user.group}) · Билет: ${user.cardNumber || 'ARQA-2026-0148'} · GPA синхронизируется с сервером.`
+          : `Студент: ${user.name} (${user.group}) · Билет: ${user.cardNumber || 'ARQA-2026-0148'} · GPA сервермен синхрондалады.`}</p>
+      </div>
+    `;
   }
 
   function renderStudentGrades() {
@@ -1056,8 +1329,12 @@
       `;
     }).join('');
 
-    const totalAvg = (subjects.reduce((s, x) => s + x.score, 0) / subjects.length).toFixed(1).replace('.', ',');
-    const totalAtt = Math.round(subjects.reduce((s, x) => s + x.att, 0) / subjects.length);
+    const totalAvg = subjects.length
+      ? (subjects.reduce((s, x) => s + x.score, 0) / subjects.length).toFixed(1).replace('.', ',')
+      : '0,0';
+    const totalAtt = subjects.length
+      ? Math.round(subjects.reduce((s, x) => s + x.att, 0) / subjects.length)
+      : 100;
     const hasRisk = subjects.some((x) => x.score < 70 || x.att < 85);
 
     const journalMetaEl = document.getElementById('journal-meta');
@@ -1072,6 +1349,22 @@
       schPill.textContent = hasRisk ? t('scholarRisk') : t('scholarOk');
       schPill.className = `status-tag ${hasRisk ? 'status-coral' : 'status-green'}`;
     }
+
+    renderWeeklySchedule();
+    renderTranscript();
+  }
+
+  function populateTaskSubjectOptions(tasks) {
+    const sel = document.getElementById('student-task-subject');
+    if (!sel) return;
+    const uniqueSubjects = Array.from(new Set(
+      tasks.map((item) => (currentLang === 'ru' && item.subjectRu) ? item.subjectRu : item.subject).filter(Boolean)
+    ));
+    const prev = taskSubjectVal;
+    sel.innerHTML = `<option value="">${esc(t('allSubjectsOpt'))}</option>` +
+      uniqueSubjects.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+    if (uniqueSubjects.includes(prev)) sel.value = prev;
+    else taskSubjectVal = '';
   }
 
   function renderTasks() {
@@ -1085,7 +1378,31 @@
     const allSubs = Store.getSubmissions();
 
     const tasks = Store.getTasks();
-    const filtered = tasks.filter((item) => currentTaskFilter === 'all' || item.status === currentTaskFilter);
+    populateTaskSubjectOptions(tasks);
+
+    const filtered = tasks.filter((item) => {
+      const subTxt = (currentLang === 'ru' && item.subjectRu) ? item.subjectRu : item.subject;
+      const titleTxt = (currentLang === 'ru' && item.titleRu) ? item.titleRu : item.title;
+      const isGraded = Boolean(item.graded || item.myStatus === 'GRADED');
+      const isReturned = Boolean(item.returned || item.myStatus === 'RETURNED');
+      const isPendingCheck = !isGraded && !isReturned && (item.status === 'sent' || item.myStatus === 'SUBMITTED');
+      const isOpenToSubmit = !isGraded && !isPendingCheck;
+
+      if (currentTaskFilter === 'open' && !isOpenToSubmit) return false;
+      if (currentTaskFilter === 'sent' && !isPendingCheck) return false;
+      if (currentTaskFilter === 'graded' && !isGraded) return false;
+      if (currentTaskFilter === 'returned' && !isReturned) return false;
+
+      if (taskSubjectVal && subTxt !== taskSubjectVal) return false;
+      if (taskScopeVal === 'GROUP' && item.personal) return false;
+      if (taskScopeVal === 'PERSONAL' && !item.personal) return false;
+
+      if (taskSearchVal) {
+        const hay = `${titleTxt || ''} ${subTxt || ''} ${item.description || ''} ${item.teacherName || ''}`.toLowerCase();
+        if (!hay.includes(taskSearchVal)) return false;
+      }
+      return true;
+    });
 
     if (!filtered.length) {
       listEl.innerHTML = `<div class="card"><p class="muted small">${esc(t('noTasks'))}</p></div>`;
@@ -1100,68 +1417,92 @@
 
       const matchedSub = allSubs.find((s) =>
         (s.email === user.email || s.student === user.name) &&
-        (s.taskId === item.id || s.task.includes(item.title) || (item.id === 103 && s.task.toLowerCase().includes('python')))
+        (s.taskId === item.id || s.task.includes(item.title))
       );
 
       const matchedScroll = allScrolls.find((sc) =>
         (sc.email === user.email || sc.student === user.name) &&
-        (sc.taskId === item.id || sc.task.includes(item.title))
+        (sc.taskId === item.id || sc.assignmentId === item.id || sc.task.includes(item.title))
       );
 
       const isGraded = Boolean(item.graded) || Boolean(matchedSub && matchedSub.graded);
+      const isReturned = Boolean(item.returned || item.myStatus === 'RETURNED');
+      const isPendingCheck = !isGraded && !isReturned && (item.status === 'sent' || item.myStatus === 'SUBMITTED');
+      const canUpload = !isGraded && !isPendingCheck;
+
       const finalScoreVal = item.score !== null && item.score !== undefined ? item.score : matchedSub?.score;
       const finalCommentVal = item.comment || matchedSub?.comment || '';
+      const extStatus = (item.extensionStatus || matchedScroll?.status || '').toUpperCase();
 
       let badgeHtml = '';
       if (isGraded) {
         badgeHtml = `<span class="status-tag status-green">${currentLang === 'ru' ? 'Оценено' : 'Бағаланды'}: ${esc(finalScoreVal)} / ${esc(item.maxScore || 100)}</span>`;
-      } else if (matchedScroll && matchedScroll.status === 'approved') {
+      } else if (isReturned) {
+        badgeHtml = `<span class="status-tag status-coral">${esc(t('filterReturned'))}</span>`;
+      } else if (extStatus === 'APPROVED') {
         badgeHtml = `<span class="status-tag status-green">${esc(t('scrollApproved'))}</span>`;
       } else {
-        badgeHtml = `<span class="status-tag ${getTaskSemanticStatusClass(item)}">${item.status === 'sent' ? t('checkingTag') : esc(daysTxt)}</span>`;
+        badgeHtml = `<span class="status-tag ${getTaskSemanticStatusClass(item)}">${isPendingCheck ? t('checkingTag') : esc(daysTxt)}</span>`;
       }
 
       const fileDownloadHtml = (item.hasFile && item.submissionId)
-        ? `<div style="margin-top:6px;"><a href="${esc(Store.buildApiUrl(`/api/submissions/${item.submissionId}/file`))}" style="color:var(--accent); font-size:0.82rem; font-weight:600;">${currentLang === 'ru' ? 'Скачать загруженный файл' : 'Жүктелген файлды алу'} (${esc(item.fileName)})</a></div>`
+        ? `<div style="margin-top:6px;"><a href="${esc(Store.buildApiUrl(`/api/submissions/${item.submissionId}/file`))}" target="_blank" rel="noopener" style="color:var(--accent); font-size:0.82rem; font-weight:600;">${currentLang === 'ru' ? 'Скачать загруженный файл' : 'Жүктелген файлды алу'} (${esc(item.fileName)})</a></div>`
         : '';
 
-      const teacherFeedbackHtml = isGraded
-        ? `<div style="margin-top:10px; padding:9px 12px; border-radius:8px; background:var(--success-soft); border:1px solid var(--success-border); font-size:0.82rem; color:var(--success-text);">
-            <strong>${currentLang === 'ru' ? 'Комментарий преподавателя' : 'Оқытушы пікірі'}:</strong> ${esc(finalCommentVal || 'OK')}
-          </div>`
-        : '';
+      let teacherFeedbackHtml = '';
+      if (isGraded && finalCommentVal) {
+        teacherFeedbackHtml = `<div style="margin-top:10px; padding:9px 12px; border-radius:8px; background:var(--success-soft); border:1px solid var(--success-border); font-size:0.82rem; color:var(--success-text);">
+            <strong>${currentLang === 'ru' ? 'Комментарий преподавателя' : 'Оқытушы пікірі'}:</strong> ${esc(finalCommentVal)}
+          </div>`;
+      } else if (isReturned) {
+        teacherFeedbackHtml = `<div style="margin-top:10px; padding:9px 12px; border-radius:8px; background:var(--danger-soft); border:1px solid var(--danger-border); font-size:0.82rem; color:var(--danger-text);">
+            <strong>${currentLang === 'ru' ? 'Замечание на доработку' : 'Қайта өңдеу ескертуі'}:</strong> ${esc(finalCommentVal || (currentLang === 'ru' ? 'Исправьте работу и загрузите новую версию.' : 'Жұмысты түзетіп қайта жіберіңіз.'))}
+          </div>`;
+      }
 
       let scrollControlHtml = '';
-      if (item.status === 'open') {
-        if (matchedScroll && matchedScroll.status === 'pending') {
+      if (canUpload) {
+        if (extStatus === 'PENDING') {
           scrollControlHtml = `<span class="status-tag status-amber">${esc(t('scrollPending'))}</span>`;
-        } else if (!matchedScroll) {
+        } else if (!extStatus) {
           scrollControlHtml = `<button class="btn btn-outline btn-sm req-scroll-btn" data-scroll-task-id="${item.id}" type="button">${esc(ownsScroll ? t('scrollUseOwned') : t('scrollBuyUse'))}</button>`;
         }
       }
+
+      const scopeTagHtml = item.personal
+        ? `<span class="personal-task-tag">${esc(t('personalBadge'))}</span>`
+        : `<span class="group-task-tag">${esc(t('groupBadge'))}</span>`;
 
       return `
         <article class="card task-card" data-id="${item.id}" data-status="${esc(item.status)}">
           <div class="task-top">
             <div>
-              <span class="subject-tag">${esc(subTxt)}</span>
+              <div class="task-badges-row">
+                <span class="subject-tag">${esc(subTxt)}</span>
+                ${scopeTagHtml}
+                ${item.teacherName ? `<span class="muted small">· ${esc(item.teacherName)}</span>` : ''}
+              </div>
               <h3>${esc(titleTxt)}</h3>
               <p class="muted small">
-                ${item.status === 'sent'
-                  ? `${currentLang === 'ru' ? 'Отправлено · Файл' : 'Жіберілді · Файл'}: ${esc(item.fileName || 'work_submission.pdf')}`
-                  : `${currentLang === 'ru' ? 'Срок' : 'Мерзімі'}: ${esc(dueTxt)} · ${esc(item.format || 'PDF / PY / DOCX')}`}
+                ${isPendingCheck
+                  ? `${currentLang === 'ru' ? 'Отправлено · Ответ' : 'Жіберілді · Жауап'}: ${esc(item.fileName || item.studentNote || 'Отправлено')}`
+                  : `${currentLang === 'ru' ? 'Срок' : 'Мерзімі'}: ${esc(dueTxt)} · ${esc(item.format || 'PDF / PY / DOCX')} · max ${esc(item.maxScore || 100)}`}
               </p>
             </div>
             ${badgeHtml}
           </div>
+          ${item.description ? `<div class="task-desc-box">${esc(item.description)}</div>` : ''}
           ${fileDownloadHtml}
           ${teacherFeedbackHtml}
-          ${item.status === 'open'
+          ${canUpload
             ? `<div class="task-upload">
-                <input type="file" class="file-input" />
-                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                  ${scrollControlHtml}
-                  <button class="btn btn-primary btn-sm submit-task-btn" data-task-id="${item.id}" type="button">${esc(t('submitBtn'))}</button>
+                <input type="text" class="task-note-input" placeholder="${esc(t('taskNotePh'))}" />
+                <div class="task-upload-row">
+                  <input type="file" class="file-input" />
+                  <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    ${scrollControlHtml}
+                    <button class="btn btn-primary btn-sm submit-task-btn" data-task-id="${item.id}" type="button">${esc(isReturned ? t('resubmitBtn') : t('submitBtn'))}</button>
+                  </div>
                 </div>
               </div>`
             : ''}
@@ -1170,7 +1511,7 @@
     }).join('');
 
     listEl.querySelectorAll('.req-scroll-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('click', async () => {
         const taskId = Number(btn.dataset.scrollTaskId);
         const allTasks = Store.getTasks();
         const task = allTasks.find((x) => x.id === taskId);
@@ -1182,28 +1523,40 @@
           ? curGh.boughtItems.findIndex((it) => String(it).toLowerCase().includes('свиток') || String(it).toLowerCase().includes('шиыршық'))
           : -1;
 
-        if (invIdx >= 0) {
-          curGh.boughtItems.splice(invIdx, 1);
-          Store.saveGameHubState(curGh, curUser.email);
-        } else {
-          if ((curGh.gold || 0) < 100) {
-            showToast(currentLang === 'ru' ? 'Нужно 100 крон для Свитка Времени (+24ч)' : 'Уақыт шиыршығы үшін 100 крон қажет');
-            return;
-          }
-          curGh.gold -= 100;
-          Store.saveGameHubState(curGh, curUser.email);
+        if (invIdx < 0 && (curGh.gold || 0) < 100) {
+          showToast(currentLang === 'ru' ? 'Нужно 100 крон для запроса продления (+24ч)' : 'Уақыт шиыршығы үшін 100 крон қажет');
+          return;
         }
 
-        const scrolls = Store.getScrolls();
-        scrolls.unshift({
-          id: Date.now(),
-          taskId: task.id,
-          student: curUser.name,
-          email: curUser.email,
-          task: `${task.subject}: ${task.title} (+24с)`,
-          status: 'pending',
-        });
-        Store.saveScrolls(scrolls);
+        if (curUser.serverBacked) {
+          btn.disabled = true;
+          const srv = await Store.requestExtensionOnServer(taskId, 'Запрос студента через личный кабинет (+24ч)');
+          btn.disabled = false;
+          if (!srv.ok) {
+            showToast(srv.message || 'Не удалось отправить запрос');
+            return;
+          }
+          if (invIdx >= 0) {
+            curGh.boughtItems.splice(invIdx, 1);
+            Store.saveGameHubState(curGh, curUser.email);
+          }
+        } else {
+          if (invIdx >= 0) curGh.boughtItems.splice(invIdx, 1);
+          else curGh.gold -= 100;
+          Store.saveGameHubState(curGh, curUser.email);
+
+          const scrolls = Store.getScrolls();
+          scrolls.unshift({
+            id: Date.now(),
+            taskId: task.id,
+            student: curUser.name,
+            email: curUser.email,
+            task: `${task.subject}: ${task.title} (+24с)`,
+            status: 'pending',
+          });
+          Store.saveScrolls(scrolls);
+        }
+
         renderDashboardDynamic();
         renderTasks();
         showToast(currentLang === 'ru'
@@ -1217,8 +1570,10 @@
         const taskId = Number(btn.dataset.taskId);
         const card = btn.closest('.task-card');
         const fileInput = card.querySelector('.file-input');
+        const noteInput = card.querySelector('.task-note-input');
         const selectedFile = fileInput?.files?.[0] || null;
-        const fileName = selectedFile?.name || 'solution_work.pdf';
+        const noteText = (noteInput?.value || '').trim();
+        const fileName = selectedFile?.name || (noteText ? 'Комментарий' : 'solution_work.pdf');
 
         const allTasks = Store.getTasks();
         const task = allTasks.find((x) => x.id === taskId);
@@ -1227,21 +1582,23 @@
         const curUser = Store.getCurrentUser() || Store.ACCOUNTS[0];
         if (curUser.serverBacked) {
           btn.disabled = true;
-          const res = await Store.submitTaskToServer(taskId, selectedFile, '');
+          const res = await Store.submitTaskToServer(taskId, selectedFile, noteText);
           btn.disabled = false;
           if (!res.ok) {
-            showToast(res.message || (currentLang === 'ru' ? 'Ошибка отправки файла' : 'Файл жіберу қатесі'));
+            showToast(res.message || (currentLang === 'ru' ? 'Ошибка отправки работы' : 'Жұмыс жіберу қатесі'));
             return;
           }
           spawnFloatingReward('+40 XP · +5 крон', btn);
           renderDashboardDynamic();
           renderTasks();
-          showToast(currentLang === 'ru' ? `«${task.title}» сохранено на сервере!` : `«${task.title}» серверде сақталды!`);
+          showToast(currentLang === 'ru' ? `«${task.title}» отправлено преподавателю!` : `«${task.title}» оқытушыға жіберілді!`);
           return;
         }
 
         task.status = 'sent';
+        task.returned = false;
         task.fileName = fileName;
+        task.studentNote = noteText;
         Store.saveTasks(allTasks);
 
         const subs = Store.getSubmissions();
@@ -1252,8 +1609,11 @@
           email: curUser.email,
           group: curUser.group,
           task: `${task.subject}: ${task.title}`,
-          code: `# Файл: ${fileName}\n# Студент: ${curUser.name} (${curUser.group})`,
+          code: noteText
+            ? `${noteText}\n[Файл: ${fileName}]`
+            : `# Файл: ${fileName}\n# Студент: ${curUser.name} (${curUser.group})`,
           graded: false,
+          returned: false,
           score: '',
           comment: '',
         });
@@ -1275,6 +1635,19 @@
       currentTaskFilter = btn.dataset.tfilter;
       renderTasks();
     });
+  });
+
+  document.getElementById('student-task-subject')?.addEventListener('change', (e) => {
+    taskSubjectVal = e.target.value;
+    renderTasks();
+  });
+  document.getElementById('student-task-scope')?.addEventListener('change', (e) => {
+    taskScopeVal = e.target.value;
+    renderTasks();
+  });
+  document.getElementById('student-task-search')?.addEventListener('input', (e) => {
+    taskSearchVal = e.target.value.trim().toLowerCase();
+    renderTasks();
   });
 
   // ==================== POMODORO FOCUS TIMER ====================
@@ -1942,6 +2315,8 @@
     const user = Store.getCurrentUser() || Store.ACCOUNTS[0];
     document.getElementById('id-full-name').textContent = user.name;
     document.getElementById('id-group-line').textContent = `${user.group} · ${user.course || '2-курс'}`;
+    const cardNumEl = document.getElementById('id-card-number');
+    if (cardNumEl) cardNumEl.textContent = user.cardNumber || 'ARQA-2026-0148';
     const photoEl = document.getElementById('id-photo');
     const savedAva = localStorage.getItem(Store.getAvatarKey(user.email));
     if (savedAva) {
@@ -1988,6 +2363,20 @@
     alerts.forEach((al) => items.push({
       title: (currentLang === 'ru' && al.titleRu) ? al.titleRu : al.title,
       body: (currentLang === 'ru' && al.bodyRu) ? al.bodyRu : al.body,
+      urgent: true,
+    }));
+
+    const personalTasks = Store.getTasks().filter((tk) => tk.personal && !tk.graded && tk.status === 'open').slice(0, 2);
+    personalTasks.forEach((pt) => items.push({
+      title: currentLang === 'ru' ? 'Назначено индивидуальное задание' : 'Жеке тапсырма берілді',
+      body: `${pt.subject}: ${pt.title}`,
+      urgent: true,
+    }));
+
+    const returnedTasks = Store.getTasks().filter((tk) => tk.returned || tk.myStatus === 'RETURNED').slice(0, 2);
+    returnedTasks.forEach((rt) => items.push({
+      title: currentLang === 'ru' ? 'Работа возвращена на доработку' : 'Жұмыс қайта өңдеуге жіберілді',
+      body: `${rt.subject}: ${rt.title}`,
       urgent: true,
     }));
 
@@ -2051,7 +2440,7 @@
       { label: ru ? 'Отметиться на занятии по PIN-коду' : 'Сабақта PIN-кодпен белгілену', cat: 'PIN', run: openPinCheckIn },
       { label: ru ? 'Открыть электронный студ. билет (ID)' : 'Электронды студенттік билетті ашу', cat: 'ID', run: openStudentId },
       { label: ru ? 'Переключить язык (ҚАЗ / РУС)' : 'Тілді ауыстыру (ҚАЗ / РУС)', cat: 'Lang', run: () => applyLanguage(currentLang === 'ru' ? 'kk' : 'ru') },
-      { label: ru ? 'Сбросить демо-состояние (чистый старт)' : 'Демо деректерді бастапқы қалпына келтіру', cat: 'Demo', run: handleDemoReset },
+      { label: ru ? 'Синхронизировать данные с сервером' : 'Сервермен синхрондау', cat: 'Sync', run: handleDemoReset },
       ...TEACHERS.map((th) => ({ label: th.name, cat: ru ? 'Преподаватель' : 'Оқытушы', run: () => switchSection('teachers') })),
     ];
   }
@@ -2293,8 +2682,8 @@
         : `${sess.group} тобында перекличка жүріп жатыр! Оқытушы экранындағы 4 таңбалы PIN-кодты енгізіңіз.`;
     } else {
       attPinHint.textContent = currentLang === 'ru'
-        ? 'Введите 4-значный PIN с экрана преподавателя (или демо-код 4829).'
-        : 'Оқытушы экранындағы 4 таңбалы PIN-кодты енгізіңіз (немесе демо-код: 4829).';
+        ? 'Введите 4-значный PIN-код активной переклички с экрана преподавателя.'
+        : 'Оқытушы экранындағы белсенді перекличканың 4 таңбалы PIN-кодын енгізіңіз.';
     }
     attPinModal.classList.remove('hidden');
     setTimeout(() => attPinInput.focus(), 30);
@@ -2323,16 +2712,21 @@
     showToast(currentLang === 'ru' ? 'Посещение отмечено! +20 XP' : 'Қатысу белгіленді! +20 XP');
   });
 
-  function handleDemoReset() {
-    Store.resetDemoState();
+  async function handleDemoReset() {
     notifCleared = false;
-    pomoSessions = 0;
+    const cur = Store.getCurrentUser();
+    if (cur && cur.serverBacked) {
+      await Store.syncStudentFromServer();
+    } else {
+      Store.resetDemoState();
+    }
+    syncProfileUI();
     renderDashboardDynamic();
     renderStudentGrades();
     renderTasks();
     renderNotes();
     renderNotifications();
-    showToast(currentLang === 'ru' ? 'Демо-данные сброшены к чистому старту!' : 'Демо деректер бастапқы қалпына келтірілді!');
+    showToast(currentLang === 'ru' ? 'Данные успешно синхронизированы с сервером!' : 'Деректер сервермен сәтті синхрондалды!');
   }
 
   document.getElementById('reset-demo-btn')?.addEventListener('click', handleDemoReset);

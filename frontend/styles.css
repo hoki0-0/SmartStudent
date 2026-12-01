@@ -1465,20 +1465,81 @@ html[data-theme="light"] .search-input {
 .mini-lesson small { color: var(--muted); font-size: 0.76rem; }
 
 .tasks-list { display: flex; flex-direction: column; gap: 12px; }
-.task-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.task-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.task-badges-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
+.personal-task-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--warning-soft);
+  border: 1px solid var(--warning-border);
+  color: var(--warning-text);
+}
+.group-task-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
+  color: var(--muted);
+}
+.task-desc-box {
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 0.83rem;
+  color: var(--text-2);
+  line-height: 1.45;
+}
 .task-upload {
   margin-top: 14px;
   padding-top: 14px;
   border-top: 1px solid var(--border);
   display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.task-upload-row {
+  display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
 }
-.file-input { color: var(--muted); font-size: 0.82rem; font-family: inherit; }
+.task-note-input {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.84rem;
+  font-family: inherit;
+  outline: none;
+}
+.task-note-input:focus { border-color: var(--accent); background: var(--surface-2); }
+.file-input { color: var(--muted); font-size: 0.82rem; font-family: inherit; max-width: 100%; }
 
-.search-input { min-width: 260px; }
+.transcript-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+@media (max-width: 680px) {
+  .transcript-kpis { grid-template-columns: 1fr; }
+  .search-input { min-width: 0 !important; width: 100%; }
+}
+
+.search-input { min-width: 180px; }
 .books-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
 .book-card { display: flex; flex-direction: column; gap: 8px; }
 .cal-list { display: flex; flex-direction: column; gap: 8px; }

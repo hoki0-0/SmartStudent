@@ -14,6 +14,10 @@ public class Assignment {
     @JoinColumn(name = "course_offering_id", nullable = false)
     private CourseOffering courseOffering;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "target_student_id")
+    private User targetStudent;
+
     @Column(nullable = false, length = 200)
     private String title;
 
@@ -35,7 +39,12 @@ public class Assignment {
     public Assignment() {}
 
     public Assignment(CourseOffering courseOffering, String title, String description, Instant dueAt, int maxScore, String allowedFormats) {
+        this(courseOffering, null, title, description, dueAt, maxScore, allowedFormats);
+    }
+
+    public Assignment(CourseOffering courseOffering, User targetStudent, String title, String description, Instant dueAt, int maxScore, String allowedFormats) {
         this.courseOffering = courseOffering;
+        this.targetStudent = targetStudent;
         this.title = title;
         this.description = description;
         this.dueAt = dueAt;
@@ -45,9 +54,11 @@ public class Assignment {
 
     public Long getId() { return id; }
     public CourseOffering getCourseOffering() { return courseOffering; }
+    public User getTargetStudent() { return targetStudent; }
     public String getTitle() { return title; }
     public String getDescription() { return description; }
     public Instant getDueAt() { return dueAt; }
+    public void setDueAt(Instant dueAt) { this.dueAt = dueAt; }
     public int getMaxScore() { return maxScore; }
     public String getAllowedFormats() { return allowedFormats; }
     public Instant getCreatedAt() { return createdAt; }

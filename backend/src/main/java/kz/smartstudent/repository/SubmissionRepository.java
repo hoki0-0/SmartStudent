@@ -44,9 +44,19 @@ public interface SubmissionRepository extends JpaRepository<Submission, Long> {
 
     @Query("""
         select s from Submission s
-        where s.student.id = :studentId and s.assignment.id in :assignmentIds
+        join fetch s.assignment a
+        join fetch a.courseOffering co
+        join fetch co.subject
+        join fetch co.group
+        join fetch s.student
+        where s.student.id = :studentId and a.id in :assignmentIds
         order by s.attemptNumber desc
         """)
     List<Submission> findByStudentIdAndAssignmentIds(@Param("studentId") Long studentId,
                                                      @Param("assignmentIds") List<Long> assignmentIds);
+
+    @Query("select s.assignment.id, count(distinct s.student.id) from Submission s where s.assignment.id in :assignmentIds group by s.assignment.id")
+    List<Object[]> countDistinctStudentsByAssignmentIds(@Param("assignmentIds") List<Long> assignmentIds);
+
+    void deleteByAssignmentId(Long assignmentId);
 }
