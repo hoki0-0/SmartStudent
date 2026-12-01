@@ -740,6 +740,9 @@
     breadcrumbCurrent.textContent = t(sectionTitleKeys[activeSectionId]);
     localStorage.setItem('smartstudent_active_section', activeSectionId);
     sidebar.classList.remove('open');
+    if (['dashboard', 'journal', 'tasks'].includes(activeSectionId) && Store.getCurrentUser()?.serverBacked) {
+      void Store.syncStudentFromServer();
+    }
     if (!fromPopState && prev !== activeSectionId && !appView.classList.contains('hidden')) {
       window.history.pushState({ ssSection: activeSectionId }, '');
     }
@@ -2368,6 +2371,7 @@
   }
 
   // Настройка адреса облачного / Wi-Fi сервера (особенно удобно в Android APK)
+  const srvDetails = document.getElementById('server-cfg-details');
   const srvInput = document.getElementById('server-url-input');
   const srvSaveBtn = document.getElementById('server-url-save');
   const srvBadge = document.getElementById('server-cfg-badge');
@@ -2378,17 +2382,26 @@
       srvBadge.textContent = '· ONLINE';
       if (srvInput) srvInput.value = base;
     } else {
-      srvBadge.textContent = Store.IS_CAPACITOR ? '· OFFLINE' : '';
+      srvBadge.textContent = Store.IS_CAPACITOR ? '· OFFLINE (введите ссылку Render)' : '';
+      if (Store.IS_CAPACITOR && srvDetails) srvDetails.open = true;
     }
   }
   refreshServerBadge();
   srvSaveBtn?.addEventListener('click', () => {
     const saved = Store.setApiBase(srvInput?.value || '');
+    Store.setCurrentUser(null);
     refreshServerBadge();
     showToast(saved
-      ? (currentLang === 'ru' ? `Сервер подключён: ${saved}` : `Сервер қосылды: ${saved}`)
+      ? (currentLang === 'ru' ? `Сервер подключён: ${saved}. Теперь нажмите Войти!` : `Сервер қосылды: ${saved}. Енді Кіру басыңыз!`)
       : (currentLang === 'ru' ? 'Включён автономный режим (оффлайн)' : 'Автономды режим қосылды'));
   });
+
+  // Автоматическая подгрузка новых заданий и оценок с сервера каждые 20 сек
+  setInterval(() => {
+    if (!document.hidden && !appView.classList.contains('hidden') && Store.getCurrentUser()?.serverBacked) {
+      void Store.syncStudentFromServer();
+    }
+  }, 20000);
 
   // Плавная поддержка системной кнопки/жеста «Назад» на Android
   window.history.replaceState({ ssRoot: true }, '');

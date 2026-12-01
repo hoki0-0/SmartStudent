@@ -200,16 +200,19 @@ window.SmartStore = (function () {
 
   let cachedCsrfToken = '';
 
-  async function ensureCsrf() {
-    let token = readCookie('XSRF-TOKEN') || cachedCsrfToken;
-    if (token) return token;
+  async function ensureCsrf(forceRefresh = false) {
+    if (!forceRefresh) {
+      const existing = readCookie('XSRF-TOKEN') || cachedCsrfToken;
+      if (existing) return existing;
+    }
     const res = await fetch(buildApiUrl('/api/auth/csrf'), { credentials: 'include' });
     if (res.ok) {
       const data = await res.json().catch(() => ({}));
-      token = readCookie('XSRF-TOKEN') || data.token || '';
+      const token = data.token || readCookie('XSRF-TOKEN') || '';
       if (token) cachedCsrfToken = token;
+      return token;
     }
-    return token || '';
+    return '';
   }
 
   async function apiRequest(path, options = {}) {
@@ -291,6 +294,8 @@ window.SmartStore = (function () {
         method: 'POST',
         body: JSON.stringify({ email: cleanEmail, password: cleanPass }),
       });
+      cachedCsrfToken = '';
+      await ensureCsrf(true).catch(() => {});
       const mapped = mapServerUser(dto);
       setCurrentUser(mapped);
       return { ok: true, user: mapped, server: true };

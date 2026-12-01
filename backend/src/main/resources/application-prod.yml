@@ -3,7 +3,7 @@ server:
     session:
       cookie:
         http-only: true
-        same-site: lax
+        same-site: none
         secure: true
 
 spring:
