@@ -102,6 +102,14 @@ window.SmartStore = (function () {
       .replace(/'/g, '&#39;');
   }
 
+  function formatFileSize(bytes) {
+    const n = Number(bytes || 0);
+    if (!n || n <= 0) return '';
+    if (n < 1024) return `${n} Б`;
+    if (n < 1048576) return `${Math.max(1, Math.round(n / 1024))} КБ`;
+    return `${(n / 1048576).toFixed(1)} МБ`;
+  }
+
   // ==================== LOW-LEVEL HTTP + CSRF CLIENT ====================
   const DEFAULT_CLOUD_URL = 'https://smartstudent-0iv8.onrender.com';
   const IS_CAPACITOR = typeof window !== 'undefined' && (
@@ -384,6 +392,22 @@ window.SmartStore = (function () {
         const dl = formatDaysLeft(a.dueAt);
         const sub = a.latestSubmission;
         const isSent = a.myStatus === 'SUBMITTED' || a.myStatus === 'GRADED';
+        const teacherFiles = (a.attachments || []).map((f) => ({
+          id: f.id,
+          fileName: f.fileName,
+          sizeBytes: f.sizeBytes || 0,
+          url: buildApiUrl(f.downloadUrl),
+        }));
+        const submittedFiles = (sub?.files || []).map((f) => ({
+          id: f.id,
+          fileName: f.fileName,
+          sizeBytes: f.sizeBytes || 0,
+          url: buildApiUrl(f.downloadUrl),
+        }));
+        const allSubNames = submittedFiles.length
+          ? submittedFiles.map((f) => f.fileName).join(', ')
+          : (sub?.originalFileName || '');
+
         return {
           id: a.id,
           serverBacked: true,
@@ -400,16 +424,18 @@ window.SmartStore = (function () {
           due: dl.dueKk,
           dueRu: dl.dueRu,
           dueIso: a.dueAt,
-          format: a.allowedFormats || 'PDF,PY,DOCX',
+          format: a.allowedFormats || 'PDF,PY,DOCX,ZIP,PNG,JPG',
+          teacherFiles,
           daysLeft: a.myStatus === 'RETURNED' ? 'Қайта өңдеуге' : dl.kk,
           daysLeftRu: a.myStatus === 'RETURNED' ? 'На доработку' : dl.ru,
           status: isSent ? 'sent' : 'open',
           myStatus: a.myStatus,
           extensionStatus: a.extensionStatus || null,
           maxScore: a.maxScore || 100,
-          fileName: sub?.originalFileName || (sub?.studentNote ? 'Комментарий' : ''),
+          fileName: allSubNames || (sub?.studentNote ? 'Комментарий' : ''),
+          submittedFiles,
           studentNote: sub?.studentNote || '',
-          hasFile: Boolean(sub?.hasFile),
+          hasFile: Boolean(submittedFiles.length || sub?.hasFile),
           submissionId: sub?.id || null,
           attemptNumber: sub?.attemptNumber || 0,
           graded: a.myStatus === 'GRADED',
@@ -473,17 +499,23 @@ window.SmartStore = (function () {
     }
   }
 
-  async function submitTaskToServer(assignmentId, file, noteText) {
+  async function submitTaskToServer(assignmentId, filesOrSingle, noteText) {
     const user = getCurrentUser();
     if (!hasServerEndpoint() || !user || !user.serverBacked) {
       return { ok: true, offline: true };
     }
     try {
+      const fileList = Array.isArray(filesOrSingle)
+        ? filesOrSingle.filter(Boolean)
+        : (filesOrSingle ? [filesOrSingle] : []);
+
       const fd = new FormData();
-      if (file) fd.append('file', file);
+      for (const f of fileList) {
+        fd.append('files', f);
+      }
       const cleanNote = (noteText || '').trim();
       if (cleanNote) fd.append('note', cleanNote);
-      else if (!file) fd.append('note', 'Решение отправлено через кабинет студента');
+      else if (!fileList.length) fd.append('note', 'Решение отправлено через кабинет студента');
 
       const sub = await apiRequest(`/api/assignments/${assignmentId}/submissions`, {
         method: 'POST',
@@ -492,7 +524,7 @@ window.SmartStore = (function () {
       await syncStudentFromServer();
       return { ok: true, submission: sub };
     } catch (err) {
-      return { ok: false, message: err.message || 'Ошибка загрузки файла на сервер' };
+      return { ok: false, message: err.message || 'Ошибка загрузки файлов на сервер' };
     }
   }
 
@@ -548,8 +580,18 @@ window.SmartStore = (function () {
         apiRequest('/api/announcements'),
       ]);
 
+      const normalizedTeacherAssignments = (teacherAssignments || []).map((a) => ({
+        ...a,
+        attachments: (a.attachments || []).map((f) => ({
+          id: f.id,
+          fileName: f.fileName,
+          sizeBytes: f.sizeBytes || 0,
+          url: buildApiUrl(f.downloadUrl),
+        })),
+      }));
+
       writeJSON(KEYS.TEACHER_OFFERINGS, offerings || []);
-      writeJSON(KEYS.TEACHER_ASSIGNMENTS, teacherAssignments || []);
+      writeJSON(KEYS.TEACHER_ASSIGNMENTS, normalizedTeacherAssignments);
       writeJSON(KEYS.CONSULTATIONS, consultations || []);
 
       const groupsMap = {};
@@ -584,29 +626,42 @@ window.SmartStore = (function () {
         writeJSON(KEYS.TEACHER_GROUPS, groupsMap);
       }
 
-      const mappedSubs = (allSubs || []).map((s) => ({
-        id: s.id,
-        assignmentId: s.assignmentId,
-        assignmentTitle: s.assignmentTitle || `Задание #${s.assignmentId}`,
-        subjectName: s.subjectName || '',
-        studentId: s.studentId,
-        student: s.studentName,
-        email: '',
-        group: s.groupCode || '',
-        attemptNumber: s.attemptNumber || 1,
-        task: `${s.subjectName ? s.subjectName + ' · ' : ''}${s.assignmentTitle || 'Задание'} (попытка #${s.attemptNumber || 1})`,
-        code: s.studentNote
-          ? `${s.studentNote}${s.originalFileName ? `\n[Файл: ${s.originalFileName}]` : ''}`
-          : (s.originalFileName ? `[Прикреплён файл: ${s.originalFileName}]` : 'Без текстового комментария'),
-        hasFile: Boolean(s.hasFile),
-        fileName: s.originalFileName || '',
-        fileUrl: s.hasFile ? buildApiUrl(`/api/submissions/${s.id}/file`) : '',
-        rawStatus: s.status,
-        graded: s.status === 'GRADED',
-        returned: s.status === 'RETURNED',
-        score: s.score ?? '',
-        comment: s.teacherComment || '',
-      }));
+      const mappedSubs = (allSubs || []).map((s) => {
+        const subFiles = (s.files || []).map((f) => ({
+          id: f.id,
+          fileName: f.fileName,
+          sizeBytes: f.sizeBytes || 0,
+          url: buildApiUrl(f.downloadUrl),
+        }));
+        const filesSummary = subFiles.length
+          ? `[Прикреплено файлов (${subFiles.length}): ${subFiles.map((f) => f.fileName).join(', ')}]`
+          : (s.originalFileName ? `[Прикреплён файл: ${s.originalFileName}]` : '');
+
+        return {
+          id: s.id,
+          assignmentId: s.assignmentId,
+          assignmentTitle: s.assignmentTitle || `Задание #${s.assignmentId}`,
+          subjectName: s.subjectName || '',
+          studentId: s.studentId,
+          student: s.studentName,
+          email: '',
+          group: s.groupCode || '',
+          attemptNumber: s.attemptNumber || 1,
+          task: `${s.subjectName ? s.subjectName + ' · ' : ''}${s.assignmentTitle || 'Задание'} (попытка #${s.attemptNumber || 1})`,
+          code: s.studentNote
+            ? `${s.studentNote}${filesSummary ? `\n${filesSummary}` : ''}`
+            : (filesSummary || 'Без текстового комментария'),
+          hasFile: Boolean(subFiles.length || s.hasFile),
+          files: subFiles,
+          fileName: s.originalFileName || '',
+          fileUrl: s.hasFile ? buildApiUrl(`/api/submissions/${s.id}/file`) : '',
+          rawStatus: s.status,
+          graded: s.status === 'GRADED',
+          returned: s.status === 'RETURNED',
+          score: s.score ?? '',
+          comment: s.teacherComment || '',
+        };
+      });
       writeJSON(KEYS.SUBMISSIONS, mappedSubs);
 
       if (Array.isArray(extensions)) {
@@ -690,7 +745,7 @@ window.SmartStore = (function () {
 
   async function teacherCreateAssignmentServer(payload) {
     const user = getCurrentUser();
-    const { offeringId, targetStudentId, title, description, dueDateStr, maxScore, allowedFormats } = payload;
+    const { offeringId, targetStudentId, title, description, dueDateStr, maxScore, allowedFormats, files } = payload;
     if (!hasServerEndpoint() || !user?.serverBacked || !offeringId) return { ok: true, offline: true };
 
     let dueIso;
@@ -702,21 +757,66 @@ window.SmartStore = (function () {
       dueIso = new Date(Date.now() + 5 * 86400000).toISOString();
     }
 
+    const cleanDesc = (description || '').trim() || 'Ознакомьтесь с требованиями задания и прикрепите решение.';
+    const cleanMax = Math.max(1, Math.min(1000, Number(maxScore) || 100));
+    const cleanFormats = (allowedFormats || 'PDF,PY,DOCX,ZIP,PNG,JPG,SQL,TXT').trim();
+    const fileList = Array.isArray(files) ? files.filter(Boolean) : [];
+
     try {
-      const created = await apiRequest('/api/teacher/assignments', {
-        method: 'POST',
-        body: JSON.stringify({
-          courseOfferingId: Number(offeringId),
-          targetStudentId: targetStudentId ? Number(targetStudentId) : null,
-          title: title.trim(),
-          description: (description || '').trim() || 'Ознакомьтесь с требованиями задания и прикрепите файл решения.',
-          dueAt: dueIso,
-          maxScore: Math.max(1, Math.min(1000, Number(maxScore) || 100)),
-          allowedFormats: (allowedFormats || 'PDF,PY,DOCX,ZIP,SQL,TXT').trim(),
-        }),
-      });
+      let created;
+      if (fileList.length > 0) {
+        const fd = new FormData();
+        fd.append('courseOfferingId', String(Number(offeringId)));
+        if (targetStudentId) fd.append('targetStudentId', String(Number(targetStudentId)));
+        fd.append('title', title.trim());
+        fd.append('description', cleanDesc);
+        fd.append('dueAt', dueIso);
+        fd.append('maxScore', String(cleanMax));
+        fd.append('allowedFormats', cleanFormats);
+        for (const f of fileList) {
+          fd.append('files', f);
+        }
+        created = await apiRequest('/api/teacher/assignments', {
+          method: 'POST',
+          body: fd,
+        });
+      } else {
+        created = await apiRequest('/api/teacher/assignments', {
+          method: 'POST',
+          body: JSON.stringify({
+            courseOfferingId: Number(offeringId),
+            targetStudentId: targetStudentId ? Number(targetStudentId) : null,
+            title: title.trim(),
+            description: cleanDesc,
+            dueAt: dueIso,
+            maxScore: cleanMax,
+            allowedFormats: cleanFormats,
+          }),
+        });
+      }
       await syncTeacherFromServer();
       return { ok: true, assignment: created };
+    } catch (err) {
+      return { ok: false, message: err.message };
+    }
+  }
+
+  async function teacherAttachAssignmentFilesServer(assignmentId, files) {
+    const user = getCurrentUser();
+    const fileList = Array.isArray(files) ? files.filter(Boolean) : [];
+    if (!fileList.length) return { ok: false, message: 'Выберите файлы' };
+    if (!hasServerEndpoint() || !user?.serverBacked || !assignmentId) return { ok: true, offline: true };
+    try {
+      const fd = new FormData();
+      for (const f of fileList) {
+        fd.append('files', f);
+      }
+      await apiRequest(`/api/teacher/assignments/${assignmentId}/files`, {
+        method: 'POST',
+        body: fd,
+      });
+      await syncTeacherFromServer();
+      return { ok: true };
     } catch (err) {
       return { ok: false, message: err.message };
     }
@@ -1054,6 +1154,7 @@ window.SmartStore = (function () {
     hasServerEndpoint,
     buildApiUrl,
     escapeHtml,
+    formatFileSize,
     apiRequest,
     fetchAvailableGroups,
     apiLogin,
@@ -1069,6 +1170,7 @@ window.SmartStore = (function () {
     teacherUpdateScoreServer,
     teacherGradeSubmissionServer,
     teacherCreateAssignmentServer,
+    teacherAttachAssignmentFilesServer,
     teacherDeleteAssignmentServer,
     teacherResolveExtensionServer,
     teacherUpdateConsultationServer,

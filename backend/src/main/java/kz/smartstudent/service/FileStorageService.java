@@ -26,8 +26,14 @@ import java.util.UUID;
  */
 @Service
 public class FileStorageService {
-    private static final Set<String> TEXT_EXTENSIONS = Set.of("txt", "py", "sql", "java", "md");
-    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("pdf", "docx", "zip", "png", "jpg", "jpeg", "txt", "py", "sql", "java", "md");
+    private static final Set<String> TEXT_EXTENSIONS = Set.of(
+        "txt", "py", "sql", "java", "md", "csv", "json", "html", "css", "js", "ts", "cpp", "c", "cs", "xml"
+    );
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of(
+        "pdf", "docx", "xlsx", "pptx", "zip",
+        "png", "jpg", "jpeg", "webp",
+        "txt", "py", "sql", "java", "md", "csv", "json", "html", "css", "js", "ts", "cpp", "c", "cs", "xml"
+    );
 
     private final Path rootDir;
     private final long maxFileSizeBytes;
@@ -57,17 +63,7 @@ public class FileStorageService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Файл пустой или не передан");
         }
         if (file.getSize() > maxFileSizeBytes) {
-            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "Размер файла превышает допустимый лимит 10 МБ");
-        }
-
-        String rawName = file.getOriginalFilename() == null ? "submission" : file.getOriginalFilename();
-        String baseName = Paths.get(rawName).getFileName().toString().replaceAll("[^a-zA-Z0-9._\\-а-яА-ЯёЁәіңғүұқөһӘІҢҒҮҰҚӨҺ ]", "_");
-        if (baseName.length() > 180) {
-            baseName = baseName.substring(0, 180);
-        }
-        String ext = extractExtension(baseName);
-        if (!ALLOWED_EXTENSIONS.contains(ext)) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Недопустимый формат файла. Разрешены: PDF, DOCX, ZIP, PNG, JPG, PY, SQL, TXT, JAVA, MD");
+            throw new ApiException(HttpStatus.PAYLOAD_TOO_LARGE, "Размер файла превышает допустимый лимит 15 МБ");
         }
 
         byte[] header;
@@ -77,6 +73,27 @@ public class FileStorageService {
             header = allBytes.length > 16 ? java.util.Arrays.copyOf(allBytes, 16) : allBytes;
         } catch (IOException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Не удалось прочитать загруженный файл");
+        }
+
+        String rawName = file.getOriginalFilename() == null || file.getOriginalFilename().isBlank()
+            ? "attachment"
+            : file.getOriginalFilename();
+        String baseName = Paths.get(rawName).getFileName().toString()
+            .replaceAll("[^a-zA-Z0-9._\\-а-яА-ЯёЁәіңғүұқөһӘІҢҒҮҰҚӨҺ ]", "_");
+        if (baseName.length() > 180) {
+            baseName = baseName.substring(0, 180);
+        }
+
+        String ext = extractExtension(baseName);
+        if (ext.isEmpty()) {
+            ext = inferExtensionFromMagic(header);
+            if (!ext.isEmpty()) {
+                baseName = baseName + "." + ext;
+            }
+        }
+        if (!ALLOWED_EXTENSIONS.contains(ext)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                "Недопустимый формат файла (" + baseName + "). Разрешены: PDF, DOCX, XLSX, PPTX, ZIP, PNG, JPG, WEBP, PY, SQL, TXT, CSV, JAVA, JS, CPP, MD");
         }
 
         DetectedType detected = detectAndVerifyType(ext, header, allBytes);
@@ -112,14 +129,35 @@ public class FileStorageService {
 
     private record DetectedType(String canonicalExt, String mimeType) {}
 
+    private String inferExtensionFromMagic(byte[] h) {
+        if (startsWith(h, 0x25, 0x50, 0x44, 0x46, 0x2D)) return "pdf";
+        if (startsWith(h, 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)) return "png";
+        if (startsWith(h, 0xFF, 0xD8, 0xFF)) return "jpg";
+        if (isWebp(h)) return "webp";
+        if (startsWith(h, 0x50, 0x4B, 0x03, 0x04)) return "zip";
+        return "";
+    }
+
+    private boolean isWebp(byte[] h) {
+        return h.length >= 12
+            && (h[0] & 0xFF) == 0x52 && (h[1] & 0xFF) == 0x49 && (h[2] & 0xFF) == 0x46 && (h[3] & 0xFF) == 0x46
+            && (h[8] & 0xFF) == 0x57 && (h[9] & 0xFF) == 0x45 && (h[10] & 0xFF) == 0x42 && (h[11] & 0xFF) == 0x50;
+    }
+
     private DetectedType detectAndVerifyType(String ext, byte[] h, byte[] allBytes) {
         if (startsWith(h, 0x25, 0x50, 0x44, 0x46, 0x2D)) { // %PDF-
             if (!"pdf".equals(ext)) throw new ApiException(HttpStatus.BAD_REQUEST, "Содержимое файла (PDF) не соответствует расширению");
             return new DetectedType("pdf", "application/pdf");
         }
-        if (startsWith(h, 0x50, 0x4B, 0x03, 0x04)) { // PK.. (ZIP / DOCX)
+        if (startsWith(h, 0x50, 0x4B, 0x03, 0x04)) { // PK.. (ZIP / DOCX / XLSX / PPTX)
             if ("docx".equals(ext)) {
                 return new DetectedType("docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+            }
+            if ("xlsx".equals(ext)) {
+                return new DetectedType("xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+            }
+            if ("pptx".equals(ext)) {
+                return new DetectedType("pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation");
             }
             if ("zip".equals(ext)) {
                 return new DetectedType("zip", "application/zip");
@@ -133,6 +171,10 @@ public class FileStorageService {
         if (startsWith(h, 0xFF, 0xD8, 0xFF)) { // JPEG
             if (!"jpg".equals(ext) && !"jpeg".equals(ext)) throw new ApiException(HttpStatus.BAD_REQUEST, "Содержимое JPEG не соответствует расширению");
             return new DetectedType("jpg", "image/jpeg");
+        }
+        if (isWebp(h)) {
+            if (!"webp".equals(ext)) throw new ApiException(HttpStatus.BAD_REQUEST, "Содержимое WEBP не соответствует расширению");
+            return new DetectedType("webp", "image/webp");
         }
         if (TEXT_EXTENSIONS.contains(ext)) {
             validateSafeUtf8Text(allBytes);

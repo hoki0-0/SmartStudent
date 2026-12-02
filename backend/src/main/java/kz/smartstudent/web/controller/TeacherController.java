@@ -6,11 +6,16 @@ import kz.smartstudent.security.AppUserDetails;
 import kz.smartstudent.service.AcademicService;
 import kz.smartstudent.web.dto.AcademicDtos.*;
 import kz.smartstudent.web.dto.GameHubDtos.SyncRewardRequest;
+import kz.smartstudent.web.error.ApiException;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Instant;
 import java.util.List;
 
 @RestController
@@ -62,10 +67,45 @@ public class TeacherController {
         return academicService.getTeacherAssignments(teacher.getId(), offeringId, scope);
     }
 
-    @PostMapping("/assignments")
+    @PostMapping(value = "/assignments", consumes = MediaType.APPLICATION_JSON_VALUE)
     public TeacherAssignmentDto createAssignment(@AuthenticationPrincipal AppUserDetails teacher,
                                                  @Valid @RequestBody CreateAssignmentRequest request) {
         return academicService.createAssignment(teacher.getId(), request);
+    }
+
+    @PostMapping(value = "/assignments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public TeacherAssignmentDto createAssignmentMultipart(@AuthenticationPrincipal AppUserDetails teacher,
+                                                          @RequestParam("courseOfferingId") Long courseOfferingId,
+                                                          @RequestParam(value = "targetStudentId", required = false) Long targetStudentId,
+                                                          @RequestParam("title") String title,
+                                                          @RequestParam("description") String description,
+                                                          @RequestParam("dueAt") Instant dueAt,
+                                                          @RequestParam(value = "maxScore", defaultValue = "100") int maxScore,
+                                                          @RequestParam(value = "allowedFormats", defaultValue = "PDF,DOCX,PY,ZIP,PNG,JPG") String allowedFormats,
+                                                          @RequestParam(value = "files", required = false) List<MultipartFile> files) {
+        if (title == null || title.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Укажите название задания");
+        }
+        String safeDesc = (description == null || description.isBlank())
+            ? "Ознакомьтесь с требованиями задания и прикрепите решение."
+            : description;
+        CreateAssignmentRequest req = new CreateAssignmentRequest(
+            courseOfferingId,
+            targetStudentId,
+            title.trim(),
+            safeDesc.trim(),
+            dueAt,
+            Math.max(1, Math.min(1000, maxScore)),
+            allowedFormats.isBlank() ? "PDF,DOCX,PY,ZIP,PNG,JPG" : allowedFormats.trim()
+        );
+        return academicService.createAssignment(teacher.getId(), req, files);
+    }
+
+    @PostMapping(value = "/assignments/{assignmentId}/files", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public TeacherAssignmentDto attachAssignmentFiles(@AuthenticationPrincipal AppUserDetails teacher,
+                                                      @PathVariable Long assignmentId,
+                                                      @RequestParam("files") List<MultipartFile> files) {
+        return academicService.addFilesToAssignment(teacher.getId(), assignmentId, files);
     }
 
     @DeleteMapping("/assignments/{assignmentId}")

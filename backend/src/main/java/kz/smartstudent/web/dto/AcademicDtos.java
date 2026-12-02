@@ -115,6 +115,14 @@ public final class AcademicDtos {
         String status
     ) {}
 
+    public record AttachmentFileDto(
+        Long id,
+        String fileName,
+        String mimeType,
+        long sizeBytes,
+        String downloadUrl
+    ) {}
+
     public record SubmissionDto(
         Long id,
         Long assignmentId,
@@ -131,6 +139,7 @@ public final class AcademicDtos {
         String detectedMimeType,
         Long fileSizeBytes,
         boolean hasFile,
+        List<AttachmentFileDto> files,
         Integer score,
         String teacherComment,
         Instant gradedAt
@@ -154,6 +163,7 @@ public final class AcademicDtos {
         Instant dueAt,
         int maxScore,
         String allowedFormats,
+        List<AttachmentFileDto> attachments,
         String myStatus,
         String extensionStatus,
         SubmissionDto latestSubmission
@@ -173,6 +183,7 @@ public final class AcademicDtos {
         Instant dueAt,
         int maxScore,
         String allowedFormats,
+        List<AttachmentFileDto> attachments,
         long submittedCount,
         Instant createdAt
     ) {}

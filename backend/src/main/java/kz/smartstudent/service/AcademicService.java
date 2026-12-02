@@ -32,7 +32,9 @@ public class AcademicService {
     private final IndividualStudyPlanRepository iupRepo;
     private final ScheduleEntryRepository scheduleRepo;
     private final AssignmentRepository assignmentRepo;
+    private final AssignmentFileRepository assignmentFileRepo;
     private final SubmissionRepository submissionRepo;
+    private final SubmissionFileRepository submissionFileRepo;
     private final ExtensionRequestRepository extensionRepo;
     private final GradeRecordRepository gradeRepo;
     private final AttendanceRecordRepository attendanceRepo;
@@ -51,7 +53,9 @@ public class AcademicService {
                            IndividualStudyPlanRepository iupRepo,
                            ScheduleEntryRepository scheduleRepo,
                            AssignmentRepository assignmentRepo,
+                           AssignmentFileRepository assignmentFileRepo,
                            SubmissionRepository submissionRepo,
+                           SubmissionFileRepository submissionFileRepo,
                            ExtensionRequestRepository extensionRepo,
                            GradeRecordRepository gradeRepo,
                            AttendanceRecordRepository attendanceRepo,
@@ -69,7 +73,9 @@ public class AcademicService {
         this.iupRepo = iupRepo;
         this.scheduleRepo = scheduleRepo;
         this.assignmentRepo = assignmentRepo;
+        this.assignmentFileRepo = assignmentFileRepo;
         this.submissionRepo = submissionRepo;
+        this.submissionFileRepo = submissionFileRepo;
         this.extensionRepo = extensionRepo;
         this.gradeRepo = gradeRepo;
         this.attendanceRepo = attendanceRepo;
@@ -272,10 +278,19 @@ public class AcademicService {
         if (assignments.isEmpty()) return List.of();
 
         List<Long> assignmentIds = assignments.stream().map(Assignment::getId).toList();
+        Map<Long, List<AssignmentFile>> assignmentFilesMap = assignmentFileRepo.findByAssignmentIds(assignmentIds).stream()
+            .collect(Collectors.groupingBy(af -> af.getAssignment().getId()));
+
         Map<Long, Submission> latestSubByAssignment = new HashMap<>();
         for (Submission s : submissionRepo.findByStudentIdAndAssignmentIds(studentId, assignmentIds)) {
             latestSubByAssignment.putIfAbsent(s.getAssignment().getId(), s);
         }
+
+        List<Long> latestSubIds = latestSubByAssignment.values().stream().map(Submission::getId).toList();
+        Map<Long, List<SubmissionFile>> submissionFilesMap = latestSubIds.isEmpty()
+            ? Map.of()
+            : submissionFileRepo.findBySubmissionIds(latestSubIds).stream()
+                .collect(Collectors.groupingBy(sf -> sf.getSubmission().getId()));
 
         Map<Long, String> extByAssignment = new HashMap<>();
         for (ExtensionRequest er : extensionRepo.findDetailedByStudentId(studentId)) {
@@ -323,16 +338,17 @@ public class AcademicService {
                 effectiveDue,
                 a.getMaxScore(),
                 a.getAllowedFormats(),
+                toAssignmentFilesDto(a.getId(), assignmentFilesMap.getOrDefault(a.getId(), List.of())),
                 myStatus,
                 extStatus,
-                latest != null ? toSubmissionDto(latest) : null
+                latest != null ? toSubmissionDto(latest, submissionFilesMap.getOrDefault(latest.getId(), List.of())) : null
             ));
         }
         return result;
     }
 
     @Transactional
-    public SubmissionDto submitAssignment(Long studentId, Long assignmentId, MultipartFile file, String note) {
+    public SubmissionDto submitAssignment(Long studentId, Long assignmentId, List<MultipartFile> files, String note) {
         Assignment assignment = assignmentRepo.findDetailedById(assignmentId)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Задание не найдено"));
 
@@ -344,19 +360,26 @@ public class AcademicService {
             throw new ApiException(HttpStatus.FORBIDDEN, "Это индивидуальное задание назначено другому студенту");
         }
 
-        boolean hasFile = file != null && !file.isEmpty();
+        List<MultipartFile> nonEmptyFiles = files == null ? List.of()
+            : files.stream().filter(f -> f != null && !f.isEmpty()).toList();
+        if (nonEmptyFiles.size() > 10) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "К одной работе можно прикрепить не более 10 файлов");
+        }
+
+        boolean hasFiles = !nonEmptyFiles.isEmpty();
         boolean hasNote = note != null && !note.isBlank();
-        if (!hasFile && !hasNote) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Прикрепите файл или добавьте комментарий к решению");
+        if (!hasFiles && !hasNote) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Прикрепите хотя бы один файл или добавьте комментарий к решению");
         }
 
         User student = userRepo.findById(studentId)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Пользователь не найден"));
 
-        FileStorageService.StoredFileInfo stored = null;
-        if (hasFile) {
-            stored = fileStorageService.storeSubmissionFile(file);
+        List<FileStorageService.StoredFileInfo> storedList = new ArrayList<>();
+        for (MultipartFile f : nonEmptyFiles) {
+            storedList.add(fileStorageService.storeSubmissionFile(f));
         }
+        FileStorageService.StoredFileInfo firstStored = storedList.isEmpty() ? null : storedList.get(0);
 
         int nextAttempt = submissionRepo.findMaxAttemptNumber(assignmentId, studentId) + 1;
         String cleanNote = hasNote ? (note.trim().length() > 1000 ? note.trim().substring(0, 1000) : note.trim()) : null;
@@ -366,12 +389,23 @@ public class AcademicService {
             student,
             nextAttempt,
             cleanNote,
-            stored != null ? stored.storedFileId() : null,
-            stored != null ? stored.safeDisplayName() : null,
-            stored != null ? stored.detectedMimeType() : null,
-            stored != null ? stored.sizeBytes() : null
+            firstStored != null ? firstStored.storedFileId() : null,
+            firstStored != null ? firstStored.safeDisplayName() : null,
+            firstStored != null ? firstStored.detectedMimeType() : null,
+            firstStored != null ? firstStored.sizeBytes() : null
         );
         submission = submissionRepo.save(submission);
+
+        List<SubmissionFile> savedSubFiles = new ArrayList<>();
+        for (FileStorageService.StoredFileInfo sfi : storedList) {
+            savedSubFiles.add(submissionFileRepo.save(new SubmissionFile(
+                submission,
+                sfi.storedFileId(),
+                sfi.safeDisplayName(),
+                sfi.detectedMimeType(),
+                sfi.sizeBytes()
+            )));
+        }
 
         if (nextAttempt == 1) {
             gameHubRepo.findById(studentId).ifPresent(gh -> {
@@ -380,7 +414,7 @@ public class AcademicService {
             });
         }
 
-        return toSubmissionDto(submission);
+        return toSubmissionDto(submission, savedSubFiles);
     }
 
     @Transactional
@@ -421,6 +455,11 @@ public class AcademicService {
 
     @Transactional(readOnly = true)
     public AuthorizedFileDownload downloadSubmissionFile(Long requesterId, Role requesterRole, Long submissionId) {
+        return downloadSubmissionFileById(requesterId, requesterRole, submissionId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public AuthorizedFileDownload downloadSubmissionFileById(Long requesterId, Role requesterRole, Long submissionId, Long fileId) {
         Submission sub = submissionRepo.findDetailedById(submissionId)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Сдача не найдена"));
 
@@ -429,6 +468,21 @@ public class AcademicService {
         if (!isOwner && !isAssignedTeacher && requesterRole != Role.ADMIN) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Нет доступа к файлу этой сдачи");
         }
+
+        if (fileId != null && fileId > 0) {
+            SubmissionFile sf = submissionFileRepo.findByIdAndSubmissionId(fileId, submissionId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Файл сдачи не найден"));
+            Resource resource = fileStorageService.loadAsResource(sf.getStoredFileId());
+            return new AuthorizedFileDownload(resource, sf.getOriginalFileName(), sf.getDetectedMimeType());
+        }
+
+        List<SubmissionFile> subFiles = submissionFileRepo.findBySubmissionIds(List.of(submissionId));
+        if (!subFiles.isEmpty()) {
+            SubmissionFile first = subFiles.get(0);
+            Resource resource = fileStorageService.loadAsResource(first.getStoredFileId());
+            return new AuthorizedFileDownload(resource, first.getOriginalFileName(), first.getDetectedMimeType());
+        }
+
         if (sub.getStoredFileId() == null) {
             throw new ApiException(HttpStatus.NOT_FOUND, "К этой сдаче не прикреплён файл");
         }
@@ -437,6 +491,28 @@ public class AcademicService {
         String mime = sub.getDetectedMimeType() != null ? sub.getDetectedMimeType() : "application/octet-stream";
         String name = sub.getOriginalFileName() != null ? sub.getOriginalFileName() : "submission.bin";
         return new AuthorizedFileDownload(resource, name, mime);
+    }
+
+    @Transactional(readOnly = true)
+    public AuthorizedFileDownload downloadAssignmentFile(Long requesterId, Role requesterRole, Long assignmentId, Long fileId) {
+        Assignment a = assignmentRepo.findDetailedById(assignmentId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Задание не найдено"));
+
+        boolean isAssignedTeacher = a.getCourseOffering().getTeacher().getId().equals(requesterId);
+        if (!isAssignedTeacher && requesterRole != Role.ADMIN) {
+            boolean enrolled = enrollmentRepo.existsByStudentIdAndCourseOfferingId(requesterId, a.getCourseOffering().getId());
+            if (!enrolled) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "Нет доступа к материалам этого курса");
+            }
+            if (a.getTargetStudent() != null && !a.getTargetStudent().getId().equals(requesterId)) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "Материалы индивидуального задания доступны только выбранному студенту");
+            }
+        }
+
+        AssignmentFile af = assignmentFileRepo.findByIdAndAssignmentId(fileId, assignmentId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Прикреплённый файл задания не найден"));
+        Resource resource = fileStorageService.loadAsResource(af.getStoredFileId());
+        return new AuthorizedFileDownload(resource, af.getOriginalFileName(), af.getDetectedMimeType());
     }
 
     @Transactional(readOnly = true)
@@ -619,6 +695,11 @@ public class AcademicService {
 
     @Transactional
     public TeacherAssignmentDto createAssignment(Long teacherId, CreateAssignmentRequest req) {
+        return createAssignment(teacherId, req, List.of());
+    }
+
+    @Transactional
+    public TeacherAssignmentDto createAssignment(Long teacherId, CreateAssignmentRequest req, List<MultipartFile> files) {
         CourseOffering co = requireTeacherOffering(teacherId, req.courseOfferingId());
         User targetStudent = null;
         if (req.targetStudentId() != null) {
@@ -630,6 +711,12 @@ public class AcademicService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Студент не найден"));
         }
 
+        List<MultipartFile> nonEmptyFiles = files == null ? List.of()
+            : files.stream().filter(f -> f != null && !f.isEmpty()).toList();
+        if (nonEmptyFiles.size() > 10) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "К заданию можно прикрепить не более 10 файлов");
+        }
+
         Assignment a = assignmentRepo.save(new Assignment(
             co,
             targetStudent,
@@ -639,7 +726,46 @@ public class AcademicService {
             req.maxScore(),
             req.allowedFormats().trim()
         ));
-        return toTeacherAssignmentDto(a, 0L);
+
+        List<AssignmentFile> savedFiles = new ArrayList<>();
+        for (MultipartFile mf : nonEmptyFiles) {
+            FileStorageService.StoredFileInfo sfi = fileStorageService.storeSubmissionFile(mf);
+            savedFiles.add(assignmentFileRepo.save(new AssignmentFile(
+                a, sfi.storedFileId(), sfi.safeDisplayName(), sfi.detectedMimeType(), sfi.sizeBytes()
+            )));
+        }
+
+        return toTeacherAssignmentDto(a, 0L, savedFiles);
+    }
+
+    @Transactional
+    public TeacherAssignmentDto addFilesToAssignment(Long teacherId, Long assignmentId, List<MultipartFile> files) {
+        Assignment a = assignmentRepo.findDetailedById(assignmentId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Задание не найдено"));
+        if (!a.getCourseOffering().getTeacher().getId().equals(teacherId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Вы можете редактировать только свои задания");
+        }
+        List<MultipartFile> nonEmpty = files == null ? List.of()
+            : files.stream().filter(f -> f != null && !f.isEmpty()).toList();
+        if (nonEmpty.isEmpty()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Выберите хотя бы один файл");
+        }
+        List<AssignmentFile> existing = assignmentFileRepo.findByAssignmentIds(List.of(assignmentId));
+        if (existing.size() + nonEmpty.size() > 10) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "К одному заданию можно прикрепить максимум 10 файлов");
+        }
+        for (MultipartFile mf : nonEmpty) {
+            FileStorageService.StoredFileInfo sfi = fileStorageService.storeSubmissionFile(mf);
+            assignmentFileRepo.save(new AssignmentFile(
+                a, sfi.storedFileId(), sfi.safeDisplayName(), sfi.detectedMimeType(), sfi.sizeBytes()
+            ));
+        }
+        List<AssignmentFile> allFiles = assignmentFileRepo.findByAssignmentIds(List.of(assignmentId));
+        long subCnt = 0L;
+        for (Object[] row : submissionRepo.countDistinctStudentsByAssignmentIds(List.of(assignmentId))) {
+            subCnt = (Long) row[1];
+        }
+        return toTeacherAssignmentDto(a, subCnt, allFiles);
     }
 
     @Transactional(readOnly = true)
@@ -655,6 +781,8 @@ public class AcademicService {
         for (Object[] row : submissionRepo.countDistinctStudentsByAssignmentIds(ids)) {
             counts.put((Long) row[0], (Long) row[1]);
         }
+        Map<Long, List<AssignmentFile>> filesMap = assignmentFileRepo.findByAssignmentIds(ids).stream()
+            .collect(Collectors.groupingBy(af -> af.getAssignment().getId()));
 
         return list.stream()
             .filter(a -> {
@@ -662,7 +790,7 @@ public class AcademicService {
                 if ("GROUP".equalsIgnoreCase(scope)) return a.getTargetStudent() == null;
                 return true;
             })
-            .map(a -> toTeacherAssignmentDto(a, counts.getOrDefault(a.getId(), 0L)))
+            .map(a -> toTeacherAssignmentDto(a, counts.getOrDefault(a.getId(), 0L), filesMap.getOrDefault(a.getId(), List.of())))
             .toList();
     }
 
@@ -673,6 +801,8 @@ public class AcademicService {
         if (!a.getCourseOffering().getTeacher().getId().equals(teacherId)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "Вы можете удалять только свои задания");
         }
+        assignmentFileRepo.deleteByAssignmentId(assignmentId);
+        submissionFileRepo.deleteByAssignmentId(assignmentId);
         extensionRepo.deleteByAssignmentId(assignmentId);
         submissionRepo.deleteByAssignmentId(assignmentId);
         assignmentRepo.delete(a);
@@ -683,8 +813,14 @@ public class AcademicService {
         if (offeringId != null) {
             requireTeacherOffering(teacherId, offeringId);
         }
-        return submissionRepo.findForTeacher(teacherId, offeringId, status).stream()
-            .map(this::toSubmissionDto)
+        List<Submission> subs = submissionRepo.findForTeacher(teacherId, offeringId, status);
+        if (subs.isEmpty()) return List.of();
+        List<Long> subIds = subs.stream().map(Submission::getId).toList();
+        Map<Long, List<SubmissionFile>> filesMap = submissionFileRepo.findBySubmissionIds(subIds).stream()
+            .collect(Collectors.groupingBy(sf -> sf.getSubmission().getId()));
+
+        return subs.stream()
+            .map(s -> toSubmissionDto(s, filesMap.getOrDefault(s.getId(), List.of())))
             .toList();
     }
 
@@ -712,7 +848,8 @@ public class AcademicService {
                 gameHubRepo.save(gh);
             });
         }
-        return toSubmissionDto(sub);
+        List<SubmissionFile> subFiles = submissionFileRepo.findBySubmissionIds(List.of(submissionId));
+        return toSubmissionDto(sub, subFiles);
     }
 
     @Transactional(readOnly = true)
@@ -826,9 +963,51 @@ public class AcademicService {
         );
     }
 
-    private SubmissionDto toSubmissionDto(Submission s) {
+    private List<AttachmentFileDto> toAssignmentFilesDto(Long assignmentId, List<AssignmentFile> list) {
+        if (list == null || list.isEmpty()) return List.of();
+        return list.stream()
+            .map(af -> new AttachmentFileDto(
+                af.getId(),
+                af.getOriginalFileName(),
+                af.getDetectedMimeType(),
+                af.getFileSizeBytes(),
+                "/api/assignments/" + assignmentId + "/files/" + af.getId()
+            ))
+            .toList();
+    }
+
+    private SubmissionDto toSubmissionDto(Submission s, List<SubmissionFile> subFiles) {
         Assignment a = s.getAssignment();
         CourseOffering co = a.getCourseOffering();
+
+        List<AttachmentFileDto> fileDtos;
+        if (subFiles != null && !subFiles.isEmpty()) {
+            fileDtos = subFiles.stream()
+                .map(sf -> new AttachmentFileDto(
+                    sf.getId(),
+                    sf.getOriginalFileName(),
+                    sf.getDetectedMimeType(),
+                    sf.getFileSizeBytes(),
+                    "/api/submissions/" + s.getId() + "/files/" + sf.getId()
+                ))
+                .toList();
+        } else if (s.getStoredFileId() != null) {
+            fileDtos = List.of(new AttachmentFileDto(
+                0L,
+                s.getOriginalFileName() != null ? s.getOriginalFileName() : "submission.bin",
+                s.getDetectedMimeType() != null ? s.getDetectedMimeType() : "application/octet-stream",
+                s.getFileSizeBytes() != null ? s.getFileSizeBytes() : 0L,
+                "/api/submissions/" + s.getId() + "/file"
+            ));
+        } else {
+            fileDtos = List.of();
+        }
+
+        boolean hasAnyFile = !fileDtos.isEmpty();
+        String firstFileName = hasAnyFile ? fileDtos.get(0).fileName() : s.getOriginalFileName();
+        String firstMime = hasAnyFile ? fileDtos.get(0).mimeType() : s.getDetectedMimeType();
+        Long firstSize = hasAnyFile ? Long.valueOf(fileDtos.get(0).sizeBytes()) : s.getFileSizeBytes();
+
         return new SubmissionDto(
             s.getId(),
             a.getId(),
@@ -841,17 +1020,18 @@ public class AcademicService {
             s.getStatus(),
             s.getSubmittedAt(),
             s.getStudentNote(),
-            s.getOriginalFileName(),
-            s.getDetectedMimeType(),
-            s.getFileSizeBytes(),
-            s.getStoredFileId() != null,
+            firstFileName,
+            firstMime,
+            firstSize,
+            hasAnyFile,
+            fileDtos,
             s.getScore(),
             s.getTeacherComment(),
             s.getGradedAt()
         );
     }
 
-    private TeacherAssignmentDto toTeacherAssignmentDto(Assignment a, long submittedCount) {
+    private TeacherAssignmentDto toTeacherAssignmentDto(Assignment a, long submittedCount, List<AssignmentFile> files) {
         CourseOffering co = a.getCourseOffering();
         User ts = a.getTargetStudent();
         return new TeacherAssignmentDto(
@@ -868,6 +1048,7 @@ public class AcademicService {
             a.getDueAt(),
             a.getMaxScore(),
             a.getAllowedFormats(),
+            toAssignmentFilesDto(a.getId(), files),
             submittedCount,
             a.getCreatedAt()
         );

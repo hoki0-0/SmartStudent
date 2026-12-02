@@ -1030,6 +1030,8 @@
   let taskSubjectVal = '';
   let taskScopeVal = 'ALL';
   let taskSearchVal = '';
+  const pendingTaskFiles = new Map();
+  const pendingTaskNotes = new Map();
 
   function getTaskSemanticStatusClass(item) {
     if (item.returned || item.myStatus === 'RETURNED') return 'status-coral';
@@ -1447,8 +1449,54 @@
         badgeHtml = `<span class="status-tag ${getTaskSemanticStatusClass(item)}">${isPendingCheck ? t('checkingTag') : esc(daysTxt)}</span>`;
       }
 
-      const fileDownloadHtml = (item.hasFile && item.submissionId)
-        ? `<div style="margin-top:6px;"><a href="${esc(Store.buildApiUrl(`/api/submissions/${item.submissionId}/file`))}" target="_blank" rel="noopener" style="color:var(--accent); font-size:0.82rem; font-weight:600;">${currentLang === 'ru' ? 'Скачать загруженный файл' : 'Жүктелген файлды алу'} (${esc(item.fileName)})</a></div>`
+      const teacherFiles = Array.isArray(item.teacherFiles) ? item.teacherFiles : [];
+      const teacherAttachmentsHtml = teacherFiles.length
+        ? `<div class="attachment-block">
+            <span class="attachment-block-label">${currentLang === 'ru' ? `Материалы от преподавателя (${teacherFiles.length})` : `Оқытушы тіркеген файлдар (${teacherFiles.length})`}:</span>
+            <div class="attachment-pills">
+              ${teacherFiles.map((tf) => {
+                const sz = Store.formatFileSize(tf.sizeBytes);
+                return `<a class="attachment-pill" href="${esc(tf.url)}" target="_blank" rel="noopener">⬇ ${esc(tf.fileName)}${sz ? ` <small>${esc(sz)}</small>` : ''}</a>`;
+              }).join('')}
+            </div>
+          </div>`
+        : '';
+
+      const submittedFiles = Array.isArray(item.submittedFiles) && item.submittedFiles.length
+        ? item.submittedFiles
+        : ((item.hasFile && item.submissionId)
+            ? [{ id: 0, fileName: item.fileName || 'file', sizeBytes: 0, url: Store.buildApiUrl(`/api/submissions/${item.submissionId}/file`) }]
+            : []);
+
+      const fileDownloadHtml = submittedFiles.length
+        ? `<div class="attachment-block">
+            <span class="attachment-block-label">${currentLang === 'ru' ? `Ваши отправленные файлы (${submittedFiles.length})` : `Жіберілген файлдарыңыз (${submittedFiles.length})`}:</span>
+            <div class="attachment-pills">
+              ${submittedFiles.map((sf) => {
+                const sz = Store.formatFileSize(sf.sizeBytes);
+                return `<a class="attachment-pill" href="${esc(sf.url)}" target="_blank" rel="noopener">⬇ ${esc(sf.fileName)}${sz ? ` <small>${esc(sz)}</small>` : ''}</a>`;
+              }).join('')}
+            </div>
+          </div>`
+        : '';
+
+      const queuedFiles = pendingTaskFiles.get(item.id) || [];
+      const savedDraftNote = pendingTaskNotes.get(item.id) || '';
+      const attachBtnLabel = queuedFiles.length > 0
+        ? (currentLang === 'ru' ? `+ Добавить ещё файл (${queuedFiles.length})` : `+ Тағы файл қосу (${queuedFiles.length})`)
+        : (currentLang === 'ru' ? '+ Прикрепить файлы' : '+ Файл тіркеу');
+
+      const queuedChipsHtml = queuedFiles.length
+        ? `<div class="queued-files-row">
+            ${queuedFiles.map((qf, idx) => {
+              const sz = Store.formatFileSize(qf.size);
+              return `<span class="queued-file-chip">
+                <span>${esc(qf.name)}</span>
+                ${sz ? `<small>${esc(sz)}</small>` : ''}
+                <button type="button" class="queued-file-remove" data-rm-task="${item.id}" data-rm-idx="${idx}" title="${currentLang === 'ru' ? 'Убрать файл' : 'Өшіру'}">✕</button>
+              </span>`;
+            }).join('')}
+          </div>`
         : '';
 
       let teacherFeedbackHtml = '';
@@ -1494,13 +1542,18 @@
             ${badgeHtml}
           </div>
           ${item.description ? `<div class="task-desc-box">${esc(item.description)}</div>` : ''}
+          ${teacherAttachmentsHtml}
           ${fileDownloadHtml}
           ${teacherFeedbackHtml}
           ${canUpload
             ? `<div class="task-upload">
-                <input type="text" class="task-note-input" placeholder="${esc(t('taskNotePh'))}" />
+                <input type="text" class="task-note-input" data-note-task-id="${item.id}" value="${esc(savedDraftNote)}" placeholder="${esc(t('taskNotePh'))}" />
+                ${queuedChipsHtml}
                 <div class="task-upload-row">
-                  <input type="file" class="file-input" />
+                  <div>
+                    <input type="file" class="file-input-hidden" data-file-task-id="${item.id}" multiple />
+                    <button class="btn btn-outline btn-sm attach-files-btn" data-attach-task-id="${item.id}" type="button">${esc(attachBtnLabel)}</button>
+                  </div>
                   <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                     ${scrollControlHtml}
                     <button class="btn btn-primary btn-sm submit-task-btn" data-task-id="${item.id}" type="button">${esc(isReturned ? t('resubmitBtn') : t('submitBtn'))}</button>
@@ -1511,6 +1564,53 @@
         </article>
       `;
     }).join('');
+
+    listEl.querySelectorAll('.task-note-input').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        pendingTaskNotes.set(Number(inp.dataset.noteTaskId), inp.value);
+      });
+    });
+
+    listEl.querySelectorAll('.attach-files-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const taskId = btn.dataset.attachTaskId;
+        const hiddenInput = listEl.querySelector(`.file-input-hidden[data-file-task-id="${taskId}"]`);
+        if (hiddenInput) hiddenInput.click();
+      });
+    });
+
+    listEl.querySelectorAll('.file-input-hidden').forEach((inp) => {
+      inp.addEventListener('change', () => {
+        const taskId = Number(inp.dataset.fileTaskId);
+        const picked = Array.from(inp.files || []);
+        if (!picked.length) return;
+
+        const currentQueue = pendingTaskFiles.get(taskId) || [];
+        for (const f of picked) {
+          if (currentQueue.length >= 10) {
+            showToast(currentLang === 'ru' ? 'Максимум 10 файлов к одному заданию' : 'Бір тапсырмаға ең көбі 10 файл');
+            break;
+          }
+          const exists = currentQueue.some((ex) => ex.name === f.name && ex.size === f.size && ex.lastModified === f.lastModified);
+          if (!exists) currentQueue.push(f);
+        }
+        pendingTaskFiles.set(taskId, currentQueue);
+        inp.value = '';
+        renderTasks();
+      });
+    });
+
+    listEl.querySelectorAll('.queued-file-remove').forEach((rmBtn) => {
+      rmBtn.addEventListener('click', () => {
+        const taskId = Number(rmBtn.dataset.rmTask);
+        const idx = Number(rmBtn.dataset.rmIdx);
+        const currentQueue = pendingTaskFiles.get(taskId) || [];
+        currentQueue.splice(idx, 1);
+        if (currentQueue.length) pendingTaskFiles.set(taskId, currentQueue);
+        else pendingTaskFiles.delete(taskId);
+        renderTasks();
+      });
+    });
 
     listEl.querySelectorAll('.req-scroll-btn').forEach((btn) => {
       btn.addEventListener('click', async () => {
@@ -1571,11 +1671,20 @@
       btn.addEventListener('click', async () => {
         const taskId = Number(btn.dataset.taskId);
         const card = btn.closest('.task-card');
-        const fileInput = card.querySelector('.file-input');
         const noteInput = card.querySelector('.task-note-input');
-        const selectedFile = fileInput?.files?.[0] || null;
+        const selectedFiles = pendingTaskFiles.get(taskId) || [];
         const noteText = (noteInput?.value || '').trim();
-        const fileName = selectedFile?.name || (noteText ? 'Комментарий' : 'solution_work.pdf');
+
+        if (!selectedFiles.length && !noteText) {
+          showToast(currentLang === 'ru'
+            ? 'Прикрепите хотя бы один файл или напишите комментарий к решению'
+            : 'Кемінде бір файл тіркеңіз немесе шешімге пікір жазыңыз');
+          return;
+        }
+
+        const joinedNames = selectedFiles.length
+          ? selectedFiles.map((f) => f.name).join(', ')
+          : 'Комментарий';
 
         const allTasks = Store.getTasks();
         const task = allTasks.find((x) => x.id === taskId);
@@ -1584,22 +1693,28 @@
         const curUser = Store.getCurrentUser() || Store.ACCOUNTS[0];
         if (curUser.serverBacked) {
           btn.disabled = true;
-          const res = await Store.submitTaskToServer(taskId, selectedFile, noteText);
+          const res = await Store.submitTaskToServer(taskId, selectedFiles, noteText);
           btn.disabled = false;
           if (!res.ok) {
             showToast(res.message || (currentLang === 'ru' ? 'Ошибка отправки работы' : 'Жұмыс жіберу қатесі'));
             return;
           }
+          pendingTaskFiles.delete(taskId);
+          pendingTaskNotes.delete(taskId);
           spawnFloatingReward('+40 XP · +5 крон', btn);
           renderDashboardDynamic();
           renderTasks();
-          showToast(currentLang === 'ru' ? `«${task.title}» отправлено преподавателю!` : `«${task.title}» оқытушыға жіберілді!`);
+          showToast(currentLang === 'ru'
+            ? `«${task.title}» отправлено (${selectedFiles.length} файл.)!`
+            : `«${task.title}» жіберілді (${selectedFiles.length} файл)!`);
           return;
         }
 
+        pendingTaskFiles.delete(taskId);
+        pendingTaskNotes.delete(taskId);
         task.status = 'sent';
         task.returned = false;
-        task.fileName = fileName;
+        task.fileName = joinedNames;
         task.studentNote = noteText;
         Store.saveTasks(allTasks);
 
@@ -1612,8 +1727,8 @@
           group: curUser.group,
           task: `${task.subject}: ${task.title}`,
           code: noteText
-            ? `${noteText}\n[Файл: ${fileName}]`
-            : `# Файл: ${fileName}\n# Студент: ${curUser.name} (${curUser.group})`,
+            ? `${noteText}\n[Файлы: ${joinedNames}]`
+            : `# Файлы: ${joinedNames}\n# Студент: ${curUser.name} (${curUser.group})`,
           graded: false,
           returned: false,
           score: '',

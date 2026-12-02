@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 import java.util.List;
 
 @RestController
@@ -78,9 +79,13 @@ public class AcademicController {
     @PreAuthorize("hasRole('STUDENT')")
     public SubmissionDto submitAssignment(@AuthenticationPrincipal AppUserDetails user,
                                           @PathVariable Long assignmentId,
-                                          @RequestPart(value = "file", required = false) MultipartFile file,
-                                          @RequestPart(value = "note", required = false) String note) {
-        return academicService.submitAssignment(user.getId(), assignmentId, file, note);
+                                          @RequestParam(value = "files", required = false) List<MultipartFile> files,
+                                          @RequestParam(value = "file", required = false) MultipartFile legacySingleFile,
+                                          @RequestParam(value = "note", required = false) String note) {
+        List<MultipartFile> combined = new ArrayList<>();
+        if (files != null) combined.addAll(files);
+        if (legacySingleFile != null) combined.add(legacySingleFile);
+        return academicService.submitAssignment(user.getId(), assignmentId, combined, note);
     }
 
     @GetMapping("/extensions")
@@ -100,7 +105,24 @@ public class AcademicController {
     @GetMapping("/submissions/{submissionId}/file")
     public ResponseEntity<Resource> downloadSubmissionFile(@AuthenticationPrincipal AppUserDetails user,
                                                            @PathVariable Long submissionId) {
-        AcademicService.AuthorizedFileDownload dl = academicService.downloadSubmissionFile(user.getId(), user.getRole(), submissionId);
+        return buildDownloadResponse(academicService.downloadSubmissionFile(user.getId(), user.getRole(), submissionId));
+    }
+
+    @GetMapping("/submissions/{submissionId}/files/{fileId}")
+    public ResponseEntity<Resource> downloadSubmissionFileById(@AuthenticationPrincipal AppUserDetails user,
+                                                               @PathVariable Long submissionId,
+                                                               @PathVariable Long fileId) {
+        return buildDownloadResponse(academicService.downloadSubmissionFileById(user.getId(), user.getRole(), submissionId, fileId));
+    }
+
+    @GetMapping("/assignments/{assignmentId}/files/{fileId}")
+    public ResponseEntity<Resource> downloadAssignmentFile(@AuthenticationPrincipal AppUserDetails user,
+                                                           @PathVariable Long assignmentId,
+                                                           @PathVariable Long fileId) {
+        return buildDownloadResponse(academicService.downloadAssignmentFile(user.getId(), user.getRole(), assignmentId, fileId));
+    }
+
+    private ResponseEntity<Resource> buildDownloadResponse(AcademicService.AuthorizedFileDownload dl) {
         ContentDisposition disposition = ContentDisposition.attachment()
             .filename(dl.safeFileName(), StandardCharsets.UTF_8)
             .build();

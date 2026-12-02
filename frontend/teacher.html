@@ -673,6 +673,49 @@
       border: 1px solid var(--green-bd);
       color: var(--green-tx);
     }
+    .t-file-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 6px 0;
+    }
+    .t-file-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--green-bd);
+      color: var(--green-tx);
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-decoration: none;
+    }
+    .t-file-pill:hover { background: var(--green-bg); }
+    .t-file-pill small { color: var(--muted); font-family: var(--font-mono); font-size: 0.68rem; }
+    .t-file-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .t-file-chip small { color: var(--muted); font-family: var(--font-mono); font-size: 0.68rem; }
+    .t-file-rm {
+      background: transparent;
+      border: none;
+      color: var(--coral-tx);
+      font-weight: 800;
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 0.8rem;
+    }
 
     .bar { height: 6px; background: var(--card); border-radius: 3px; overflow: hidden; margin-top: 5px; }
     .bar-fill { height: 100%; background: var(--accent); border-radius: 3px; }
@@ -1017,7 +1060,15 @@
 
               <div>
                 <label class="field-label" for="new-task-formats" data-ti="taskFmtLbl">Рұқсат етілген форматтар</label>
-                <input id="new-task-formats" class="input" type="text" value="PDF,PY,DOCX,ZIP,SQL,TXT" />
+                <input id="new-task-formats" class="input" type="text" value="PDF,DOCX,XLSX,PPTX,PY,ZIP,PNG,JPG,SQL,TXT" />
+              </div>
+
+              <div>
+                <label class="field-label" data-ti="taskAttachLbl">Тапсырма материалдары (бірнеше файлға дейін)</label>
+                <input id="new-task-files-input" type="file" multiple style="display:none;" />
+                <input id="extra-task-files-input" type="file" multiple style="display:none;" />
+                <button id="new-task-attach-btn" class="btn" type="button">+ Файл тіркеу</button>
+                <div id="new-task-queued-files" class="t-file-pills"></div>
               </div>
 
               <button id="publish-task-btn" class="btn btn-primary" type="button" data-ti="publishTaskBtn">Тапсырманы жариялау</button>
@@ -1214,6 +1265,9 @@
         taskDueLbl: 'Дедлайн күні',
         taskMaxLbl: 'Макс. балл',
         taskFmtLbl: 'Рұқсат етілген форматтар',
+        taskAttachLbl: 'Тапсырма материалдары (әдістемелік, шаблон, сурет)',
+        attachFilesBtn: '+ Файлдарды тіркеу',
+        extraFileBtn: '+ Файл',
         publishTaskBtn: 'Бүкіл топқа жариялау',
         publishPersonalBtn: 'Жеке студентке жариялау',
         activeTasksTitle: 'Белсенді тапсырмалар',
@@ -1341,6 +1395,9 @@
         taskDueLbl: 'Срок сдачи (дедлайн)',
         taskMaxLbl: 'Макс. балл',
         taskFmtLbl: 'Допустимые форматы файлов',
+        taskAttachLbl: 'Файлы к заданию (методичка, шаблон, фото, архив)',
+        attachFilesBtn: '+ Прикрепить файлы к заданию',
+        extraFileBtn: '+ Файл',
         publishTaskBtn: 'Опубликовать всей группе',
         publishPersonalBtn: 'Выдать лично студенту',
         activeTasksTitle: 'Выложенные задания',
@@ -1415,6 +1472,8 @@
     let extFilter = 'all';
     let consultFilter = 'all';
     const regradeOpenIds = new Set();
+    let newTaskFilesQueue = [];
+    let extraFilesTargetAssignmentId = null;
 
     const tr = (k) => DICT[tLang][k] || DICT.kk[k] || k;
 
@@ -1524,6 +1583,68 @@
       const btn = document.getElementById('publish-task-btn');
       btn.textContent = targetSel.value ? tr('publishPersonalBtn') : tr('publishTaskBtn');
     }
+
+    function renderQueuedTeacherFiles() {
+      const attachBtn = document.getElementById('new-task-attach-btn');
+      const box = document.getElementById('new-task-queued-files');
+      if (!attachBtn || !box) return;
+      attachBtn.textContent = newTaskFilesQueue.length > 0
+        ? (tLang === 'ru' ? `+ Добавить ещё файл (${newTaskFilesQueue.length})` : `+ Тағы файл қосу (${newTaskFilesQueue.length})`)
+        : tr('attachFilesBtn');
+      box.innerHTML = newTaskFilesQueue.map((f, idx) => {
+        const sz = Store.formatFileSize(f.size);
+        return `<span class="t-file-chip">
+          <span>${esc(f.name)}</span>
+          ${sz ? `<small>${esc(sz)}</small>` : ''}
+          <button type="button" class="t-file-rm" onclick="removeQueuedTeacherFile(${idx})">✕</button>
+        </span>`;
+      }).join('');
+    }
+
+    window.removeQueuedTeacherFile = function (idx) {
+      newTaskFilesQueue.splice(idx, 1);
+      renderQueuedTeacherFiles();
+    };
+
+    document.getElementById('new-task-attach-btn').addEventListener('click', () => {
+      document.getElementById('new-task-files-input').click();
+    });
+
+    document.getElementById('new-task-files-input').addEventListener('change', (e) => {
+      const picked = Array.from(e.target.files || []);
+      for (const f of picked) {
+        if (newTaskFilesQueue.length >= 10) {
+          toast(tLang === 'ru' ? 'Максимум 10 файлов к одному заданию' : 'Бір тапсырмаға ең көбі 10 файл');
+          break;
+        }
+        const exists = newTaskFilesQueue.some((ex) => ex.name === f.name && ex.size === f.size && ex.lastModified === f.lastModified);
+        if (!exists) newTaskFilesQueue.push(f);
+      }
+      e.target.value = '';
+      renderQueuedTeacherFiles();
+    });
+
+    window.openExtraAssignmentFilesPicker = function (assignmentId) {
+      extraFilesTargetAssignmentId = assignmentId;
+      document.getElementById('extra-task-files-input').click();
+    };
+
+    document.getElementById('extra-task-files-input').addEventListener('change', async (e) => {
+      const picked = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (!picked.length || !extraFilesTargetAssignmentId) return;
+      const res = await Store.teacherAttachAssignmentFilesServer(extraFilesTargetAssignmentId, picked);
+      extraFilesTargetAssignmentId = null;
+      if (!res.ok) {
+        toast(res.message || 'Ошибка прикрепления файлов');
+        return;
+      }
+      teacherAssignments = Store.getTeacherAssignmentsCache();
+      renderPublishedTasks();
+      toast(tLang === 'ru'
+        ? `Прикреплено файлов к заданию: ${picked.length}`
+        : `Тапсырмаға файлдар тіркелді: ${picked.length}`);
+    });
 
     document.getElementById('new-task-offering').addEventListener('change', () => {
       populateTargetStudentsSelect(false);
@@ -1817,9 +1938,21 @@
               </div>
               <small style="color:var(--muted); display:block;">${esc(sub.task)}</small>
               <div class="code-box">${esc(sub.code)}</div>
-              ${sub.hasFile && sub.fileUrl
-                ? `<div style="margin:6px 0;"><a href="${esc(sub.fileUrl)}" target="_blank" rel="noopener" style="color:var(--green-tx); font-size:0.8rem; font-weight:700;">${tLang === 'ru' ? 'Скачать прикреплённый файл' : 'Бекітілген файлды жүктеу'} (${esc(sub.fileName || 'file')})</a></div>`
-                : ''}
+              ${(() => {
+                const subFiles = Array.isArray(sub.files) && sub.files.length
+                  ? sub.files
+                  : ((sub.hasFile && sub.fileUrl) ? [{ fileName: sub.fileName || 'file', sizeBytes: 0, url: sub.fileUrl }] : []);
+                if (!subFiles.length) return '';
+                return `<div style="margin:6px 0;">
+                  <small style="display:block; color:var(--muted); margin-bottom:4px;">${tLang === 'ru' ? `Прикреплённые файлы студента (${subFiles.length}):` : `Студент тіркеген файлдар (${subFiles.length}):`}</small>
+                  <div class="t-file-pills">
+                    ${subFiles.map((f) => {
+                      const sz = Store.formatFileSize(f.sizeBytes);
+                      return `<a class="t-file-pill" href="${esc(f.url)}" target="_blank" rel="noopener">⬇ ${esc(f.fileName)}${sz ? ` <small>${esc(sz)}</small>` : ''}</a>`;
+                    }).join('')}
+                  </div>
+                </div>`;
+              })()}
               ${sub.comment
                 ? `<small style="display:block; margin-bottom:6px; color:${sub.returned ? 'var(--coral-tx)' : 'var(--green-tx)'};">${tr('commentLabel')}: ${esc(sub.comment)}</small>`
                 : ''}
@@ -1890,6 +2023,15 @@
         const scopeBadge = a.scope === 'PERSONAL'
           ? `<span class="scope-tag-personal">${esc(tr('personalPrefix'))}: ${esc(a.targetStudentName || 'Студент')}</span>`
           : `<span class="scope-tag-group">${esc(tr('groupPrefix'))}: ${esc(a.groupCode)}</span>`;
+        const attFiles = Array.isArray(a.attachments) ? a.attachments : [];
+        const attFilesHtml = attFiles.length
+          ? `<div class="t-file-pills" style="margin-top:6px;">
+              ${attFiles.map((af) => {
+                const sz = Store.formatFileSize(af.sizeBytes);
+                return `<a class="t-file-pill" href="${esc(af.url)}" target="_blank" rel="noopener">⬇ ${esc(af.fileName)}${sz ? ` <small>${esc(sz)}</small>` : ''}</a>`;
+              }).join('')}
+            </div>`
+          : '';
 
         return `
           <div class="list-item" style="align-items:flex-start;">
@@ -1901,10 +2043,14 @@
               <strong>${esc(a.title)}</strong>
               <small style="display:block;">${esc(a.groupCode)} · ${esc(a.subjectName)}</small>
               ${a.description ? `<small style="display:block; color:var(--text-2); margin-top:3px;">${esc(a.description)}</small>` : ''}
+              ${attFilesHtml}
             </div>
             <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
               <span class="grade-pill g-b">${esc(dueLabel)}</span>
-              <button class="btn btn-red" style="padding:3px 8px; font-size:0.72rem;" onclick="deleteTeacherAssignment(${a.id})" type="button">${esc(tr('deleteBtn'))}</button>
+              <div style="display:flex; gap:5px;">
+                <button class="btn" style="padding:3px 8px; font-size:0.72rem;" onclick="openExtraAssignmentFilesPicker(${a.id})" type="button">${esc(tr('extraFileBtn'))}</button>
+                <button class="btn btn-red" style="padding:3px 8px; font-size:0.72rem;" onclick="deleteTeacherAssignment(${a.id})" type="button">${esc(tr('deleteBtn'))}</button>
+              </div>
             </div>
           </div>
         `;
@@ -1984,8 +2130,11 @@
       const dueVal = dateEl.value;
       const cleanDesc = descEl.value.trim();
       const maxScore = Number(maxEl.value) || 100;
-      const allowedFormats = fmtEl.value.trim() || 'PDF,PY,DOCX,ZIP,SQL,TXT';
+      const allowedFormats = fmtEl.value.trim() || 'PDF,DOCX,XLSX,PPTX,PY,ZIP,PNG,JPG,SQL,TXT';
+      const filesToAttach = [...newTaskFilesQueue];
 
+      const publishBtn = document.getElementById('publish-task-btn');
+      publishBtn.disabled = true;
       const srv = await Store.teacherCreateAssignmentServer({
         offeringId,
         targetStudentId,
@@ -1994,7 +2143,9 @@
         dueDateStr: dueVal,
         maxScore,
         allowedFormats,
+        files: filesToAttach,
       });
+      publishBtn.disabled = false;
       if (!srv.ok) {
         toast(srv.message || 'Ошибка создания задания');
         return;
@@ -2028,6 +2179,8 @@
       titleEl.value = '';
       descEl.value = '';
       dateEl.value = '';
+      newTaskFilesQueue = [];
+      renderQueuedTeacherFiles();
       populateOfferingAndFilterControls(true);
       renderAll();
       toast(targetStudentId
@@ -2342,6 +2495,7 @@
       document.getElementById('group-subtitle').textContent = DICT[tLang].sub(currentGroup);
 
       populateOfferingAndFilterControls(true);
+      renderQueuedTeacherFiles();
       updateTeacherClock();
       renderAll();
     }

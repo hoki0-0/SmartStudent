@@ -66,7 +66,7 @@ class AcademicSecurityIntegrationTest {
             .andReturn();
 
         String body = submitRes.getResponse().getContentAsString();
-        String subId = body.replaceAll(".*\"id\":(\\d+).*", "$1");
+        String subId = body.replaceFirst(".*?\"id\":(\\d+).*", "$1");
 
         // Another student (Alikhan) MUST NOT be able to download Nurbi's submission file
         MockHttpSession alikhanSession = loginAs("alikhan@arqa.edu.kz", "Student123!");
@@ -208,7 +208,7 @@ class AcademicSecurityIntegrationTest {
             .andReturn();
 
         String personalJson = personalRes.getResponse().getContentAsString();
-        String personalId = personalJson.replaceAll(".*\"id\":(\\d+).*", "$1");
+        String personalId = personalJson.replaceFirst(".*?\"id\":(\\d+).*", "$1");
 
         // Nurbi sees the personal assignment
         MockHttpSession nurbiSession = loginAs("nurbi@arqa.edu.kz", "Student123!");
@@ -245,7 +245,7 @@ class AcademicSecurityIntegrationTest {
             .andExpect(jsonPath("$.status", is("PENDING")))
             .andReturn();
 
-        String extId = extRes.getResponse().getContentAsString().replaceAll(".*\"id\":(\\d+).*", "$1");
+        String extId = extRes.getResponse().getContentAsString().replaceFirst(".*?\"id\":(\\d+).*", "$1");
 
         mockMvc.perform(post("/api/teacher/extensions/" + extId + "/resolve")
                 .with(csrf())
@@ -259,5 +259,80 @@ class AcademicSecurityIntegrationTest {
         mockMvc.perform(get("/api/teacher/assignments?scope=PERSONAL").session(daniyarSession))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[?(@.title == 'Индивидуальная защита проекта')]", hasSize(1)));
+    }
+
+    @Test
+    void teacherMultiFileAssignmentAndStudentMultiFileSubmissionWork() throws Exception {
+        MockHttpSession daniyarSession = loginAs("teacher@arqa.edu.kz", "Teacher123!");
+
+        MockMultipartFile guidePdf = new MockMultipartFile("files", "методичка.pdf", "application/pdf", "%PDF-1.4\n%guide\n".getBytes());
+        MockMultipartFile starterPy = new MockMultipartFile("files", "starter_template.py", "text/plain", "def solve(data):\n    return len(data)\n".getBytes());
+
+        MvcResult createdTask = mockMvc.perform(multipart("/api/teacher/assignments")
+                .file(guidePdf)
+                .file(starterPy)
+                .param("courseOfferingId", "1")
+                .param("title", "Лабораторная №6: Мультифайловый проект")
+                .param("description", "Скачайте методичку и шаблон, затем прикрепите код и отчёт")
+                .param("dueAt", "2026-12-25T18:00:00Z")
+                .param("maxScore", "100")
+                .param("allowedFormats", "PDF,PY,TXT,PNG")
+                .with(csrf())
+                .session(daniyarSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.attachments", hasSize(2)))
+            .andReturn();
+
+        String taskBody = createdTask.getResponse().getContentAsString();
+        String newTaskId = taskBody.replaceFirst(".*?\"id\":(\\d+).*", "$1");
+        String firstAttUrl = taskBody.replaceFirst(".*?\"downloadUrl\":\"([^\"]+)\".*", "$1");
+
+        // Enrolled student (Nurbi) sees both teacher attachments and can download them
+        MockHttpSession nurbiSession = loginAs("nurbi@arqa.edu.kz", "Student123!");
+        mockMvc.perform(get("/api/assignments").session(nurbiSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.title == 'Лабораторная №6: Мультифайловый проект')].attachments[*]", hasSize(2)));
+
+        mockMvc.perform(get(firstAttUrl).session(nurbiSession))
+            .andExpect(status().isOk())
+            .andExpect(header().string("X-Content-Type-Options", "nosniff"));
+
+        // Unenrolled student from another group (Aidana, IT-24-2 -> offering 4, NOT offering 1) MUST NOT download offering 1's file
+        MockHttpSession aidanaSession = loginAs("aidana@arqa.edu.kz", "Student123!");
+        mockMvc.perform(get(firstAttUrl).session(aidanaSession))
+            .andExpect(status().isForbidden());
+
+        // Student (Nurbi) submits THREE files at once in a single submission
+        MockMultipartFile solPy = new MockMultipartFile("files", "solution.py", "text/plain", "print('ok')\n".getBytes());
+        MockMultipartFile reportPdf = new MockMultipartFile("files", "report.pdf", "application/pdf", "%PDF-1.4\n%report\n".getBytes());
+        MockMultipartFile readmeTxt = new MockMultipartFile("files", "README.txt", "text/plain", "Запуск: python solution.py\n".getBytes());
+
+        MvcResult multiSubRes = mockMvc.perform(multipart("/api/assignments/" + newTaskId + "/submissions")
+                .file(solPy)
+                .file(reportPdf)
+                .file(readmeTxt)
+                .param("note", "Прикрепил все 3 файла проекта")
+                .with(csrf())
+                .session(nurbiSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.files", hasSize(3)))
+            .andReturn();
+
+        // Teacher sees ALL 3 student files in /api/teacher/submissions and can download each one
+        mockMvc.perform(get("/api/teacher/submissions").session(daniyarSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.assignmentTitle == 'Лабораторная №6: Мультифайловый проект')].files[*]", hasSize(3)));
+
+        String subBody = multiSubRes.getResponse().getContentAsString();
+        String secondSubFileUrl = subBody.replaceFirst(".*?\"files\":\\[\\{[^}]+\\},\\{[^}]*?\"downloadUrl\":\"([^\"]+)\".*", "$1");
+
+        mockMvc.perform(get(secondSubFileUrl).session(daniyarSession))
+            .andExpect(status().isOk())
+            .andExpect(header().string("Content-Type", "application/pdf"));
+
+        // Another student (Alikhan) MUST NOT be able to download Nurbi's 2nd file either
+        MockHttpSession alikhanSession = loginAs("alikhan@arqa.edu.kz", "Student123!");
+        mockMvc.perform(get(secondSubFileUrl).session(alikhanSession))
+            .andExpect(status().isForbidden());
     }
 }
