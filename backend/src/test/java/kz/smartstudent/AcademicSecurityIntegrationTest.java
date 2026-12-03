@@ -207,24 +207,13 @@ class AcademicSecurityIntegrationTest {
     }
 
     @Test
-    void studentRegistrationTargetedPersonalAssignmentAndExtensionsWork() throws Exception {
-        mockMvc.perform(get("/api/auth/groups"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(2))));
-
-        MvcResult regRes = mockMvc.perform(post("/api/auth/register")
+    void registrationIsDisabledAndTargetedPersonalAssignmentAndExtensionsWork() throws Exception {
+        // Self-registration must be disabled
+        mockMvc.perform(post("/api/auth/register")
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"fullName\":\"Диана Нурлан\",\"email\":\"diana.new@arqa.edu.kz\",\"groupCode\":\"2ПО-225\",\"password\":\"Student123!\"}"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.role", is("STUDENT")))
-            .andExpect(jsonPath("$.groupCode", is("2ПО-225")))
-            .andReturn();
-
-        MockHttpSession dianaSession = (MockHttpSession) regRes.getRequest().getSession(false);
-        mockMvc.perform(get("/api/journal").session(dianaSession))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$", hasSize(3)));
+            .andExpect(status().isUnauthorized());
 
         // Teacher creates a PERSONAL assignment strictly for Nurbi (id = 1) in offering 1 (2ПО-225 · CS201)
         MockHttpSession daniyarSession = loginAs("teacher@arqa.edu.kz", "Teacher123!");
@@ -485,23 +474,23 @@ class AcademicSecurityIntegrationTest {
                 .session(daniyarSession))
             .andExpect(status().isNoContent());
 
-        // 7. Password change on a dedicated test account
-        MvcResult regRes = mockMvc.perform(post("/api/auth/register")
-                .with(csrf())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"fullName\":\"Смена Пароля\",\"email\":\"pw.change@arqa.edu.kz\",\"groupCode\":\"IT-24-2\",\"password\":\"OldPass123!\"}"))
-            .andExpect(status().isOk())
-            .andReturn();
-        MockHttpSession pwSession = (MockHttpSession) regRes.getRequest().getSession(false);
+        // 7. Password change on existing seeded account (restore afterwards to keep tests isolated)
+        MockHttpSession pwSession = loginAs("aidana@arqa.edu.kz", "Student123!");
 
         mockMvc.perform(post("/api/auth/change-password")
                 .with(csrf())
                 .session(pwSession)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"currentPassword\":\"OldPass123!\",\"newPassword\":\"NewPass456!\"}"))
+                .content("{\"currentPassword\":\"Student123!\",\"newPassword\":\"NewPass456!\"}"))
             .andExpect(status().isOk());
 
-        loginAs("pw.change@arqa.edu.kz", "NewPass456!");
+        MockHttpSession newPwSession = loginAs("aidana@arqa.edu.kz", "NewPass456!");
+        mockMvc.perform(post("/api/auth/change-password")
+                .with(csrf())
+                .session(newPwSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"currentPassword\":\"NewPass456!\",\"newPassword\":\"Student123!\"}"))
+            .andExpect(status().isOk());
     }
 
     @Test

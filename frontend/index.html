@@ -147,11 +147,6 @@
       </section>
 
       <aside class="login-card">
-        <div class="role-switch" id="auth-mode-switch" role="tablist" style="margin-bottom:14px;">
-          <button class="role-btn active" data-auth-mode="login" type="button" data-i18n="authModeLogin">Кіру</button>
-          <button class="role-btn" data-auth-mode="register" type="button" data-i18n="authModeRegister">Тіркелу</button>
-        </div>
-
         <div id="login-pane">
           <h2 data-i18n="welcomeTitle">Қош келдіңіз!</h2>
           <p class="muted small" data-i18n="welcomeSub">Жалғастыру үшін жеке аккаунтыңызбен жүйеге кіріңіз.</p>
@@ -170,40 +165,6 @@
             <p id="login-error" class="login-error"></p>
 
             <button id="real-login-btn" class="btn btn-primary btn-full" type="submit" data-i18n="enterBtn">Кіру</button>
-          </form>
-        </div>
-
-        <div id="register-pane" class="hidden">
-          <h2 data-i18n="regTitle">Студентті тіркеу</h2>
-          <p class="muted small" data-i18n="regSub">Тобыңызды таңдаңыз — пәндер мен кесте автоматты түрде қосылады.</p>
-
-          <form id="register-form" class="login-form" novalidate style="margin-top:14px;">
-            <label class="field">
-              <span data-i18n="regNameLabel">Аты-жөні (ФИО)</span>
-              <input type="text" id="reg-name" data-i18n-placeholder="regNamePh" placeholder="Мысалы: Диана Нұрлан" required />
-            </label>
-
-            <label class="field">
-              <span data-i18n="emailLabel">Институт поштасы</span>
-              <input type="email" id="reg-email" placeholder="student@arqa.edu.kz" autocomplete="username" required />
-            </label>
-
-            <label class="field">
-              <span data-i18n="regGroupLabel">Оқу тобы</span>
-              <select id="reg-group" required>
-                <option value="2ПО-225">2ПО-225 · Программное обеспечение</option>
-                <option value="IT-24-2">IT-24-2 · Информационные системы</option>
-              </select>
-            </label>
-
-            <label class="field">
-              <span data-i18n="passLabel">Құпиясөз</span>
-              <input type="password" id="reg-password" data-i18n-placeholder="regPassPh" placeholder="Кемінде 6 таңба" minlength="6" autocomplete="new-password" required />
-            </label>
-
-            <p id="register-error" class="login-error"></p>
-
-            <button id="real-register-btn" class="btn btn-primary btn-full" type="submit" data-i18n="regSubmitBtn">Аккаунт ашу</button>
           </form>
         </div>
       </aside>

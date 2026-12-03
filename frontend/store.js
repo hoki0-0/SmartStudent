@@ -249,28 +249,7 @@ window.SmartStore = (function () {
     }
   }
 
-  // ==================== AUTH & STUDENT REGISTRATION ====================
-  async function fetchAvailableGroups() {
-    if (!hasServerEndpoint()) {
-      return [
-        { id: 1, code: '2ПО-225', name: 'Программное обеспечение', courseYear: 2 },
-        { id: 2, code: 'IT-24-2', name: 'Информационные системы', courseYear: 2 },
-      ];
-    }
-    try {
-      const list = await apiRequest('/api/auth/groups');
-      return Array.isArray(list) && list.length ? list : [
-        { id: 1, code: '2ПО-225', name: 'Программное обеспечение', courseYear: 2 },
-        { id: 2, code: 'IT-24-2', name: 'Информационные системы', courseYear: 2 },
-      ];
-    } catch {
-      return [
-        { id: 1, code: '2ПО-225', name: 'Программное обеспечение', courseYear: 2 },
-        { id: 2, code: 'IT-24-2', name: 'Информационные системы', courseYear: 2 },
-      ];
-    }
-  }
-
+  // ==================== AUTH ====================
   async function apiLogin(email, password) {
     const cleanEmail = (email || '').trim().toLowerCase();
     const cleanPass = (password || '').trim();
@@ -293,44 +272,6 @@ window.SmartStore = (function () {
         return { ok: false, message: 'Неверная почта или пароль' };
       }
       const offlineUser = { ...fallback, serverBacked: false };
-      setCurrentUser(offlineUser);
-      return { ok: true, user: offlineUser, server: false };
-    }
-  }
-
-  async function apiRegister(fullName, email, groupCode, password) {
-    const cleanEmail = (email || '').trim().toLowerCase();
-    try {
-      const dto = await apiRequest('/api/auth/register', {
-        method: 'POST',
-        body: JSON.stringify({
-          fullName: (fullName || '').trim(),
-          email: cleanEmail,
-          groupCode: (groupCode || '2ПО-225').trim(),
-          password: password || '',
-        }),
-      });
-      cachedCsrfToken = '';
-      await ensureCsrf(true).catch(() => {});
-      const mapped = mapServerUser(dto);
-      setCurrentUser(mapped);
-      return { ok: true, user: mapped, server: true };
-    } catch (err) {
-      if (!err.offline) {
-        return { ok: false, message: err.message || 'Ошибка регистрации' };
-      }
-      const offlineUser = {
-        id: Date.now(),
-        email: cleanEmail,
-        role: 'student',
-        name: (fullName || 'Студент').trim(),
-        group: groupCode || '2ПО-225',
-        course: '2-курс',
-        cardNumber: 'ST-2026-1099',
-        gpa: 0,
-        serverBacked: false,
-      };
-      ACCOUNTS.push({ ...offlineUser, pass: password });
       setCurrentUser(offlineUser);
       return { ok: true, user: offlineUser, server: false };
     }
@@ -1573,9 +1514,7 @@ window.SmartStore = (function () {
     escapeHtml,
     formatFileSize,
     apiRequest,
-    fetchAvailableGroups,
     apiLogin,
-    apiRegister,
     checkServerSession,
     apiLogout,
     apiChangePassword,

@@ -10,7 +10,6 @@ import kz.smartstudent.service.AcademicService;
 import kz.smartstudent.web.dto.AuthDtos.ChangePasswordRequest;
 import kz.smartstudent.web.dto.AuthDtos.GroupOptionDto;
 import kz.smartstudent.web.dto.AuthDtos.LoginRequest;
-import kz.smartstudent.web.dto.AuthDtos.RegisterRequest;
 import kz.smartstudent.web.dto.AuthDtos.UserInfoDto;
 import kz.smartstudent.web.error.ApiException;
 import org.springframework.http.HttpStatus;
@@ -90,27 +89,6 @@ public class AuthController {
             rateLimiter.recordFailure(rateKey);
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Неверный email или пароль");
         }
-    }
-
-    @PostMapping("/auth/register")
-    public UserInfoDto register(@Valid @RequestBody RegisterRequest request,
-                                HttpServletRequest httpRequest,
-                                HttpServletResponse httpResponse) {
-        String rateKey = "reg|" + httpRequest.getRemoteAddr();
-        if (rateLimiter.isBlocked(rateKey)) {
-            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Слишком много запросов регистрации. Подождите минуту.");
-        }
-        rateLimiter.recordFailure(rateKey);
-
-        UserInfoDto created = academicService.registerStudent(request);
-        Authentication auth = authenticationManager.authenticate(
-            new UsernamePasswordAuthenticationToken(created.email(), request.password())
-        );
-        SecurityContext context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(auth);
-        SecurityContextHolder.setContext(context);
-        securityContextRepository.saveContext(context, httpRequest, httpResponse);
-        return created;
     }
 
     @PostMapping("/auth/logout")

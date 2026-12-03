@@ -28,15 +28,6 @@
       bannerSub: 'SmartStudent · Астана · 2026–2027',
       welcomeTitle: 'Қош келдіңіз!',
       welcomeSub: 'Жалғастыру үшін жеке аккаунтыңызбен жүйеге кіріңіз.',
-      authModeLogin: 'Кіру',
-      authModeRegister: 'Тіркелу',
-      regTitle: 'Студентті тіркеу',
-      regSub: 'Тобыңызды таңдаңыз — пәндер мен кесте автоматты түрде қосылады.',
-      regNameLabel: 'Аты-жөні (ФИО)',
-      regNamePh: 'Мысалы: Диана Нұрлан',
-      regGroupLabel: 'Оқу тобы',
-      regPassPh: 'Кемінде 6 таңба',
-      regSubmitBtn: 'Аккаунт ашу',
       roleStudent: 'Студент',
       roleTeacher: 'Оқытушы',
       emailLabel: 'Институт поштасы',
@@ -286,15 +277,6 @@
       bannerSub: 'SmartStudent · Астана · 2026–2027',
       welcomeTitle: 'Добро пожаловать!',
       welcomeSub: 'Войдите в свой аккаунт студента или преподавателя.',
-      authModeLogin: 'Вход',
-      authModeRegister: 'Регистрация',
-      regTitle: 'Регистрация студента',
-      regSub: 'Выберите учебную группу — дисциплины и расписание подключатся автоматически.',
-      regNameLabel: 'Имя и фамилия (ФИО)',
-      regNamePh: 'Например: Диана Нурлан',
-      regGroupLabel: 'Учебная группа',
-      regPassPh: 'Минимум 6 символов',
-      regSubmitBtn: 'Создать аккаунт',
       roleStudent: 'Студент',
       roleTeacher: 'Преподаватель',
       emailLabel: 'Почта института',
@@ -881,38 +863,6 @@
   const passInput = document.getElementById('login-password');
   const loginError = document.getElementById('login-error');
 
-  const loginPane = document.getElementById('login-pane');
-  const registerPane = document.getElementById('register-pane');
-  const registerForm = document.getElementById('register-form');
-  const regNameInput = document.getElementById('reg-name');
-  const regEmailInput = document.getElementById('reg-email');
-  const regGroupSelect = document.getElementById('reg-group');
-  const regPassInput = document.getElementById('reg-password');
-  const registerError = document.getElementById('register-error');
-
-  document.querySelectorAll('#auth-mode-switch .role-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#auth-mode-switch .role-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      const isReg = btn.dataset.authMode === 'register';
-      loginPane?.classList.toggle('hidden', isReg);
-      registerPane?.classList.toggle('hidden', !isReg);
-      if (loginError) loginError.textContent = '';
-      if (registerError) registerError.textContent = '';
-    });
-  });
-
-  async function loadRegistrationGroups() {
-    if (!regGroupSelect) return;
-    const groups = await Store.fetchAvailableGroups();
-    if (Array.isArray(groups) && groups.length) {
-      regGroupSelect.innerHTML = groups.map((g) =>
-        `<option value="${esc(g.code)}">${esc(g.code)} · ${esc(g.name)}</option>`
-      ).join('');
-    }
-  }
-  void loadRegistrationGroups();
-
   async function handleLogin() {
     loginError.textContent = '';
     const email = (emailInput.value || '').trim().toLowerCase();
@@ -953,50 +903,6 @@
   loginForm?.addEventListener('submit', (e) => {
     e.preventDefault();
     handleLogin();
-  });
-
-  registerForm?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    if (!registerError) return;
-    registerError.textContent = '';
-
-    const fullName = (regNameInput?.value || '').trim();
-    const email = (regEmailInput?.value || '').trim().toLowerCase();
-    const groupCode = (regGroupSelect?.value || '2ПО-225').trim();
-    const pass = regPassInput?.value || '';
-
-    if (fullName.length < 2) {
-      registerError.textContent = currentLang === 'ru' ? 'Укажите имя и фамилию.' : 'Аты-жөніңізді енгізіңіз.';
-      return;
-    }
-    if (!email.includes('@')) {
-      registerError.textContent = currentLang === 'ru' ? 'Введите корректный email.' : 'Дұрыс поштаны енгізіңіз.';
-      return;
-    }
-    if (pass.length < 6) {
-      registerError.textContent = currentLang === 'ru' ? 'Пароль должен содержать минимум 6 символов.' : 'Құпиясөз кемінде 6 таңбадан тұруы керек.';
-      return;
-    }
-
-    const btn = document.getElementById('real-register-btn');
-    if (btn) btn.disabled = true;
-    try {
-      const res = await Store.apiRegister(fullName, email, groupCode, pass);
-      if (!res.ok) {
-        registerError.textContent = res.message || (currentLang === 'ru' ? 'Ошибка регистрации.' : 'Тіркелу қатесі.');
-        return;
-      }
-      sessionStorage.setItem('smartstudent_entered', 'true');
-      if (res.user.serverBacked) {
-        await Store.syncStudentFromServer();
-      }
-      openCabinet('dashboard');
-      showToast(currentLang === 'ru'
-        ? `Аккаунт создан! Добро пожаловать, ${res.user.name}`
-        : `Аккаунт ашылды! Қош келдіңіз, ${res.user.name}`);
-    } finally {
-      if (btn) btn.disabled = false;
-    }
   });
 
   function syncProfileUI() {
