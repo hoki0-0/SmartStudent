@@ -55,4 +55,14 @@ public final class AuthDtos {
         Integer courseYear,
         String studentCardNumber
     ) {}
+
+    public record ChangePasswordRequest(
+        @NotBlank(message = "Введите текущий пароль")
+        @Size(min = 4, max = 128)
+        String currentPassword,
+
+        @NotBlank(message = "Введите новый пароль (минимум 6 символов)")
+        @Size(min = 6, max = 128)
+        String newPassword
+    ) {}
 }

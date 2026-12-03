@@ -4,8 +4,9 @@ import jakarta.validation.Valid;
 import kz.smartstudent.domain.SubmissionStatus;
 import kz.smartstudent.security.AppUserDetails;
 import kz.smartstudent.service.AcademicService;
+import kz.smartstudent.service.GameHubService;
 import kz.smartstudent.web.dto.AcademicDtos.*;
-import kz.smartstudent.web.dto.GameHubDtos.SyncRewardRequest;
+import kz.smartstudent.web.dto.GameHubDtos.*;
 import kz.smartstudent.web.error.ApiException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -23,9 +24,11 @@ import java.util.List;
 @PreAuthorize("hasAnyRole('TEACHER', 'ADMIN')")
 public class TeacherController {
     private final AcademicService academicService;
+    private final GameHubService gameHubService;
 
-    public TeacherController(AcademicService academicService) {
+    public TeacherController(AcademicService academicService, GameHubService gameHubService) {
         this.academicService = academicService;
+        this.gameHubService = gameHubService;
     }
 
     @GetMapping("/offerings")
@@ -152,5 +155,74 @@ public class TeacherController {
     public AnnouncementDto createAnnouncement(@AuthenticationPrincipal AppUserDetails teacher,
                                               @Valid @RequestBody CreateAnnouncementRequest request) {
         return academicService.createAnnouncement(teacher.getId(), request);
+    }
+
+    @PutMapping("/assignments/{assignmentId}")
+    public TeacherAssignmentDto updateAssignment(@AuthenticationPrincipal AppUserDetails teacher,
+                                                 @PathVariable Long assignmentId,
+                                                 @Valid @RequestBody UpdateAssignmentRequest request) {
+        return academicService.updateAssignment(teacher.getId(), assignmentId, request);
+    }
+
+    @GetMapping("/assignments/{assignmentId}/status")
+    public List<AssignmentStudentStatusDto> assignmentStatus(@AuthenticationPrincipal AppUserDetails teacher,
+                                                             @PathVariable Long assignmentId) {
+        return academicService.getAssignmentStudentStatuses(teacher.getId(), assignmentId);
+    }
+
+    @PostMapping("/offerings/{offeringId}/attendance-session")
+    public AttendanceSessionDto startAttendanceSession(@AuthenticationPrincipal AppUserDetails teacher,
+                                                       @PathVariable Long offeringId,
+                                                       @RequestParam(defaultValue = "15") int durationMinutes) {
+        return academicService.startAttendanceSession(teacher.getId(), offeringId, durationMinutes);
+    }
+
+    @GetMapping("/offerings/{offeringId}/attendance-session")
+    public ResponseEntity<AttendanceSessionDto> activeAttendanceSession(@AuthenticationPrincipal AppUserDetails teacher,
+                                                                        @PathVariable Long offeringId) {
+        return academicService.getActiveAttendanceSession(teacher.getId(), offeringId)
+            .map(ResponseEntity::ok)
+            .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    @PostMapping("/alerts")
+    public StudentAlertDto sendAlert(@AuthenticationPrincipal AppUserDetails teacher,
+                                     @Valid @RequestBody CreateAlertRequest request) {
+        return academicService.sendStudentAlert(teacher.getId(), request);
+    }
+
+    @PostMapping(value = "/materials", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public CourseMaterialDto createMaterial(@AuthenticationPrincipal AppUserDetails teacher,
+                                            @RequestParam(value = "courseOfferingId", required = false) Long courseOfferingId,
+                                            @RequestParam(value = "subjectId", required = false) Long subjectId,
+                                            @RequestParam("title") String title,
+                                            @RequestParam(value = "description", required = false) String description,
+                                            @RequestParam("file") MultipartFile file) {
+        return academicService.createCourseMaterial(teacher.getId(), courseOfferingId, subjectId, title, description, file);
+    }
+
+    @DeleteMapping("/materials/{materialId}")
+    public ResponseEntity<Void> deleteMaterial(@AuthenticationPrincipal AppUserDetails teacher,
+                                               @PathVariable Long materialId) {
+        academicService.deleteCourseMaterial(teacher.getId(), materialId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping("/gamehub/activity")
+    public TeacherActivityDto teacherActivity(@AuthenticationPrincipal AppUserDetails teacher) {
+        return gameHubService.getTeacherActivity(teacher.getId());
+    }
+
+    @PostMapping("/quiz-questions")
+    public QuizQuestionTeacherDto createQuizQuestion(@AuthenticationPrincipal AppUserDetails teacher,
+                                                     @Valid @RequestBody CreateQuizQuestionRequest request) {
+        return gameHubService.createQuizQuestion(teacher.getId(), request);
+    }
+
+    @DeleteMapping("/quiz-questions/{questionId}")
+    public ResponseEntity<Void> deleteQuizQuestion(@AuthenticationPrincipal AppUserDetails teacher,
+                                                   @PathVariable Long questionId) {
+        gameHubService.deleteQuizQuestion(teacher.getId(), questionId);
+        return ResponseEntity.noContent().build();
     }
 }

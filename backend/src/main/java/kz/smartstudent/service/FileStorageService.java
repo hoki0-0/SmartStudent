@@ -2,6 +2,7 @@ package kz.smartstudent.service;
 
 import kz.smartstudent.web.error.ApiException;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.UrlResource;
 import org.springframework.http.HttpStatus;
@@ -58,7 +59,15 @@ public class FileStorageService {
         long sizeBytes
     ) {}
 
-    public StoredFileInfo storeSubmissionFile(MultipartFile file) {
+    public record ValidatedFile(
+        String storedFileId,
+        String safeDisplayName,
+        String detectedMimeType,
+        long sizeBytes,
+        byte[] bytes
+    ) {}
+
+    public ValidatedFile validateAndPrepareFile(MultipartFile file) {
         if (file == null || file.isEmpty()) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Файл пустой или не передан");
         }
@@ -98,18 +107,30 @@ public class FileStorageService {
 
         DetectedType detected = detectAndVerifyType(ext, header, allBytes);
         String storedId = UUID.randomUUID() + "." + detected.canonicalExt();
-        Path target = rootDir.resolve(storedId).normalize();
+        return new ValidatedFile(storedId, baseName, detected.mimeType(), allBytes.length, allBytes);
+    }
+
+    public StoredFileInfo storeSubmissionFile(MultipartFile file) {
+        ValidatedFile prepared = validateAndPrepareFile(file);
+        Path target = rootDir.resolve(prepared.storedFileId()).normalize();
         if (!target.startsWith(rootDir)) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Некорректный путь сохранения файла");
         }
 
         try {
-            Files.write(target, allBytes, StandardOpenOption.CREATE_NEW);
+            Files.write(target, prepared.bytes(), StandardOpenOption.CREATE_NEW);
         } catch (IOException e) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Ошибка сохранения файла на сервере");
         }
 
-        return new StoredFileInfo(storedId, baseName, detected.mimeType(), allBytes.length);
+        return new StoredFileInfo(prepared.storedFileId(), prepared.safeDisplayName(), prepared.detectedMimeType(), prepared.sizeBytes());
+    }
+
+    public Resource loadFromDbOrDisk(byte[] dbContent, String storedFileId) {
+        if (dbContent != null && dbContent.length > 0) {
+            return new ByteArrayResource(dbContent);
+        }
+        return loadAsResource(storedFileId);
     }
 
     public Resource loadAsResource(String storedFileId) {

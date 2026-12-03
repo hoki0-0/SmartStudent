@@ -813,12 +813,11 @@
       <span id="nav-req-badge" class="badge badge-gold">2</span>
     </button>
     <button class="nav-btn" data-tab="news" type="button"><span data-ti="tabNews">Топқа хабарландыру</span></button>
+    <button class="nav-btn" data-tab="materials" type="button"><span data-ti="tabMaterials">Оқу материалдары</span></button>
+    <button class="nav-btn" data-tab="activity" type="button"><span data-ti="tabActivity">Белсенділік және тест банкі</span></button>
 
     <div class="sidebar-foot">
-      <a href="gamehub.html" class="btn">
-        <svg width="14" height="14" style="color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-        Game Hub
-      </a>
+      <button class="btn" id="open-pw-btn" type="button" data-ti="changePwBtn">Құпиясөзді ауыстыру</button>
       <a href="index.html" class="btn" id="teacher-logout-link" data-ti="logout">← Шығу (Басты бет)</a>
     </div>
   </aside>
@@ -913,27 +912,7 @@
 
             <div class="panel" style="margin-bottom:0;">
               <h2 data-ti="todaySchedTitle">Бүгінгі сабақ кестесі</h2>
-              <div class="list-item">
-                <div>
-                  <strong data-ti="les1Title">09:00–10:20 · Бағдарламалау негіздері (Python)</strong>
-                  <small data-ti="les1Sub">Топ: 2ПО-225 · Каб. B-304 · Зертханалық сабақ</small>
-                </div>
-                <span class="grade-pill g-a" data-ti="nowTag">Қазір</span>
-              </div>
-              <div class="list-item">
-                <div>
-                  <strong data-ti="les2Title">10:40–12:00 · Алгоритмдер және деректер құрылымы</strong>
-                  <small data-ti="les2Sub">Топ: IT-24-2 · Каб. B-304 · Дәріс</small>
-                </div>
-                <span class="grade-pill g-b" data-ti="nextTag">Келесі</span>
-              </div>
-              <div class="list-item">
-                <div>
-                  <strong data-ti="les3Title">14:00–15:20 · Кеңес беру уақыты (Office Hours)</strong>
-                  <small data-ti="les3Sub">Каб. B-304 · 2 студент жазылған</small>
-                </div>
-                <span class="grade-pill g-c" data-ti="consultTag">Кеңес</span>
-              </div>
+              <div id="teacher-today-schedule"></div>
             </div>
           </div>
         </div>
@@ -946,7 +925,10 @@
             <h1 data-ti="tabJournal">Журнал және бағалар</h1>
             <p data-ti="journalSub">Тығыз үлгерім кестесі: ұяшықтағы балл өзгергенде қорытынды бірден есептеледі.</p>
           </div>
-          <button class="btn btn-primary" onclick="awardAllPresent()" type="button" data-ti="awardAllBtn">+25 XP / +10 кр (қатысқандарға)</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn" id="export-csv-btn" type="button" data-ti="exportCsvBtn">Экспорт CSV (Excel)</button>
+            <button class="btn btn-primary" onclick="awardAllPresent()" type="button" data-ti="awardAllBtn">+25 XP / +10 кр (қатысқандарға)</button>
+          </div>
         </div>
 
         <div class="panel">
@@ -1160,10 +1142,92 @@
           </div>
         </div>
       </section>
+
+      <!-- 6. COURSE MATERIALS LIBRARY -->
+      <section id="tab-materials" class="page-section">
+        <div class="page-head">
+          <div>
+            <h1 data-ti="tabMaterials">Оқу материалдары</h1>
+            <p data-ti="matSub">Пәндер бойынша конспектілер, әдістемеліктер және шаблондар — PostgreSQL базасында сақталады.</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="panel">
+            <h2 data-ti="uploadMatTitle">Жаңа оқу материалын жүктеу</h2>
+            <div class="form-stack">
+              <div>
+                <label class="field-label" for="mat-offering" data-ti="taskCourseLbl">Топ және пән</label>
+                <select id="mat-offering" class="input"></select>
+              </div>
+              <input id="mat-title" class="input" type="text" data-ti-ph="matTitlePh" placeholder="Материал атауы (мысалы: SQL JOIN конспект)" />
+              <textarea id="mat-desc" rows="3" data-ti-ph="matDescPh" placeholder="Қысқаша сипаттама..."></textarea>
+              <input id="mat-file" class="input" type="file" />
+              <button id="upload-mat-btn" class="btn btn-primary" type="button" data-ti="uploadMatBtn">Кітапханаға жүктеу</button>
+            </div>
+          </div>
+          <div class="panel">
+            <h2 data-ti="matListTitle">Жүктелген материалдар</h2>
+            <div id="materials-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. STUDENT ACTIVITY & QUIZ BANK -->
+      <section id="tab-activity" class="page-section">
+        <div class="page-head">
+          <div>
+            <h1 data-ti="tabActivity">Белсенділік және тест банкі</h1>
+            <p data-ti="actSub">Курс студенттерінің Game Hub белсенділігі мен пәндік тест сұрақтарын басқару.</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="panel">
+            <h2 data-ti="quizCreateTitle">Тест банкіне жаңа сұрақ қосу</h2>
+            <div class="form-stack">
+              <div>
+                <label class="field-label" for="qb-subject" data-ti="qbSubjLbl">Пән</label>
+                <select id="qb-subject" class="input"></select>
+              </div>
+              <input id="qb-question" class="input" type="text" data-ti-ph="qbQPh" placeholder="Сұрақ мәтіні..." />
+              <div class="form-grid-2">
+                <input id="qb-opt-a" class="input" type="text" placeholder="Нұсқа A" />
+                <input id="qb-opt-b" class="input" type="text" placeholder="Нұсқа B" />
+                <input id="qb-opt-c" class="input" type="text" placeholder="Нұсқа C" />
+                <input id="qb-opt-d" class="input" type="text" placeholder="Нұсқа D" />
+              </div>
+              <div class="form-grid-2">
+                <div>
+                  <label class="field-label" for="qb-correct" data-ti="qbCorrectLbl">Дұрыс жауап</label>
+                  <select id="qb-correct" class="input">
+                    <option value="0">A</option>
+                    <option value="1">B</option>
+                    <option value="2">C</option>
+                    <option value="3">D</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="qb-expl" data-ti="qbExplLbl">Түсіндірме (міндетті емес)</label>
+                  <input id="qb-expl" class="input" type="text" data-ti-ph="qbExplPh" placeholder="Неліктен бұл жауап дұрыс?" />
+                </div>
+              </div>
+              <button id="qb-add-btn" class="btn btn-primary" type="button" data-ti="qbAddBtn">Сұрақ қосу</button>
+            </div>
+            <div style="margin-top:16px;">
+              <h2 data-ti="qbBankListTitle">Пәндік сұрақтар қоры</h2>
+              <div id="quiz-bank-list"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <h2 data-ti="actStudentsTitle">Студенттердің Game Hub белсенділігі</h2>
+            <div id="activity-students-list"></div>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
-  <!-- QR MODAL -->
+  <!-- QR MODAL (SERVER PIN ATTENDANCE) -->
   <div id="qr-modal" class="modal hidden">
     <div class="modal-box">
       <h2 style="margin:0 0 4px;" data-ti="qrModalTitle">Сабаққа QR-қатысу</h2>
@@ -1177,15 +1241,85 @@
       </div>
 
       <div id="qr-pin" class="qr-code-num">4829</div>
-      <p style="margin:4px 0 14px; font-size:0.84rem;">
-        <span data-ti="qrTimeLeft">Қалған уақыт:</span> <strong id="qr-timer" style="color:var(--green-tx);">02:00</strong> ·
+      <p style="margin:4px 0 8px; font-size:0.84rem;">
+        <span data-ti="qrTimeLeft">Қалған уақыт:</span> <strong id="qr-timer" style="color:var(--green-tx);">15:00</strong> ·
         <span data-ti="qrMarked">Белгіленді:</span> <strong id="qr-scanned">0</strong>
       </p>
+      <div id="qr-checked-list" style="text-align:left; max-height:110px; overflow-y:auto; font-size:0.78rem; color:var(--text-2); margin-bottom:12px;"></div>
 
       <div style="display:flex; gap:8px; justify-content:center;">
         <button id="qr-sim-btn" class="btn btn-primary" type="button" data-ti="qrSimBtn">Қолмен +1 белгілеу</button>
         <button id="qr-close-btn" class="btn" type="button" data-ti="closeBtn">Жабу</button>
       </div>
+    </div>
+  </div>
+
+  <!-- EDIT ASSIGNMENT MODAL -->
+  <div id="edit-task-modal" class="modal hidden">
+    <div class="modal-box" style="text-align:left; max-width:480px;">
+      <h2 style="margin:0 0 12px;" data-ti="editModalTitle">Тапсырманы өңдеу</h2>
+      <div class="form-stack">
+        <input id="edit-task-id" type="hidden" />
+        <div>
+          <label class="field-label" data-ti="taskTitleLbl">Тапсырма тақырыбы</label>
+          <input id="edit-task-title" class="input" type="text" required />
+        </div>
+        <div>
+          <label class="field-label" data-ti="taskDescLbl">Сипаттама және талаптар</label>
+          <textarea id="edit-task-desc" rows="3"></textarea>
+        </div>
+        <div class="form-grid-2">
+          <div>
+            <label class="field-label" data-ti="taskDueLbl">Дедлайн күні</label>
+            <input id="edit-task-date" class="input" type="date" />
+          </div>
+          <div>
+            <label class="field-label" data-ti="taskMaxLbl">Макс. балл</label>
+            <input id="edit-task-maxscore" class="input" type="number" min="1" max="1000" />
+          </div>
+        </div>
+        <div>
+          <label class="field-label" data-ti="taskFmtLbl">Рұқсат етілген форматтар</label>
+          <input id="edit-task-formats" class="input" type="text" />
+        </div>
+        <div style="display:flex; gap:8px; justify-content:flex-end; margin-top:6px;">
+          <button id="edit-task-cancel" class="btn" type="button" data-ti="closeBtn">Жабу</button>
+          <button id="edit-task-save" class="btn btn-primary" type="button" data-ti="saveBtn">Сақтау</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ASSIGNMENT SUBMISSION STATUS MATRIX MODAL -->
+  <div id="matrix-modal" class="modal hidden">
+    <div class="modal-box" style="text-align:left; max-width:560px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px;">
+        <h2 style="margin:0;" id="matrix-title">Кто сдал задание</h2>
+        <button id="matrix-close-btn" class="btn" type="button">✕</button>
+      </div>
+      <div id="matrix-body" style="max-height:360px; overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- PASSWORD CHANGE MODAL -->
+  <div id="pw-modal" class="modal hidden">
+    <div class="modal-box" style="text-align:left; max-width:400px;">
+      <h2 style="margin:0 0 12px;" data-ti="changePwBtn">Құпиясөзді ауыстыру</h2>
+      <form id="pw-form" class="form-stack">
+        <div>
+          <label class="field-label" data-ti="pwCurLabel">Қазіргі құпиясөз</label>
+          <input id="pw-cur" class="input" type="password" minlength="4" required />
+        </div>
+        <div>
+          <label class="field-label" data-ti="pwNewLabel">Жаңа құпиясөз (кемінде 6 таңба)</label>
+          <input id="pw-new" class="input" type="password" minlength="6" required />
+        </div>
+        <p id="pw-error" style="color:var(--coral-tx); font-size:0.8rem; margin:0;"></p>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button id="pw-cancel-btn" class="btn" type="button" data-ti="closeBtn">Жабу</button>
+          <button class="btn btn-primary" type="submit" data-ti="saveBtn">Сақтау</button>
+        </div>
+      </form>
     </div>
   </div>
 
@@ -1207,6 +1341,32 @@
         tabGrading: 'Тапсырмалар мен ДЗ',
         tabScrolls: 'Сұраныстар мен кеңестер',
         tabNews: 'Топқа хабарландыру',
+        tabMaterials: 'Оқу материалдары',
+        tabActivity: 'Белсенділік және тест банкі',
+        changePwBtn: 'Құпиясөзді ауыстыру',
+        pwCurLabel: 'Қазіргі құпиясөз',
+        pwNewLabel: 'Жаңа құпиясөз (кемінде 6 таңба)',
+        saveBtn: 'Сақтау',
+        editModalTitle: 'Тапсырманы өңдеу',
+        exportCsvBtn: 'Экспорт CSV (Excel)',
+        editBtn: 'Өңдеу',
+        matrixBtn: 'Кім тапсырды',
+        matSub: 'Пәндер бойынша конспектілер мен шаблондар — PostgreSQL базасында сақталады.',
+        uploadMatTitle: 'Жаңа оқу материалын жүктеу',
+        matTitlePh: 'Материал атауы (мысалы: SQL JOIN конспект)',
+        matDescPh: 'Қысқаша сипаттама...',
+        uploadMatBtn: 'Кітапханаға жүктеу',
+        matListTitle: 'Жүктелген материалдар',
+        actSub: 'Студенттердің оқу белсенділігі мен тест сұрақтарын басқару.',
+        quizCreateTitle: 'Тест банкіне жаңа сұрақ қосу',
+        qbSubjLbl: 'Пән',
+        qbQPh: 'Сұрақ мәтіні...',
+        qbCorrectLbl: 'Дұрыс жауап',
+        qbExplLbl: 'Түсіндірме (міндетті емес)',
+        qbExplPh: 'Неліктен бұл жауап дұрыс?',
+        qbAddBtn: 'Сұрақ қосу',
+        qbBankListTitle: 'Пәндік сұрақтар қоры',
+        actStudentsTitle: 'Студенттердің Game Hub белсенділігі',
         logout: '← Шығу (Басты бет)',
         crumbRoot: 'Оқытушы кабинеті',
         openQueueBtn: 'ДЗ кезегі',
@@ -1337,6 +1497,32 @@
         tabGrading: 'Задания и проверка ДЗ',
         tabScrolls: 'Заявки и консультации',
         tabNews: 'Объявления группе',
+        tabMaterials: 'Учебные материалы',
+        tabActivity: 'Активность и тесты',
+        changePwBtn: 'Сменить пароль',
+        pwCurLabel: 'Текущий пароль',
+        pwNewLabel: 'Новый пароль (минимум 6 символов)',
+        saveBtn: 'Сохранить',
+        editModalTitle: 'Редактировать задание',
+        exportCsvBtn: 'Экспорт CSV (Excel)',
+        editBtn: 'Изменить',
+        matrixBtn: 'Кто сдал',
+        matSub: 'Конспекты, методички и шаблоны по вашим курсам — хранятся в PostgreSQL.',
+        uploadMatTitle: 'Загрузить учебный материал',
+        matTitlePh: 'Название материала (например: Конспект SQL JOIN)',
+        matDescPh: 'Краткое описание...',
+        uploadMatBtn: 'Загрузить в библиотеку',
+        matListTitle: 'Загруженные материалы',
+        actSub: 'Учебная активность студентов и управление банком вопросов для викторин.',
+        quizCreateTitle: 'Добавить вопрос в банк тестов',
+        qbSubjLbl: 'Дисциплина',
+        qbQPh: 'Текст вопроса...',
+        qbCorrectLbl: 'Правильный ответ',
+        qbExplLbl: 'Пояснение (необязательно)',
+        qbExplPh: 'Почему этот вариант верный?',
+        qbAddBtn: 'Добавить вопрос',
+        qbBankListTitle: 'Банк вопросов по курсам',
+        actStudentsTitle: 'Активность студентов в Game Hub',
         logout: '← Выйти (Главная)',
         crumbRoot: 'Кабинет преподавателя',
         openQueueBtn: 'Очередь ДЗ',
@@ -1540,6 +1726,29 @@
         newsOffSel.value = prevNewsOff;
       }
 
+      const matOffSel = document.getElementById('mat-offering');
+      if (matOffSel) {
+        const prevMat = matOffSel.value;
+        matOffSel.innerHTML = `<option value="">${esc(tr('newsAllGroups'))}</option>` +
+          offs.map((o) => `<option value="${o.id}">${esc(o.groupCode)} · ${esc(o.subjectName)}</option>`).join('');
+        if (prevMat) matOffSel.value = prevMat;
+      }
+
+      const qbSubSel = document.getElementById('qb-subject');
+      if (qbSubSel) {
+        const prevSub = qbSubSel.value;
+        const subjMap = new Map();
+        offs.forEach((o) => {
+          if (o.subjectId && !subjMap.has(o.subjectId)) {
+            subjMap.set(o.subjectId, `${o.subjectCode || ''} · ${o.subjectName}`);
+          }
+        });
+        qbSubSel.innerHTML = Array.from(subjMap.entries()).map(([id, label]) =>
+          `<option value="${id}">${esc(label)}</option>`
+        ).join('');
+        if (prevSub && subjMap.has(Number(prevSub))) qbSubSel.value = prevSub;
+      }
+
       populateTargetStudentsSelect(preserveSelection);
 
       const uniqueGroups = Array.from(new Set([
@@ -1680,6 +1889,8 @@
       grading: 'tabGrading',
       scrolls: 'tabScrolls',
       news: 'tabNews',
+      materials: 'tabMaterials',
+      activity: 'tabActivity',
     };
 
     window.switchTab = function (tabId) {
@@ -1941,10 +2152,19 @@
               ${(() => {
                 const subFiles = Array.isArray(sub.files) && sub.files.length
                   ? sub.files
-                  : ((sub.hasFile && sub.fileUrl) ? [{ fileName: sub.fileName || 'file', sizeBytes: 0, url: sub.fileUrl }] : []);
+                  : ((sub.hasFile && sub.fileUrl) ? [{ fileName: sub.fileName || 'file', mimeType: '', sizeBytes: 0, url: sub.fileUrl }] : []);
                 if (!subFiles.length) return '';
+                const isImgFile = (f) => {
+                  const mt = String(f.mimeType || '').toLowerCase();
+                  const fn = String(f.fileName || '').toLowerCase();
+                  return mt.startsWith('image/') || /\.(png|jpe?g|webp)$/i.test(fn);
+                };
+                const imgsHtml = subFiles.filter(isImgFile).map((f) =>
+                  `<a href="${esc(f.url)}" target="_blank" rel="noopener" style="display:inline-block; margin:4px 6px 4px 0;"><img src="${esc(f.url)}" alt="${esc(f.fileName)}" loading="lazy" style="max-height:110px; max-width:170px; border-radius:8px; border:1px solid var(--border-strong); object-fit:cover;" /></a>`
+                ).join('');
                 return `<div style="margin:6px 0;">
                   <small style="display:block; color:var(--muted); margin-bottom:4px;">${tLang === 'ru' ? `Прикреплённые файлы студента (${subFiles.length}):` : `Студент тіркеген файлдар (${subFiles.length}):`}</small>
+                  ${imgsHtml ? `<div style="margin-bottom:6px;">${imgsHtml}</div>` : ''}
                   <div class="t-file-pills">
                     ${subFiles.map((f) => {
                       const sz = Store.formatFileSize(f.sizeBytes);
@@ -2047,7 +2267,9 @@
             </div>
             <div style="display:flex; flex-direction:column; align-items:flex-end; gap:6px;">
               <span class="grade-pill g-b">${esc(dueLabel)}</span>
-              <div style="display:flex; gap:5px;">
+              <div style="display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end;">
+                <button class="btn" style="padding:3px 8px; font-size:0.72rem;" onclick="openAssignmentMatrix(${a.id})" type="button">${esc(tr('matrixBtn'))}</button>
+                <button class="btn" style="padding:3px 8px; font-size:0.72rem;" onclick="openEditAssignmentModal(${a.id})" type="button">${esc(tr('editBtn'))}</button>
                 <button class="btn" style="padding:3px 8px; font-size:0.72rem;" onclick="openExtraAssignmentFilesPicker(${a.id})" type="button">${esc(tr('extraFileBtn'))}</button>
                 <button class="btn btn-red" style="padding:3px 8px; font-size:0.72rem;" onclick="deleteTeacherAssignment(${a.id})" type="button">${esc(tr('deleteBtn'))}</button>
               </div>
@@ -2385,25 +2607,66 @@
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 <span class="grade-pill g-f">${s.att === 'a' ? tr('absentTxt') : '< 70'}</span>
                 <button class="btn" style="padding:4px 8px; font-size:0.73rem;" onclick="openPersonalTask(${s.offeringId || 0},${s.studentId || 0})" type="button">${esc(tr('personalHwBtn'))}</button>
-                <button class="btn" style="padding:4px 8px; font-size:0.73rem;" onclick="notifyRiskStudent('${esc(s.name)}','${esc(s.email || '')}')" type="button">${esc(tr('notifyBtn'))}</button>
+                <button class="btn" style="padding:4px 8px; font-size:0.73rem;" onclick="notifyRiskStudent(${s.studentId || 0},'${esc(s.name)}','${esc(s.email || '')}')" type="button">${esc(tr('notifyBtn'))}</button>
               </div>
             </div>
           `).join('')
         : `<p style="color:var(--green-tx); font-size:0.84rem; margin:0;">${tr('allGood')}</p>`;
+
+      renderTeacherTodaySchedule();
     }
 
-    window.notifyRiskStudent = function (name, email) {
-      const teacherName = document.getElementById('teacher-name').textContent || 'Данияр Әбілов';
-      Store.sendStudentAlert(
-        email,
-        name,
-        `Оқытушыдан ескерту (${teacherName})`,
-        `Уведомление от преподавателя (${teacherName})`,
-        'Үлгерім немесе қатысу бойынша В-304 кабинетіндегі кеңеске (Office Hours) келуіңізді сұраймын.',
-        'Приглашаю на консультацию (Office Hours, каб. В-304) по вопросам посещаемости и текущего рейтинга.'
-      );
+    function renderTeacherTodaySchedule() {
+      const box = document.getElementById('teacher-today-schedule');
+      if (!box) return;
+      const schedule = Store.getServerSchedule();
+      if (!Array.isArray(schedule) || !schedule.length) {
+        box.innerHTML = `<p style="color:var(--muted); font-size:0.84rem; margin:6px 0;">${tLang === 'ru' ? 'Расписание не найдено.' : 'Сабақ кестесі табылмады.'}</p>`;
+        return;
+      }
+      const now = new Date();
+      const todayDow = now.getDay() === 0 ? 7 : now.getDay();
+      const dayNamesRu = { 1: 'Пн', 2: 'Вт', 3: 'Ср', 4: 'Чт', 5: 'Пт', 6: 'Сб', 7: 'Вс' };
+      const dayNamesKk = { 1: 'Дс', 2: 'Сс', 3: 'Ср', 4: 'Бс', 5: 'Жм', 6: 'Сб', 7: 'Жк' };
+      const todayList = schedule.filter((s) => s.dayOfWeek === todayDow);
+      const list = todayList.length ? todayList : schedule.slice(0, 4);
+      const curMins = now.getHours() * 60 + now.getMinutes();
+
+      box.innerHTML = list.map((s) => {
+        const st = String(s.startTime || '').slice(0, 5);
+        const en = String(s.endTime || '').slice(0, 5);
+        const [sh, sm] = st.split(':').map(Number);
+        const [eh, em] = en.split(':').map(Number);
+        const isNow = todayList.length && curMins >= (sh * 60 + sm) && curMins <= (eh * 60 + em);
+        const dayLbl = (tLang === 'ru' ? dayNamesRu : dayNamesKk)[s.dayOfWeek] || '';
+        return `
+          <div class="list-item">
+            <div>
+              <strong>${todayList.length ? '' : `${dayLbl} · `}${esc(st)}–${esc(en)} · ${esc(s.subjectName)}</strong>
+              <small>${tLang === 'ru' ? 'Группа' : 'Топ'}: ${esc(s.groupCode)} · ${esc(s.room)} · ${esc(s.lessonType)}</small>
+            </div>
+            <span class="grade-pill ${isNow ? 'g-a' : 'g-b'}">${isNow ? esc(tr('nowTag')) : esc(dayLbl || tr('nextTag'))}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.notifyRiskStudent = async function (studentId, name, email) {
+      const teacherName = document.getElementById('teacher-name').textContent || 'Преподаватель';
+      const titleRu = `Уведомление от преподавателя (${teacherName})`;
+      const bodyRu = 'Приглашаю на консультацию (Office Hours) по вопросам посещаемости и текущего рейтинга.';
+      if (studentId && Store.getCurrentUser()?.serverBacked) {
+        const res = await Store.teacherSendAlertServer(studentId, titleRu, bodyRu);
+        if (!res.ok) return toast(res.message || 'Ошибка отправки уведомления');
+      } else {
+        Store.sendStudentAlert(
+          email, name,
+          `Оқытушыдан ескерту (${teacherName})`, titleRu,
+          'Үлгерім немесе қатысу бойынша кеңеске (Office Hours) келуіңізді сұраймын.', bodyRu
+        );
+      }
       toast(tLang === 'ru'
-        ? `Уведомление отправлено студенту ${name}`
+        ? `Уведомление отправлено в кабинет ${name}`
         : `${name} жеке кабинетіне ескерту жіберілді`);
     };
 
@@ -2414,28 +2677,72 @@
       renderScrolls();
       renderConsultations();
       renderNews();
+      renderMaterials();
+      renderActivityAndQuizBank();
     }
 
-    // QR-перекличка
+    // ==================== PIN ATTENDANCE (SERVER LIVE SYNC) ====================
     let qrInterval = null;
-    let qrSec = 120;
+    let qrPollInterval = null;
+    let qrSec = 900;
     const qrModal = document.getElementById('qr-modal');
 
-    document.getElementById('open-qr-btn').addEventListener('click', () => {
-      qrSec = 120;
-      const sess = Store.startAttendanceSession(currentGroup, 180);
-      const scannedCount = getStudents().filter((s) => s.att === 'p').length;
+    function renderCheckedInList(checkedStudents) {
+      const listEl = document.getElementById('qr-checked-list');
+      if (!listEl) return;
+      if (!Array.isArray(checkedStudents) || !checkedStudents.length) {
+        listEl.innerHTML = `<span style="color:var(--muted);">${tLang === 'ru' ? 'Ожидание отметок студентов по PIN-коду...' : 'Студенттердің PIN арқылы белгіленуі күтілуде...'}</span>`;
+        return;
+      }
+      listEl.innerHTML = checkedStudents.map((st) =>
+        `<div style="padding:3px 0; border-bottom:1px solid var(--border);">✓ ${esc(st.studentName)}</div>`
+      ).join('');
+    }
+
+    document.getElementById('open-qr-btn').addEventListener('click', async () => {
+      const offId = getStudents()[0]?.offeringId || getAvailableOfferings()[0]?.id || 1;
       document.getElementById('qr-group-label').textContent = DICT[tLang].qrGroup(currentGroup);
-      document.getElementById('qr-pin').textContent = sess.pin;
-      document.getElementById('qr-scanned').textContent = scannedCount;
+      let activeSession = null;
+      if (Store.getCurrentUser()?.serverBacked) {
+        const res = await Store.teacherStartAttSessionServer(offId, 15);
+        if (res.ok && res.session) {
+          activeSession = res.session;
+        }
+      }
+      if (activeSession) {
+        const expMs = new Date(activeSession.expiresAt).getTime() - Date.now();
+        qrSec = Math.max(60, Math.round(expMs / 1000));
+        document.getElementById('qr-pin').textContent = activeSession.pinCode;
+        document.getElementById('qr-scanned').textContent = String((activeSession.checkedInStudents || []).length);
+        renderCheckedInList(activeSession.checkedInStudents || []);
+      } else {
+        qrSec = 180;
+        const sess = Store.startAttendanceSession(currentGroup, 180);
+        document.getElementById('qr-pin').textContent = sess.pin;
+        document.getElementById('qr-scanned').textContent = String(getStudents().filter((s) => s.att === 'p').length);
+        renderCheckedInList([]);
+      }
+
       qrModal.classList.remove('hidden');
       clearInterval(qrInterval);
+      clearInterval(qrPollInterval);
       qrInterval = setInterval(() => {
         if (qrSec > 0) qrSec--;
         const m = String(Math.floor(qrSec / 60)).padStart(2, '0');
         const s = String(qrSec % 60).padStart(2, '0');
         document.getElementById('qr-timer').textContent = `${m}:${s}`;
       }, 1000);
+
+      if (Store.getCurrentUser()?.serverBacked) {
+        qrPollInterval = setInterval(async () => {
+          if (qrModal.classList.contains('hidden')) return;
+          const latest = await Store.teacherFetchAttSessionServer(offId);
+          if (latest) {
+            document.getElementById('qr-scanned').textContent = String((latest.checkedInStudents || []).length);
+            renderCheckedInList(latest.checkedInStudents || []);
+          }
+        }, 3000);
+      }
     });
 
     document.getElementById('qr-sim-btn').addEventListener('click', () => {
@@ -2454,7 +2761,237 @@
 
     document.getElementById('qr-close-btn').addEventListener('click', () => {
       clearInterval(qrInterval);
+      clearInterval(qrPollInterval);
       qrModal.classList.add('hidden');
+      void refreshFromServer();
+    });
+
+    // ==================== EDIT ASSIGNMENT & SUBMISSION MATRIX ====================
+    const editModal = document.getElementById('edit-task-modal');
+    const matrixModal = document.getElementById('matrix-modal');
+
+    window.openEditAssignmentModal = function (id) {
+      const a = (teacherAssignments || []).find((x) => Number(x.id) === Number(id));
+      if (!a) return toast(tLang === 'ru' ? 'Редактирование доступно в онлайн-режиме' : 'Өңдеу сервермен қосылғанда қолжетімді');
+      document.getElementById('edit-task-id').value = String(a.id);
+      document.getElementById('edit-task-title').value = a.title || '';
+      document.getElementById('edit-task-desc').value = a.description || '';
+      document.getElementById('edit-task-date').value = a.dueAt ? String(a.dueAt).slice(0, 10) : '';
+      document.getElementById('edit-task-maxscore').value = String(a.maxScore || 100);
+      document.getElementById('edit-task-formats').value = a.allowedFormats || 'PDF,PY,DOCX,ZIP';
+      editModal.classList.remove('hidden');
+    };
+
+    document.getElementById('edit-task-cancel').addEventListener('click', () => editModal.classList.add('hidden'));
+    document.getElementById('edit-task-save').addEventListener('click', async () => {
+      const id = Number(document.getElementById('edit-task-id').value);
+      const res = await Store.teacherEditAssignmentServer(id, {
+        title: document.getElementById('edit-task-title').value,
+        description: document.getElementById('edit-task-desc').value,
+        dueDateStr: document.getElementById('edit-task-date').value,
+        maxScore: document.getElementById('edit-task-maxscore').value,
+        allowedFormats: document.getElementById('edit-task-formats').value,
+      });
+      if (!res.ok) return toast(res.message || 'Ошибка сохранения');
+      editModal.classList.add('hidden');
+      teacherAssignments = Store.getTeacherAssignmentsCache();
+      renderAll();
+      toast(tLang === 'ru' ? 'Задание обновлено!' : 'Тапсырма жаңартылды!');
+    });
+
+    window.openAssignmentMatrix = async function (id) {
+      const a = (teacherAssignments || []).find((x) => Number(x.id) === Number(id));
+      document.getElementById('matrix-title').textContent = `${a ? a.title : 'Задание'} — ${tr('matrixBtn')}`;
+      const bodyEl = document.getElementById('matrix-body');
+      bodyEl.innerHTML = `<p style="color:var(--muted);">${tLang === 'ru' ? 'Загрузка ведомости...' : 'Тізім жүктелуде...'}</p>`;
+      matrixModal.classList.remove('hidden');
+
+      const rows = await Store.teacherFetchAssignmentStatusServer(id);
+      if (!rows.length) {
+        bodyEl.innerHTML = `<p style="color:var(--muted);">${tLang === 'ru' ? 'Нет данных о студентах.' : 'Студенттер дерегі жоқ.'}</p>`;
+        return;
+      }
+      const stLabels = {
+        GRADED: { cls: 'g-a', txt: tLang === 'ru' ? 'Оценено' : 'Бағаланды' },
+        SUBMITTED: { cls: 'g-b', txt: tLang === 'ru' ? 'Сдано (ждёт проверки)' : 'Тапсырылды' },
+        RETURNED: { cls: 'g-c', txt: tLang === 'ru' ? 'На доработке' : 'Қайтарылды' },
+        OVERDUE: { cls: 'g-f', txt: tLang === 'ru' ? 'Просрочено (не сдал)' : 'Мерзімі өтті' },
+        NOT_SUBMITTED: { cls: 'g-c', txt: tLang === 'ru' ? 'Не сдано' : 'Тапсырылмаған' },
+      };
+      bodyEl.innerHTML = `<table>
+        <thead><tr><th>${esc(tr('colStudent'))}</th><th>${tLang === 'ru' ? 'Статус' : 'Мәртебе'}</th><th>${tLang === 'ru' ? 'Файлы / Балл' : 'Файлдар / Балл'}</th></tr></thead>
+        <tbody>
+          ${rows.map((r) => {
+            const st = stLabels[r.status] || { cls: 'g-c', txt: r.status };
+            return `<tr>
+              <td><strong>${esc(r.studentName)}</strong></td>
+              <td><span class="grade-pill ${st.cls}">${esc(st.txt)}</span></td>
+              <td class="mono-num">${r.filesCount || 0} ф.${r.score !== null && r.score !== undefined ? ` · ${r.score} б.` : ''}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>`;
+    };
+    document.getElementById('matrix-close-btn').addEventListener('click', () => matrixModal.classList.add('hidden'));
+
+    // ==================== CSV EXPORT ====================
+    document.getElementById('export-csv-btn').addEventListener('click', () => {
+      const students = getStudents();
+      if (!students.length) return toast(tLang === 'ru' ? 'Нет строк для экспорта' : 'Экспортқа дерек жоқ');
+      const attNames = { p: 'Присутствовал', l: 'Опоздал', a: 'Пропуск' };
+      const lines = [
+        ['Студент', 'Группа', 'Предмет', 'Посещаемость', 'РК1', 'РК2', 'Экзамен/Итог', 'Средний балл'].join(';'),
+        ...students.map((s) => [
+          `"${String(s.name).replace(/"/g, '""')}"`,
+          `"${String(s.groupCode || currentGroup)}"`,
+          `"${String(s.subjectName || '')}"`,
+          `"${attNames[s.att] || s.att}"`,
+          s.l1, s.l2, s.rk, calcAvg(s),
+        ].join(';')),
+      ];
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `smartstudent_journal_${String(currentGroup).replace(/\s+/g, '_')}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast(tLang === 'ru' ? 'Ведомость выгружена в CSV' : 'Ведомость CSV форматында жүктелді');
+    });
+
+    // ==================== MATERIALS LIBRARY CRUD ====================
+    function renderMaterials() {
+      const wrap = document.getElementById('materials-list');
+      if (!wrap) return;
+      const list = Store.getServerMaterials();
+      if (!Array.isArray(list) || !list.length) {
+        wrap.innerHTML = `<p style="color:var(--muted); font-size:0.84rem;">${tLang === 'ru' ? 'Материалы пока не загружены.' : 'Материалдар әзірге жоқ.'}</p>`;
+        return;
+      }
+      wrap.innerHTML = list.map((m) => `
+        <div class="list-item" style="align-items:flex-start;">
+          <div style="flex:1; min-width:160px;">
+            <span class="scope-tag-group">${esc(m.subjectCode)} · ${esc(m.groupCode)}</span>
+            <strong style="display:block; margin-top:4px;">${esc(m.title)}</strong>
+            <small style="display:block; color:var(--text-2);">${esc(m.description)}</small>
+            <small style="display:block; margin-top:3px;">${esc(m.fileName)} (${esc(Store.formatFileSize(m.sizeBytes))})</small>
+          </div>
+          <div style="display:flex; gap:6px;">
+            <a class="btn" style="padding:4px 8px; font-size:0.74rem;" href="${esc(m.url)}" target="_blank" rel="noopener">⬇</a>
+            ${m.canDelete ? `<button class="btn btn-red" style="padding:4px 8px; font-size:0.74rem;" onclick="deleteTeacherMaterial(${m.id})" type="button">${esc(tr('deleteBtn'))}</button>` : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('upload-mat-btn').addEventListener('click', async () => {
+      const title = document.getElementById('mat-title').value.trim();
+      const desc = document.getElementById('mat-desc').value.trim();
+      const offId = document.getElementById('mat-offering').value;
+      const fileInput = document.getElementById('mat-file');
+      const file = fileInput.files?.[0];
+      if (!title) return toast(tLang === 'ru' ? 'Введите название материала' : 'Материал атауын енгізіңіз');
+      if (!file) return toast(tLang === 'ru' ? 'Выберите файл для загрузки' : 'Файл таңдаңыз');
+      const res = await Store.teacherCreateMaterialServer({ offeringId: offId || null, title, description: desc, file });
+      if (!res.ok) return toast(res.message || 'Ошибка загрузки материала');
+      document.getElementById('mat-title').value = '';
+      document.getElementById('mat-desc').value = '';
+      fileInput.value = '';
+      renderMaterials();
+      toast(tLang === 'ru' ? 'Материал опубликован в библиотеке!' : 'Материал кітапханаға жүктелді!');
+    });
+
+    window.deleteTeacherMaterial = async function (id) {
+      const res = await Store.teacherDeleteMaterialServer(id);
+      if (!res.ok) return toast(res.message || 'Ошибка удаления');
+      renderMaterials();
+      toast(tLang === 'ru' ? 'Материал удалён' : 'Материал өшірілді');
+    };
+
+    // ==================== STUDENT ACTIVITY & QUIZ BANK ====================
+    function renderActivityAndQuizBank() {
+      const act = Store.getTeacherActivityCache();
+      const stListEl = document.getElementById('activity-students-list');
+      const qbListEl = document.getElementById('quiz-bank-list');
+      if (!stListEl || !qbListEl) return;
+
+      const students = act?.students || [];
+      stListEl.innerHTML = students.length
+        ? students.map((st) => `
+            <div class="list-item">
+              <div>
+                <strong>#${st.rank} ${esc(st.fullName)}</strong>
+                <small style="display:block;">${esc(st.groupCode)} · LVL ${st.level} · ${st.xp} XP</small>
+              </div>
+              <span class="grade-pill g-a">${st.crowns} кр</span>
+            </div>
+          `).join('')
+        : `<p style="color:var(--muted); font-size:0.84rem;">${tLang === 'ru' ? 'Данные активности загрузятся после синхронизации.' : 'Белсенділік деректері синхрондаудан кейін көрінеді.'}</p>`;
+
+      const questions = act?.questions || [];
+      qbListEl.innerHTML = questions.length
+        ? questions.map((q) => `
+            <div class="list-item" style="align-items:flex-start;">
+              <div style="flex:1;">
+                <span class="scope-tag-group">${esc(q.subjectCode)} · ${esc(q.subjectName)}</span>
+                <strong style="display:block; margin-top:4px;">${esc(q.questionText)}</strong>
+                <small style="display:block; color:var(--green-tx);">✓ ${esc(q.options?.[q.correctIndex] || '')}</small>
+              </div>
+              <button class="btn btn-red" style="padding:3px 8px; font-size:0.72rem;" onclick="deleteQuizQuestionTeacher(${q.id})" type="button">${esc(tr('deleteBtn'))}</button>
+            </div>
+          `).join('')
+        : `<p style="color:var(--muted); font-size:0.84rem;">${tLang === 'ru' ? 'Вопросы пока не добавлены.' : 'Сұрақтар әзірге жоқ.'}</p>`;
+    }
+
+    document.getElementById('qb-add-btn').addEventListener('click', async () => {
+      const subjectId = Number(document.getElementById('qb-subject').value);
+      const questionText = document.getElementById('qb-question').value.trim();
+      const optionA = document.getElementById('qb-opt-a').value.trim();
+      const optionB = document.getElementById('qb-opt-b').value.trim();
+      const optionC = document.getElementById('qb-opt-c').value.trim();
+      const optionD = document.getElementById('qb-opt-d').value.trim();
+      const correctIndex = Number(document.getElementById('qb-correct').value || 0);
+      const explanation = document.getElementById('qb-expl').value.trim();
+      if (!subjectId || !questionText || !optionA || !optionB || !optionC || !optionD) {
+        return toast(tLang === 'ru' ? 'Заполните вопрос и все 4 варианта ответа' : 'Сұрақ пен барлық 4 нұсқаны толтырыңыз');
+      }
+      const res = await Store.teacherCreateQuizQuestionServer({
+        subjectId, questionText, optionA, optionB, optionC, optionD, correctIndex, explanation,
+      });
+      if (!res.ok) return toast(res.message || 'Ошибка добавления вопроса');
+      ['qb-question', 'qb-opt-a', 'qb-opt-b', 'qb-opt-c', 'qb-opt-d', 'qb-expl'].forEach((id) => {
+        document.getElementById(id).value = '';
+      });
+      renderActivityAndQuizBank();
+      toast(tLang === 'ru' ? 'Вопрос добавлен в банк тестов!' : 'Сұрақ тест банкіне қосылды!');
+    });
+
+    window.deleteQuizQuestionTeacher = async function (id) {
+      const res = await Store.teacherDeleteQuizQuestionServer(id);
+      if (!res.ok) return toast(res.message || 'Вы можете удалять только созданные вами вопросы');
+      renderActivityAndQuizBank();
+      toast(tLang === 'ru' ? 'Вопрос удалён' : 'Сұрақ өшірілді');
+    };
+
+    // ==================== TEACHER PASSWORD CHANGE ====================
+    const tPwModal = document.getElementById('pw-modal');
+    const tPwErr = document.getElementById('pw-error');
+    document.getElementById('open-pw-btn').addEventListener('click', () => {
+      tPwErr.textContent = '';
+      document.getElementById('pw-cur').value = '';
+      document.getElementById('pw-new').value = '';
+      tPwModal.classList.remove('hidden');
+    });
+    document.getElementById('pw-cancel-btn').addEventListener('click', () => tPwModal.classList.add('hidden'));
+    document.getElementById('pw-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      tPwErr.textContent = '';
+      const res = await Store.apiChangePassword(document.getElementById('pw-cur').value, document.getElementById('pw-new').value);
+      if (!res.ok) { tPwErr.textContent = res.message || 'Ошибка'; return; }
+      tPwModal.classList.add('hidden');
+      toast(tLang === 'ru' ? 'Пароль обновлён!' : 'Құпиясөз жаңартылды!');
     });
 
     document.getElementById('teacher-logout-link').addEventListener('click', async (e) => {

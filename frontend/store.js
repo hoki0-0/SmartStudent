@@ -18,6 +18,10 @@ window.SmartStore = (function () {
     SERVER_SCHEDULE: 'smartstudent_server_schedule_v1',
     SERVER_TRANSCRIPT: 'smartstudent_server_transcript_v1',
     SERVER_LEADERBOARD: 'smartstudent_server_lb_v1',
+    SERVER_TEACHERS: 'smartstudent_server_teachers_v1',
+    SERVER_MATERIALS: 'smartstudent_server_materials_v1',
+    SERVER_ALERTS: 'smartstudent_server_alerts_v1',
+    TEACHER_ACTIVITY: 'smartstudent_teacher_activity_v1',
     ALERTS: 'smartstudent_alerts_v1',
     ATT_SESSION: 'smartstudent_att_session_v1',
     THEME: 'smartstudent-theme',
@@ -26,9 +30,9 @@ window.SmartStore = (function () {
 
   // Резервные записи только для автономного режима без сети
   const ACCOUNTS = [
-    { email: 'nurbi@arqa.edu.kz', pass: 'Student123!', role: 'student', name: 'Нұрби Шамшиден', group: '2ПО-225', course: '2-курс', gpa: 3.85, cardNumber: 'ARQA-2026-0148' },
-    { email: 'aidana@arqa.edu.kz', pass: 'Student123!', role: 'student', name: 'Айдана Сәрсен', group: 'IT-24-2', course: '2-курс', gpa: 3.80, cardNumber: 'ARQA-2026-0210' },
-    { email: 'alikhan@arqa.edu.kz', pass: 'Student123!', role: 'student', name: 'Әлихан Болат', group: '2ПО-225', course: '2-курс', gpa: 3.10, cardNumber: 'ARQA-2026-0149' },
+    { email: 'nurbi@arqa.edu.kz', pass: 'Student123!', role: 'student', name: 'Нұрби Шамшиден', group: '2ПО-225', course: '2-курс', gpa: 3.85, cardNumber: 'ST-2026-0148' },
+    { email: 'aidana@arqa.edu.kz', pass: 'Student123!', role: 'student', name: 'Айдана Сәрсен', group: 'IT-24-2', course: '2-курс', gpa: 3.80, cardNumber: 'ST-2026-0210' },
+    { email: 'alikhan@arqa.edu.kz', pass: 'Student123!', role: 'student', name: 'Әлихан Болат', group: '2ПО-225', course: '2-курс', gpa: 3.10, cardNumber: 'ST-2026-0149' },
     { email: 'teacher@arqa.edu.kz', pass: 'Teacher123!', role: 'teacher', name: 'Данияр Әбілов', group: 'IT кафедрасы', title: 'ағай' },
     { email: 'omarova@arqa.edu.kz', pass: 'Teacher123!', role: 'teacher', name: 'Айсұлу Омарова', group: 'Математика кафедрасы', title: 'апай' },
   ];
@@ -219,7 +223,7 @@ window.SmartStore = (function () {
       name: dto.fullName,
       group: dto.groupCode || (isAisulu ? 'Математика кафедрасы' : 'IT кафедрасы'),
       course: dto.courseYear ? `${dto.courseYear}-курс` : '2-курс',
-      cardNumber: dto.studentCardNumber || 'ARQA-2026-0148',
+      cardNumber: dto.studentCardNumber || 'ST-2026-0148',
       title: isAisulu ? 'апай' : 'ағай',
       gpa: 3.85,
       serverBacked: true,
@@ -315,7 +319,7 @@ window.SmartStore = (function () {
         name: (fullName || 'Студент').trim(),
         group: groupCode || '2ПО-225',
         course: '2-курс',
-        cardNumber: 'ARQA-2026-1099',
+        cardNumber: 'ST-2026-1099',
         gpa: 0,
         serverBacked: false,
       };
@@ -352,6 +356,21 @@ window.SmartStore = (function () {
     setCurrentUser(null);
   }
 
+  async function apiChangePassword(currentPassword, newPassword) {
+    if (!hasServerEndpoint() || !getCurrentUser()?.serverBacked) {
+      return { ok: false, message: 'Смена пароля доступна только при подключении к серверу' };
+    }
+    try {
+      const res = await apiRequest('/api/auth/change-password', {
+        method: 'POST',
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      return { ok: true, message: res?.message || 'Пароль успешно изменён' };
+    } catch (err) {
+      return { ok: false, message: err.message || 'Не удалось изменить пароль' };
+    }
+  }
+
   // ==================== STUDENT SERVER DATA HYDRATION ====================
   function formatDaysLeft(dueIso) {
     if (!dueIso) return { kk: 'Ашық', ru: 'Открыто', dueKk: '', dueRu: '' };
@@ -368,12 +387,15 @@ window.SmartStore = (function () {
   async function syncStudentFromServer() {
     if (!hasServerEndpoint()) return false;
     try {
-      const [dash, journal, assignments, transcript, ghSummary] = await Promise.all([
+      const [dash, journal, assignments, transcript, ghSummary, alerts, materials, teachers] = await Promise.all([
         apiRequest('/api/dashboard'),
         apiRequest('/api/journal'),
         apiRequest('/api/assignments'),
         apiRequest('/api/transcript'),
         apiRequest('/api/gamehub/summary'),
+        apiRequest('/api/alerts').catch(() => []),
+        apiRequest('/api/materials').catch(() => []),
+        apiRequest('/api/teachers').catch(() => []),
       ]);
 
       const cur = getCurrentUser();
@@ -381,12 +403,20 @@ window.SmartStore = (function () {
         ...(cur || {}),
         ...mapServerUser(dash.user),
         gpa: Number(dash.cumulativeGpa || 0),
+        hasGoldFrame: Boolean(ghSummary?.profile?.hasGoldFrame),
+        activeTitle: ghSummary?.profile?.activeTitle || null,
       };
       setCurrentUser(updatedUser);
 
       writeJSON(KEYS.SERVER_SCHEDULE, dash.todaySchedule || []);
       writeJSON(KEYS.SERVER_JOURNAL, journal || []);
       writeJSON(KEYS.SERVER_TRANSCRIPT, transcript || null);
+      writeJSON(KEYS.SERVER_ALERTS, Array.isArray(alerts) ? alerts : []);
+      writeJSON(KEYS.SERVER_MATERIALS, (Array.isArray(materials) ? materials : []).map((m) => ({
+        ...m,
+        url: buildApiUrl(m.downloadUrl),
+      })));
+      writeJSON(KEYS.SERVER_TEACHERS, Array.isArray(teachers) ? teachers : []);
 
       const mappedTasks = (assignments || []).map((a) => {
         const dl = formatDaysLeft(a.dueAt);
@@ -485,7 +515,9 @@ window.SmartStore = (function () {
           lvl: ghSummary.profile.level,
           gold: ghSummary.profile.crowns,
           boughtItems: mergedBought,
-          hasGoldFrame: localGh.hasGoldFrame || mergedBought.some((x) => String(x).toLowerCase().includes('рамка')),
+          hasGoldFrame: Boolean(ghSummary.profile.hasGoldFrame),
+          activeTitle: ghSummary.profile.activeTitle || null,
+          streakClaimedToday: Boolean(ghSummary.profile.streakClaimedToday),
         };
         writeJSON(getGameHubKey(updatedUser.email), nextGh);
         localStorage.setItem('smartstudent_streak_days', String(ghSummary.profile.streakDays || 1));
@@ -545,10 +577,15 @@ window.SmartStore = (function () {
     }
   }
 
-  async function bookConsultationOnServer(teacherName, slotLabel, question) {
+  async function bookConsultationOnServer(teacherIdOrName, slotLabel, question) {
     const user = getCurrentUser();
     if (!hasServerEndpoint() || !user || !user.serverBacked) return { ok: true, offline: true };
-    const teacherId = String(teacherName || '').includes('Омарова') ? 5 : 4;
+    let teacherId = Number(teacherIdOrName);
+    if (!teacherId || Number.isNaN(teacherId)) {
+      const list = readJSON(KEYS.SERVER_TEACHERS, []);
+      const found = list.find((t) => t.fullName === teacherIdOrName || (t.fullName && teacherIdOrName && t.fullName.includes(teacherIdOrName)));
+      teacherId = found ? found.id : (String(teacherIdOrName || '').includes('Омарова') ? 5 : 4);
+    }
     try {
       await apiRequest('/api/consultations', {
         method: 'POST',
@@ -564,6 +601,34 @@ window.SmartStore = (function () {
     }
   }
 
+  async function submitAttendancePinServer(pinCode) {
+    const user = getCurrentUser();
+    if (!hasServerEndpoint() || !user?.serverBacked) {
+      const res = markAttendanceByPin(user?.email, user?.name, user?.group, pinCode);
+      return { ok: res.ok, offline: true, reason: res.reason };
+    }
+    try {
+      const resp = await apiRequest('/api/attendance/check-in', {
+        method: 'POST',
+        body: JSON.stringify({ pinCode: String(pinCode || '').trim() }),
+      });
+      await syncStudentFromServer();
+      return { ok: true, data: resp };
+    } catch (err) {
+      return { ok: false, message: err.message || 'Неверный или истёкший PIN-код' };
+    }
+  }
+
+  async function markAlertsReadServer() {
+    const user = getCurrentUser();
+    if (!hasServerEndpoint() || !user?.serverBacked) return;
+    try {
+      await apiRequest('/api/alerts/read-all', { method: 'POST' });
+      const list = readJSON(KEYS.SERVER_ALERTS, []).map((a) => ({ ...a, read: true }));
+      writeJSON(KEYS.SERVER_ALERTS, list);
+    } catch { /* ignore */ }
+  }
+
   // ==================== TEACHER SERVER DATA HYDRATION & ACTIONS ====================
   async function syncTeacherFromServer() {
     if (!hasServerEndpoint()) return null;
@@ -571,13 +636,16 @@ window.SmartStore = (function () {
       const me = await checkServerSession();
       if (!me || me.role !== 'teacher') return null;
 
-      const [offerings, teacherAssignments, allSubs, extensions, consultations, anns] = await Promise.all([
+      const [offerings, teacherAssignments, allSubs, extensions, consultations, anns, schedule, materials, activity] = await Promise.all([
         apiRequest('/api/teacher/offerings'),
         apiRequest('/api/teacher/assignments'),
         apiRequest('/api/teacher/submissions'),
         apiRequest('/api/teacher/extensions'),
         apiRequest('/api/consultations'),
         apiRequest('/api/announcements'),
+        apiRequest('/api/schedule').catch(() => []),
+        apiRequest('/api/materials').catch(() => []),
+        apiRequest('/api/teacher/gamehub/activity').catch(() => null),
       ]);
 
       const normalizedTeacherAssignments = (teacherAssignments || []).map((a) => ({
@@ -630,6 +698,7 @@ window.SmartStore = (function () {
         const subFiles = (s.files || []).map((f) => ({
           id: f.id,
           fileName: f.fileName,
+          mimeType: f.mimeType || '',
           sizeBytes: f.sizeBytes || 0,
           url: buildApiUrl(f.downloadUrl),
         }));
@@ -690,7 +759,14 @@ window.SmartStore = (function () {
         })));
       }
 
-      return { offerings, groupsMap, submissions: mappedSubs, assignments: teacherAssignments };
+      writeJSON(KEYS.SERVER_SCHEDULE, Array.isArray(schedule) ? schedule : []);
+      writeJSON(KEYS.SERVER_MATERIALS, (Array.isArray(materials) ? materials : []).map((m) => ({
+        ...m,
+        url: buildApiUrl(m.downloadUrl),
+      })));
+      if (activity) writeJSON(KEYS.TEACHER_ACTIVITY, activity);
+
+      return { offerings, groupsMap, submissions: mappedSubs, assignments: teacherAssignments, schedule, materials, activity };
     } catch {
       return null;
     }
@@ -894,29 +970,157 @@ window.SmartStore = (function () {
     } catch { /* ignore */ }
   }
 
-  // ==================== GAME HUB SERVER SYNC ====================
-  async function syncGameHubRewardDelta(xpAdd, crownsDelta) {
+  // ==================== V7 DAILY TOOL TEACHER & GAME HUB SERVER CALLS ====================
+  function getServerTeachers() { return readJSON(KEYS.SERVER_TEACHERS, []); }
+  function getServerMaterials() { return readJSON(KEYS.SERVER_MATERIALS, []); }
+  function getServerAlerts() { return readJSON(KEYS.SERVER_ALERTS, []); }
+  function getTeacherActivityCache() { return readJSON(KEYS.TEACHER_ACTIVITY, null); }
+
+  async function teacherEditAssignmentServer(assignmentId, payload) {
     const user = getCurrentUser();
-    if (!hasServerEndpoint() || !user?.serverBacked || user.role !== 'student') return null;
-    if (xpAdd === 0 && crownsDelta === 0) return null;
-    const safeXp = Math.max(0, Math.min(500, Math.round(xpAdd)));
-    const safeCrowns = Math.max(-500, Math.min(500, Math.round(crownsDelta)));
+    if (!hasServerEndpoint() || !user?.serverBacked || !assignmentId) return { ok: true, offline: true };
+    const { title, description, dueDateStr, maxScore, allowedFormats } = payload;
+    let dueIso;
+    if (dueDateStr && dueDateStr.includes('T')) {
+      dueIso = new Date(dueDateStr).toISOString();
+    } else if (dueDateStr && /^\d{4}-\d{2}-\d{2}$/.test(dueDateStr)) {
+      dueIso = `${dueDateStr}T18:00:00Z`;
+    } else {
+      dueIso = new Date(Date.now() + 5 * 86400000).toISOString();
+    }
     try {
-      const profile = await apiRequest('/api/gamehub/reward', {
-        method: 'POST',
-        body: JSON.stringify({ xpAdd: safeXp, crownsDelta: safeCrowns }),
+      const updated = await apiRequest(`/api/teacher/assignments/${assignmentId}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          title: (title || '').trim(),
+          description: (description || '').trim() || 'Ознакомьтесь с требованиями задания и прикрепите решение.',
+          dueAt: dueIso,
+          maxScore: Math.max(1, Math.min(1000, Number(maxScore) || 100)),
+          allowedFormats: (allowedFormats || 'PDF,PY,DOCX,ZIP,PNG,JPG,SQL,TXT').trim(),
+        }),
       });
-      if (profile) {
-        const curGh = getGameHubState(user.email);
-        curGh.xp = profile.xp;
-        curGh.lvl = profile.level;
-        curGh.gold = profile.crowns;
-        writeJSON(getGameHubKey(user.email), curGh);
-      }
-      return profile;
+      await syncTeacherFromServer();
+      return { ok: true, assignment: updated };
+    } catch (err) {
+      return { ok: false, message: err.message };
+    }
+  }
+
+  async function teacherFetchAssignmentStatusServer(assignmentId) {
+    if (!hasServerEndpoint() || !getCurrentUser()?.serverBacked || !assignmentId) return [];
+    try {
+      return await apiRequest(`/api/teacher/assignments/${assignmentId}/status`);
+    } catch {
+      return [];
+    }
+  }
+
+  async function teacherStartAttSessionServer(offeringId, durationMinutes = 15) {
+    const user = getCurrentUser();
+    if (!hasServerEndpoint() || !user?.serverBacked || !offeringId) return { ok: false, offline: true };
+    try {
+      const session = await apiRequest(`/api/teacher/offerings/${offeringId}/attendance-session?durationMinutes=${durationMinutes}`, {
+        method: 'POST',
+      });
+      return { ok: true, session };
+    } catch (err) {
+      return { ok: false, message: err.message };
+    }
+  }
+
+  async function teacherFetchAttSessionServer(offeringId) {
+    if (!hasServerEndpoint() || !getCurrentUser()?.serverBacked || !offeringId) return null;
+    try {
+      return await apiRequest(`/api/teacher/offerings/${offeringId}/attendance-session`);
     } catch {
       return null;
     }
+  }
+
+  async function teacherSendAlertServer(studentId, title, body) {
+    const user = getCurrentUser();
+    if (!hasServerEndpoint() || !user?.serverBacked || !studentId) return { ok: false, offline: true };
+    try {
+      const alert = await apiRequest('/api/teacher/alerts', {
+        method: 'POST',
+        body: JSON.stringify({ studentId: Number(studentId), title: title.trim(), body: body.trim() }),
+      });
+      return { ok: true, alert };
+    } catch (err) {
+      return { ok: false, message: err.message };
+    }
+  }
+
+  async function teacherCreateMaterialServer({ offeringId, title, description, file }) {
+    const user = getCurrentUser();
+    if (!hasServerEndpoint() || !user?.serverBacked) return { ok: false, offline: true };
+    if (!file) return { ok: false, message: 'Выберите файл для загрузки' };
+    try {
+      const fd = new FormData();
+      if (offeringId) fd.append('courseOfferingId', String(Number(offeringId)));
+      fd.append('title', title.trim());
+      if (description) fd.append('description', description.trim());
+      fd.append('file', file);
+      const created = await apiRequest('/api/teacher/materials', { method: 'POST', body: fd });
+      await syncTeacherFromServer();
+      return { ok: true, material: created };
+    } catch (err) {
+      return { ok: false, message: err.message };
+    }
+  }
+
+  async function teacherDeleteMaterialServer(materialId) {
+    if (!hasServerEndpoint() || !getCurrentUser()?.serverBacked || !materialId) return { ok: false };
+    try {
+      await apiRequest(`/api/teacher/materials/${materialId}`, { method: 'DELETE' });
+      await syncTeacherFromServer();
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, message: err.message };
+    }
+  }
+
+  async function teacherCreateQuizQuestionServer(payload) {
+    if (!hasServerEndpoint() || !getCurrentUser()?.serverBacked) return { ok: false };
+    try {
+      const q = await apiRequest('/api/teacher/quiz-questions', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      await syncTeacherFromServer();
+      return { ok: true, question: q };
+    } catch (err) {
+      return { ok: false, message: err.message };
+    }
+  }
+
+  async function teacherDeleteQuizQuestionServer(questionId) {
+    if (!hasServerEndpoint() || !getCurrentUser()?.serverBacked || !questionId) return { ok: false };
+    try {
+      await apiRequest(`/api/teacher/quiz-questions/${questionId}`, { method: 'DELETE' });
+      await syncTeacherFromServer();
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, message: err.message };
+    }
+  }
+
+  // ==================== GAME HUB SERVER SYNC (ANTI-CHEAT) ====================
+  function applyServerGhProfileToCache(profile) {
+    const user = getCurrentUser();
+    if (!user || !profile) return;
+    const curGh = getGameHubState(user.email);
+    curGh.xp = profile.xp;
+    curGh.lvl = profile.level;
+    curGh.gold = profile.crowns;
+    curGh.hasGoldFrame = Boolean(profile.hasGoldFrame);
+    curGh.activeTitle = profile.activeTitle || null;
+    curGh.streakClaimedToday = Boolean(profile.streakClaimedToday);
+    writeJSON(getGameHubKey(user.email), curGh);
+    localStorage.setItem('smartstudent_streak_days', String(profile.streakDays || 1));
+    user.hasGoldFrame = Boolean(profile.hasGoldFrame);
+    user.activeTitle = profile.activeTitle || null;
+    setCurrentUser(user);
   }
 
   async function syncGameHubSummaryFromServer() {
@@ -926,17 +1130,61 @@ window.SmartStore = (function () {
       if (!me || me.role !== 'student') return null;
       const summary = await apiRequest('/api/gamehub/summary');
       if (summary?.profile) {
-        const curGh = getGameHubState(me.email);
-        curGh.xp = summary.profile.xp;
-        curGh.lvl = summary.profile.level;
-        curGh.gold = summary.profile.crowns;
-        writeJSON(getGameHubKey(me.email), curGh);
+        applyServerGhProfileToCache(summary.profile);
         writeJSON(KEYS.SERVER_LEADERBOARD, summary.leaderboard || []);
       }
       return summary;
     } catch {
       return null;
     }
+  }
+
+  async function fetchQuizQuestionsServer(subjectId, limit = 5) {
+    if (!hasServerEndpoint() || !getCurrentUser()?.serverBacked) return [];
+    const qs = subjectId ? `?subjectId=${subjectId}&limit=${limit}` : `?limit=${limit}`;
+    return apiRequest(`/api/gamehub/quiz${qs}`);
+  }
+
+  async function submitQuizServer(subjectId, answers) {
+    const res = await apiRequest('/api/gamehub/quiz/submit', {
+      method: 'POST',
+      body: JSON.stringify({ subjectId: subjectId || null, answers }),
+    });
+    if (res?.profile) applyServerGhProfileToCache(res.profile);
+    return res;
+  }
+
+  async function claimDailyStreakServer() {
+    const res = await apiRequest('/api/gamehub/streak/claim', { method: 'POST' });
+    if (res?.profile) applyServerGhProfileToCache(res.profile);
+    return res;
+  }
+
+  async function recordStudySessionServer(mode, score) {
+    const res = await apiRequest('/api/gamehub/study-session', {
+      method: 'POST',
+      body: JSON.stringify({ mode, score }),
+    });
+    if (res?.profile) applyServerGhProfileToCache(res.profile);
+    return res;
+  }
+
+  async function buyGameHubItemServer(itemCode) {
+    const res = await apiRequest('/api/gamehub/shop/buy', {
+      method: 'POST',
+      body: JSON.stringify({ itemCode }),
+    });
+    if (res?.profile) applyServerGhProfileToCache(res.profile);
+    return res;
+  }
+
+  async function customizeGameHubProfileServer(enableGoldFrame, activeTitle) {
+    const res = await apiRequest('/api/gamehub/profile/customize', {
+      method: 'POST',
+      body: JSON.stringify({ enableGoldFrame, activeTitle }),
+    });
+    if (res) applyServerGhProfileToCache(res);
+    return res;
   }
 
   // ==================== HELPERS ====================
@@ -982,7 +1230,7 @@ window.SmartStore = (function () {
     }
     saveGameHubState(gh, targetEmail);
     if (curUser?.role === 'student' && curUser?.serverBacked && targetEmail === curUser.email) {
-      void syncGameHubRewardDelta(xpAdd, goldAdd);
+      // Server rewards are granted via verified server actions (submissions, grades, quiz, attendance)
     }
     return gh;
   }
@@ -1161,27 +1409,48 @@ window.SmartStore = (function () {
     apiRegister,
     checkServerSession,
     apiLogout,
+    apiChangePassword,
     syncStudentFromServer,
     submitTaskToServer,
     requestExtensionOnServer,
     bookConsultationOnServer,
+    submitAttendancePinServer,
+    markAlertsReadServer,
     syncTeacherFromServer,
     teacherUpdateAttendanceServer,
     teacherUpdateScoreServer,
     teacherGradeSubmissionServer,
     teacherCreateAssignmentServer,
+    teacherEditAssignmentServer,
+    teacherFetchAssignmentStatusServer,
     teacherAttachAssignmentFilesServer,
     teacherDeleteAssignmentServer,
     teacherResolveExtensionServer,
     teacherUpdateConsultationServer,
     teacherCreateAnnouncementServer,
     teacherRewardStudentServer,
-    syncGameHubRewardDelta,
+    teacherStartAttSessionServer,
+    teacherFetchAttSessionServer,
+    teacherSendAlertServer,
+    teacherCreateMaterialServer,
+    teacherDeleteMaterialServer,
+    teacherCreateQuizQuestionServer,
+    teacherDeleteQuizQuestionServer,
     syncGameHubSummaryFromServer,
+    fetchQuizQuestionsServer,
+    submitQuizServer,
+    claimDailyStreakServer,
+    recordStudySessionServer,
+    buyGameHubItemServer,
+    customizeGameHubProfileServer,
     getServerJournal,
     getServerSchedule,
     getServerTranscript,
     getServerLeaderboard,
+    getServerTeachers,
+    getServerMaterials,
+    getServerAlerts,
+    getTeacherActivityCache,
     getTeacherOfferingsCache,
     getTeacherAssignmentsCache,
     getConsultationsCache,

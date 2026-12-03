@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import kz.smartstudent.security.AppUserDetails;
 import kz.smartstudent.security.LoginRateLimiter;
 import kz.smartstudent.service.AcademicService;
+import kz.smartstudent.web.dto.AuthDtos.ChangePasswordRequest;
 import kz.smartstudent.web.dto.AuthDtos.GroupOptionDto;
 import kz.smartstudent.web.dto.AuthDtos.LoginRequest;
 import kz.smartstudent.web.dto.AuthDtos.RegisterRequest;
@@ -125,5 +126,12 @@ public class AuthController {
     @GetMapping("/auth/me")
     public UserInfoDto me(@AuthenticationPrincipal AppUserDetails principal) {
         return academicService.getUserInfo(principal.getId());
+    }
+
+    @PostMapping("/auth/change-password")
+    public Map<String, String> changePassword(@AuthenticationPrincipal AppUserDetails principal,
+                                              @Valid @RequestBody ChangePasswordRequest request) {
+        academicService.changePassword(principal.getId(), request);
+        return Map.of("message", "Пароль успешно изменён");
     }
 }

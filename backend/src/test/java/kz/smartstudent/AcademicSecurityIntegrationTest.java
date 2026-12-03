@@ -110,51 +110,77 @@ class AcademicSecurityIntegrationTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", hasSize(4)));
 
-        // Server-backed Game Hub summary, Quiz Duel reward & Shop purchase
-        mockMvc.perform(get("/api/gamehub/summary").session(nurbiSession))
+        // Server-backed Game Hub summary, Verified Quiz, Streak, Study Session & Privileges Shop
+        MvcResult summaryRes = mockMvc.perform(get("/api/gamehub/summary").session(nurbiSession))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.shopItems", hasSize(4)))
-            .andExpect(jsonPath("$.leaderboard", hasSize(greaterThan(0))));
+            .andExpect(jsonPath("$.leaderboard", hasSize(greaterThan(0))))
+            .andExpect(jsonPath("$.groupLeaderboard", hasSize(greaterThanOrEqualTo(2))))
+            .andExpect(jsonPath("$.subjects", hasSize(greaterThanOrEqualTo(3))))
+            .andReturn();
+        org.junit.jupiter.api.Assertions.assertFalse(summaryRes.getResponse().getContentAsString().contains("Арқа"));
 
-        mockMvc.perform(post("/api/gamehub/duel/complete")
+        MvcResult quizFetch = mockMvc.perform(get("/api/gamehub/quiz?limit=3").session(nurbiSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(3)))
+            .andExpect(jsonPath("$[0].correctIndex").doesNotExist())
+            .andReturn();
+        String qId1 = quizFetch.getResponse().getContentAsString().replaceFirst("^\\[\\{\"id\":(\\d+).*", "$1");
+
+        mockMvc.perform(post("/api/gamehub/quiz/submit")
                 .with(csrf())
                 .session(nurbiSession)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"correctAnswers\":4,\"totalQuestions\":5}"))
+                .content("{\"answers\":[{\"questionId\":" + qId1 + ",\"selectedIndex\":1}]}"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.victory", is(true)))
-            .andExpect(jsonPath("$.xpAwarded", is(80)));
+            .andExpect(jsonPath("$.totalQuestions", is(1)))
+            .andExpect(jsonPath("$.xpAwarded", greaterThanOrEqualTo(10)));
 
-        mockMvc.perform(post("/api/gamehub/shop/buy")
+        mockMvc.perform(post("/api/gamehub/streak/claim")
                 .with(csrf())
-                .session(nurbiSession)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"itemCode\":\"COFFEE_20\"}"))
+                .session(nurbiSession))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.purchases[0].itemCode", is("COFFEE_20")));
+            .andExpect(jsonPath("$.claimed", is(true)));
 
-        // SmartStudent unified frontend assets & Game Hub delta sync
-        mockMvc.perform(get("/index.html"))
-            .andExpect(status().isOk());
-        mockMvc.perform(get("/teacher.html"))
-            .andExpect(status().isOk());
-        mockMvc.perform(get("/gamehub.html"))
-            .andExpect(status().isOk());
-
-        mockMvc.perform(post("/api/gamehub/reward")
+        // Claiming streak twice same day must not award again
+        mockMvc.perform(post("/api/gamehub/streak/claim")
                 .with(csrf())
-                .session(nurbiSession)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"xpAdd\":60,\"crownsDelta\":15}"))
+                .session(nurbiSession))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.crowns", greaterThan(0)));
+            .andExpect(jsonPath("$.claimed", is(false)));
 
+        // Teacher grants a bonus so Nurbi safely affords GOLD_FRAME (180 crowns)
         MockHttpSession daniyarSession = loginAs("teacher@arqa.edu.kz", "Teacher123!");
         mockMvc.perform(post("/api/teacher/enrollments/1/reward")
                 .with(csrf())
                 .session(daniyarSession)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"xpAdd\":50,\"crownsDelta\":15}"))
+                .content("{\"xpAdd\":50,\"crownsDelta\":100}"))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/gamehub/shop/buy")
+                .with(csrf())
+                .session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"itemCode\":\"GOLD_FRAME\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.profile.hasGoldFrame", is(true)))
+            .andExpect(jsonPath("$.purchases[0].itemCode", is("GOLD_FRAME")));
+
+        // Arbitrary student XP/crowns endpoint is closed
+        mockMvc.perform(post("/api/gamehub/reward")
+                .with(csrf())
+                .session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"xpAdd\":9999,\"crownsDelta\":9999}"))
+            .andExpect(status().is4xxClientError());
+
+        // SmartStudent unified frontend assets
+        mockMvc.perform(get("/index.html"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/teacher.html"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/gamehub.html"))
             .andExpect(status().isOk());
     }
 
@@ -334,5 +360,142 @@ class AcademicSecurityIntegrationTest {
         MockHttpSession alikhanSession = loginAs("alikhan@arqa.edu.kz", "Student123!");
         mockMvc.perform(get(secondSubFileUrl).session(alikhanSession))
             .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void pinAttendanceAlertsMaterialsEditMatrixDirectoryAndPasswordChangeWork() throws Exception {
+        MockHttpSession daniyarSession = loginAs("teacher@arqa.edu.kz", "Teacher123!");
+        MockHttpSession nurbiSession = loginAs("nurbi@arqa.edu.kz", "Student123!");
+        MockHttpSession aidanaSession = loginAs("aidana@arqa.edu.kz", "Student123!");
+
+        // 1. Teachers directory
+        mockMvc.perform(get("/api/teachers").session(nurbiSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(2))));
+
+        // 2. Real-time PIN attendance: teacher opens session for offering 1 (2ПО-225 Python)
+        MvcResult pinSessionRes = mockMvc.perform(post("/api/teacher/offerings/1/attendance-session")
+                .with(csrf())
+                .session(daniyarSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.pinCode", not(emptyOrNullString())))
+            .andReturn();
+        String pinCode = pinSessionRes.getResponse().getContentAsString().replaceFirst(".*?\"pinCode\":\"([^\"]+)\".*", "$1");
+
+        // Unenrolled group student (Aidana, IT-24-2) gets 403 on Nurbi's class PIN
+        mockMvc.perform(post("/api/attendance/check-in")
+                .with(csrf())
+                .session(aidanaSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pinCode\":\"" + pinCode + "\"}"))
+            .andExpect(status().isForbidden());
+
+        // Nurbi checks in -> marked + rewarded
+        mockMvc.perform(post("/api/attendance/check-in")
+                .with(csrf())
+                .session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pinCode\":\"" + pinCode + "\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.alreadyMarked", is(false)))
+            .andExpect(jsonPath("$.xpAwarded", is(20)));
+
+        // Duplicate check-in same day is idempotent with 0 extra XP
+        mockMvc.perform(post("/api/attendance/check-in")
+                .with(csrf())
+                .session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"pinCode\":\"" + pinCode + "\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.alreadyMarked", is(true)))
+            .andExpect(jsonPath("$.xpAwarded", is(0)));
+
+        // 3. Teacher sends personal alert to Nurbi -> Nurbi receives & marks read
+        mockMvc.perform(post("/api/teacher/alerts")
+                .with(csrf())
+                .session(daniyarSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"studentId\":1,\"title\":\"Проверка РК-2\",\"body\":\"Пожалуйста, прикрепи отчёт по Python до пятницы.\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.title", is("Проверка РК-2")));
+
+        mockMvc.perform(get("/api/alerts").session(nurbiSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].title", is("Проверка РК-2")));
+
+        mockMvc.perform(post("/api/alerts/read-all")
+                .with(csrf())
+                .session(nurbiSession))
+            .andExpect(status().isOk());
+
+        // 4. Course materials stored in DB BYTEA & access-controlled
+        MockMultipartFile materialFile = new MockMultipartFile("file", "lecture_notes.txt", "text/plain", "Лекция по декораторам Python".getBytes());
+        MvcResult matRes = mockMvc.perform(multipart("/api/teacher/materials")
+                .file(materialFile)
+                .param("courseOfferingId", "1")
+                .param("title", "Конспект: Декораторы Python")
+                .param("description", "Материал к практическому занятию")
+                .with(csrf())
+                .session(daniyarSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.title", is("Конспект: Декораторы Python")))
+            .andReturn();
+        String matUrl = matRes.getResponse().getContentAsString().replaceFirst(".*?\"downloadUrl\":\"([^\"]+)\".*", "$1");
+
+        mockMvc.perform(get(matUrl).session(nurbiSession))
+            .andExpect(status().isOk());
+        mockMvc.perform(get(matUrl).session(aidanaSession))
+            .andExpect(status().isForbidden());
+
+        // 5. Assignment edit + "Who submitted / Who didn't" status matrix
+        mockMvc.perform(put("/api/teacher/assignments/1")
+                .with(csrf())
+                .session(daniyarSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"title\":\"Лабораторная №4 (обновлено)\",\"description\":\"Обновлённые требования\",\"dueAt\":\"2026-12-28T18:00:00Z\",\"maxScore\":100,\"allowedFormats\":\"PY,PDF,TXT\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.title", is("Лабораторная №4 (обновлено)")));
+
+        mockMvc.perform(get("/api/teacher/assignments/1/status").session(daniyarSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(2))));
+
+        // 6. Teacher quiz bank CRUD & activity dashboard
+        mockMvc.perform(get("/api/teacher/gamehub/activity").session(daniyarSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.questions", hasSize(greaterThan(0))));
+
+        MvcResult qRes = mockMvc.perform(post("/api/teacher/quiz-questions")
+                .with(csrf())
+                .session(daniyarSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"subjectId\":1,\"questionText\":\"Какой оператор возводит число в степень в Python?\",\"optionA\":\"^\",\"optionB\":\"**\",\"optionC\":\"pow!\",\"optionD\":\"%%\",\"correctIndex\":1,\"explanation\":\"В Python степень записывается как a ** b.\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.questionText", containsString("степень")))
+            .andReturn();
+        String createdQId = qRes.getResponse().getContentAsString().replaceFirst(".*?\"id\":(\\d+).*", "$1");
+
+        mockMvc.perform(delete("/api/teacher/quiz-questions/" + createdQId)
+                .with(csrf())
+                .session(daniyarSession))
+            .andExpect(status().isNoContent());
+
+        // 7. Password change on a dedicated test account
+        MvcResult regRes = mockMvc.perform(post("/api/auth/register")
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"fullName\":\"Смена Пароля\",\"email\":\"pw.change@arqa.edu.kz\",\"groupCode\":\"IT-24-2\",\"password\":\"OldPass123!\"}"))
+            .andExpect(status().isOk())
+            .andReturn();
+        MockHttpSession pwSession = (MockHttpSession) regRes.getRequest().getSession(false);
+
+        mockMvc.perform(post("/api/auth/change-password")
+                .with(csrf())
+                .session(pwSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"currentPassword\":\"OldPass123!\",\"newPassword\":\"NewPass456!\"}"))
+            .andExpect(status().isOk());
+
+        loginAs("pw.change@arqa.edu.kz", "NewPass456!");
     }
 }

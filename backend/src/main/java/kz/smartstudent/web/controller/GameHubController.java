@@ -9,6 +9,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/gamehub")
 @PreAuthorize("hasRole('STUDENT')")
@@ -24,10 +26,27 @@ public class GameHubController {
         return gameHubService.getSummary(user.getId());
     }
 
-    @PostMapping("/duel/complete")
-    public DuelResultDto completeDuel(@AuthenticationPrincipal AppUserDetails user,
-                                      @Valid @RequestBody CompleteDuelRequest request) {
-        return gameHubService.completeDuel(user.getId(), request);
+    @GetMapping("/quiz")
+    public List<QuizQuestionStudentDto> quizQuestions(@RequestParam(required = false) Long subjectId,
+                                                      @RequestParam(defaultValue = "5") int limit) {
+        return gameHubService.getQuizQuestions(subjectId, limit);
+    }
+
+    @PostMapping("/quiz/submit")
+    public SubmitQuizResponse submitQuiz(@AuthenticationPrincipal AppUserDetails user,
+                                         @Valid @RequestBody SubmitQuizRequest request) {
+        return gameHubService.submitQuiz(user.getId(), request);
+    }
+
+    @PostMapping("/streak/claim")
+    public StreakClaimResultDto claimStreak(@AuthenticationPrincipal AppUserDetails user) {
+        return gameHubService.claimDailyStreak(user.getId());
+    }
+
+    @PostMapping("/study-session")
+    public StudySessionResponse studySession(@AuthenticationPrincipal AppUserDetails user,
+                                             @Valid @RequestBody StudySessionRequest request) {
+        return gameHubService.recordStudySession(user.getId(), request);
     }
 
     @PostMapping("/shop/buy")
@@ -36,9 +55,9 @@ public class GameHubController {
         return gameHubService.buyItem(user.getId(), request);
     }
 
-    @PostMapping("/reward")
-    public GameHubProfileDto syncReward(@AuthenticationPrincipal AppUserDetails user,
-                                        @Valid @RequestBody SyncRewardRequest request) {
-        return gameHubService.applyRewardDelta(user.getId(), request);
+    @PostMapping("/profile/customize")
+    public GameHubProfileDto customizeProfile(@AuthenticationPrincipal AppUserDetails user,
+                                              @Valid @RequestBody CustomizeProfileRequest request) {
+        return gameHubService.customizeProfile(user.getId(), request);
     }
 }

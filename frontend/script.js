@@ -47,7 +47,7 @@
       feat2Title: 'Тікелей байланыс',
       feat2Desc: 'Тапсырма жіберу, оқытушымен кеңесу және хабарландырулар бірден синхрондалады.',
       feat3Title: 'Оқу және мотивация',
-      feat3Desc: 'Тегін кітапхана, студенттік жеңілдіктер және Game Hub марапат жүйесі.',
+      feat3Desc: 'Пәндік материалдар кітапханасы, флеш-карталар және оқу тренажёры.',
       footerLeft: '© 2026 SmartStudent',
       footerRight: 'Бірыңғай цифрлық кампус платформасы',
       instName: 'SmartStudent',
@@ -67,15 +67,18 @@
       fcAnswerTag: 'Жауап',
       fcRepeatBtn: 'Қайталау',
       fcKnowBtn: 'Білемін!',
-      cmdPlaceholder: 'Бөлім, кітап, оқытушы немесе әрекет іздеу...',
+      cmdPlaceholder: 'Бөлім, материал, оқытушы немесе әрекет іздеу...',
       idModalTitle: 'Электронды студенттік билет',
-      idHint: 'Кампусқа кіру, асхана және кино жеңілдіктері үшін QR-кодты көрсетіңіз.',
+      idHint: 'Кампусқа және оқу корпусына кіру үшін электронды QR-билетті көрсетіңіз.',
       secLibrary: 'Кітапхана',
-      secStore: 'Студент дүкені',
-      secWallet: 'Цифрлық әмиян',
       secTeachers: 'Оқытушылар',
       supportTitle: 'Сұрағыңыз бар ма?',
-      supportSub: 'Кампус қолдау қызметі тәулік бойы көмектеседі.',
+      supportSub: 'Оқытушылармен кеңес бөлімі арқылы хабарласыңыз.',
+      changePwBtn: 'Құпиясөзді ауыстыру',
+      pwModalTitle: 'Құпиясөзді ауыстыру',
+      pwCurLabel: 'Қазіргі құпиясөз',
+      pwNewLabel: 'Жаңа құпиясөз (кемінде 6 таңба)',
+      pwSaveBtn: 'Сақтау',
       logoutBtn: 'Аккаунттан шығу',
       goJournalBtn: 'Күнделікке өту',
       statLessons: 'Бүгінгі сабақтар',
@@ -142,9 +145,10 @@
       groupBadge: 'Топтық',
       resubmitBtn: 'Қайта жіберу',
       syncDataBtn: 'Деректерді жаңарту',
-      libSub: '48 тегін электронды кітап · Тіркелу қажет емес',
-      bookSearchPlaceholder: 'Кітап немесе автор іздеу...',
-      readDownload: 'Оқу / Жүктеу',
+      navFreeLib: 'Оқу материалдары кітапханасы',
+      libSub: 'Оқытушылар жүктеген конспектілер, зертханалық нұсқаулықтар және файлдар',
+      bookSearchPlaceholder: 'Материал немесе пән іздеу...',
+      readDownload: 'Жүктеу',
       acadCalTitle: 'Академиялық күнтізбе · 2026–2027',
       cal1: '2-аралық бақылау апталығы',
       cal2: 'Қысқы емтихан сессиясының басталуы',
@@ -180,12 +184,12 @@
       teachersSub: 'Кеңес уақытына жазылу, кабинет нөмірлері және тікелей байланыс.',
       teacherSearchPlaceholder: 'Оқытушы немесе пән іздеу...',
       boardStatusLabel: 'КАМПУС ПАНЕЛІ · LIVE SYNC',
-      bentoWalletLabel: 'Цифрлық әмиян',
+      bentoWalletLabel: 'Үлгерім · GPA',
       crownsUnit: 'крон',
       bentoStreakLabel: 'Үздіксіз стрик',
-      bentoDuelTitle: 'Квиз-дуэль 1v1',
-      bentoDuelSub: 'Жылдам матч · +75 XP рейтингке',
-      bentoDuelBtn: 'Шайқасқа →',
+      bentoDuelTitle: 'Оқу тренажёры',
+      bentoDuelSub: 'Пәндік тесттер · Дедлайн жеңілдігі',
+      bentoDuelBtn: 'Ашу →',
       xpCardTitle: 'Тәжірибе шкаласы (XP) және жетістіктер',
       xpNextRank: 'Келесі деңгейге прогресс',
       ach1Title: 'Қарызсыз спринт',
@@ -301,7 +305,7 @@
       feat2Title: 'Прямая связь',
       feat2Desc: 'Сдача работ, запись на консультации и объявления синхронизируются мгновенно.',
       feat3Title: 'Учёба и мотивация',
-      feat3Desc: 'Бесплатная библиотека, скидки кампуса и система наград Game Hub.',
+      feat3Desc: 'Библиотека учебных материалов, 3D флеш-карточки и предметные тренажёры.',
       footerLeft: '© 2026 SmartStudent',
       footerRight: 'Единая цифровая платформа кампуса',
       instName: 'SmartStudent',
@@ -321,15 +325,18 @@
       fcAnswerTag: 'Ответ',
       fcRepeatBtn: 'Повторить позже',
       fcKnowBtn: 'Знаю!',
-      cmdPlaceholder: 'Поиск раздела, книги, преподавателя или действия...',
+      cmdPlaceholder: 'Поиск раздела, материала, преподавателя или действия...',
       idModalTitle: 'Электронный студенческий билет',
-      idHint: 'Покажите QR-код на входе в кампус, в столовой или в кино для скидки.',
+      idHint: 'Покажите QR-билет на входе в учебный корпус.',
       secLibrary: 'Библиотека',
-      secStore: 'Магазин студента',
-      secWallet: 'Цифровой кошелёк',
       secTeachers: 'Преподаватели',
       supportTitle: 'Есть вопрос?',
-      supportSub: 'Служба поддержки кампуса на связи 24/7.',
+      supportSub: 'Свяжитесь с преподавателем через раздел консультаций.',
+      changePwBtn: 'Сменить пароль',
+      pwModalTitle: 'Смена пароля',
+      pwCurLabel: 'Текущий пароль',
+      pwNewLabel: 'Новый пароль (минимум 6 символов)',
+      pwSaveBtn: 'Сохранить',
       logoutBtn: 'Выйти из аккаунта',
       goJournalBtn: 'Открыть дневник',
       statLessons: 'Пары сегодня',
@@ -396,9 +403,10 @@
       groupBadge: 'Для группы',
       resubmitBtn: 'Отправить повторно',
       syncDataBtn: 'Синхронизировать данные',
-      libSub: '48 бесплатных электронных книг · Без регистрации',
-      bookSearchPlaceholder: 'Поиск книги или автора...',
-      readDownload: 'Читать / Скачать',
+      navFreeLib: 'Библиотека учебных материалов',
+      libSub: 'Конспекты, методички и файлы, загруженные вашими преподавателями',
+      bookSearchPlaceholder: 'Поиск материала или предмета...',
+      readDownload: 'Скачать файл',
       acadCalTitle: 'Академический календарь · 2026–2027',
       cal1: 'Неделя 2-го рубежного контроля',
       cal2: 'Начало зимней экзаменационной сессии',
@@ -434,12 +442,12 @@
       teachersSub: 'Запись на консультацию (Office Hours), кабинеты и контакты.',
       teacherSearchPlaceholder: 'Поиск преподавателя или предмета...',
       boardStatusLabel: 'ПАНЕЛЬ КАМПУСА · LIVE SYNC',
-      bentoWalletLabel: 'Цифровой кошелёк',
+      bentoWalletLabel: 'Успеваемость · GPA',
       crownsUnit: 'крон',
       bentoStreakLabel: 'Стрик подряд',
-      bentoDuelTitle: 'Квиз-дуэль 1v1',
-      bentoDuelSub: 'Быстрый матч · +75 XP в рейтинг',
-      bentoDuelBtn: 'В бой →',
+      bentoDuelTitle: 'Учебный тренажёр',
+      bentoDuelSub: 'Тесты по предметам · Продление срока',
+      bentoDuelBtn: 'Открыть →',
       xpCardTitle: 'Шкала опыта (XP) и достижения',
       xpNextRank: 'Прогресс до следующего уровня',
       ach1Title: 'Спринт без долгов',
@@ -532,8 +540,6 @@
     tasks: 'secTasks',
     flashcards: 'secFlashcards',
     library: 'secLibrary',
-    store: 'secStore',
-    wallet: 'secWallet',
     teachers: 'secTeachers',
   };
 
@@ -761,16 +767,10 @@
     renderNotes();
     renderFlashcard();
     renderNotifications();
+    renderLibrary(document.getElementById('book-search')?.value || '');
     renderTeachers(document.getElementById('teacher-search')?.value || '');
-    renderCart();
     updateExamCalc();
     updatePomoButtonLabel();
-    const seatSum = document.getElementById('seat-summary');
-    if (seatSum && seatSum.textContent.includes('қатар') && currentLang === 'ru') {
-      seatSum.textContent = 'Зал 3 · Ряд 4 · Место 7';
-    } else if (seatSum && seatSum.textContent.includes('Ряд') && currentLang === 'kk') {
-      seatSum.textContent = '3-зал · 4-қатар · 7-орын';
-    }
   }
 
   document.querySelectorAll('.lang-btn').forEach((btn) => {
@@ -807,6 +807,8 @@
     renderStudentGrades();
     renderTasks();
     renderNotes();
+    renderLibrary(document.getElementById('book-search')?.value || '');
+    renderTeachers(document.getElementById('teacher-search')?.value || '');
     renderNotifications();
     switchSection(sectionId);
   }
@@ -1006,14 +1008,19 @@
     const userGroupEl = document.getElementById('user-group');
     const avatarEl = document.getElementById('user-avatar');
     const journalMetaEl = document.getElementById('journal-meta');
-    const walletGreetEl = document.getElementById('wallet-greeting');
 
-    if (userNameEl) userNameEl.textContent = user.name;
+    if (userNameEl) {
+      const badgeTitle = user.activeTitle ? ` · ${user.activeTitle}` : '';
+      userNameEl.textContent = `${user.name}${badgeTitle}`;
+    }
     if (userGroupEl) userGroupEl.textContent = `${user.group} · ${user.course || '2-курс'}`;
     if (journalMetaEl) journalMetaEl.textContent = I18N[currentLang].journalMetaFmt(user.name, user.group);
-    if (walletGreetEl) walletGreetEl.textContent = I18N[currentLang].walletGreetFmt(firstName);
 
     if (avatarEl) {
+      const gh = Store.getGameHubState(user.email);
+      const hasGold = Boolean(user.hasGoldFrame || gh.hasGoldFrame);
+      avatarEl.style.border = hasGold ? '2px solid #F59E0B' : '';
+      avatarEl.style.boxShadow = hasGold ? '0 0 0 3px rgba(245,158,11,0.22)' : '';
       const savedAva = localStorage.getItem(Store.getAvatarKey(user.email));
       if (savedAva) {
         avatarEl.style.backgroundImage = `url(${savedAva})`;
@@ -1059,15 +1066,17 @@
 
     const user = Store.getCurrentUser() || Store.ACCOUNTS[0];
     const gh = Store.getGameHubState(user.email);
+    const gpaEl = document.getElementById('dash-gpa-val');
     const crownsEl = document.getElementById('dash-crowns-val');
     const streakEl = document.getElementById('dash-streak-val');
     const lvlEl = document.getElementById('dash-xp-lvl');
     const xpReadoutEl = document.getElementById('dash-xp-readout');
     const xpSegWrap = document.getElementById('dash-xp-segments');
 
-    if (crownsEl) crownsEl.textContent = String(gh.gold ?? 120);
+    if (gpaEl) gpaEl.textContent = Number(user.gpa || 3.85).toFixed(2);
+    if (crownsEl) crownsEl.textContent = String(gh.gold ?? 100);
     if (streakEl) {
-      const streakDays = Number(localStorage.getItem('smartstudent_streak_days') || '12');
+      const streakDays = Number(localStorage.getItem('smartstudent_streak_days') || '1');
       streakEl.textContent = currentLang === 'ru' ? `${streakDays} дн.` : `${streakDays} күн`;
     }
     if (lvlEl) lvlEl.textContent = `LVL ${gh.lvl || 7}`;
@@ -1248,7 +1257,7 @@
           </div>
           <div class="card" style="padding:14px 16px;">
             <span class="muted small">${currentLang === 'ru' ? 'Номер студ. билета' : 'Студенттік билет №'}</span>
-            <strong class="mono-num" style="display:block; font-size:1.15rem; margin-top:6px;">${esc(trData.cardNumber || user.cardNumber || 'ARQA-2026-0148')}</strong>
+            <strong class="mono-num" style="display:block; font-size:1.15rem; margin-top:6px;">${esc(trData.cardNumber || user.cardNumber || 'ST-2026-0148')}</strong>
           </div>
         </div>
         ${trData.semesters.map((sem) => `
@@ -1288,8 +1297,8 @@
     box.innerHTML = `
       <div class="card">
         <p class="muted small">${currentLang === 'ru'
-          ? `Студент: ${user.name} (${user.group}) · Билет: ${user.cardNumber || 'ARQA-2026-0148'} · GPA синхронизируется с сервером.`
-          : `Студент: ${user.name} (${user.group}) · Билет: ${user.cardNumber || 'ARQA-2026-0148'} · GPA сервермен синхрондалады.`}</p>
+          ? `Студент: ${user.name} (${user.group}) · Билет: ${user.cardNumber || 'ST-2026-0148'} · GPA синхронизируется с сервером.`
+          : `Студент: ${user.name} (${user.group}) · Билет: ${user.cardNumber || 'ST-2026-0148'} · GPA сервермен синхрондалады.`}</p>
       </div>
     `;
   }
@@ -1826,10 +1835,20 @@
           pomoSessions++;
           localStorage.setItem('smartstudent_pomo_sessions', String(pomoSessions));
           const user = Store.getCurrentUser() || Store.ACCOUNTS[0];
-          Store.awardStudentGameHub(user.email, 35, 0);
-          renderDashboardDynamic();
-          spawnFloatingReward('+35 XP', pomoDisplay);
-          showToast(currentLang === 'ru' ? 'Фокус-сессия завершена! +35 XP в Game Hub' : 'Фокус-сессия аяқталды! +35 XP');
+          if (user.serverBacked) {
+            void Store.recordStudySessionServer('POMODORO_FOCUS', 25).then((r) => {
+              renderDashboardDynamic();
+              spawnFloatingReward(`+${r?.xpAwarded || 25} XP`, pomoDisplay);
+              showToast(currentLang === 'ru'
+                ? `Фокус-сессия сохранена! +${r?.xpAwarded || 25} XP, +${r?.crownsAwarded || 10} крон`
+                : `Фокус-сессия сақталды! +${r?.xpAwarded || 25} XP`);
+            }).catch(() => {});
+          } else {
+            Store.awardStudentGameHub(user.email, 35, 0);
+            renderDashboardDynamic();
+            spawnFloatingReward('+35 XP', pomoDisplay);
+            showToast(currentLang === 'ru' ? 'Фокус-сессия завершена! +35 XP' : 'Фокус-сессия аяқталды! +35 XP');
+          }
         } else {
           showToast(currentLang === 'ru' ? 'Перерыв окончен — можно возвращаться к учёбе!' : 'Үзіліс аяқталды — оқуға оралуға болады!');
         }
@@ -1924,181 +1943,108 @@
     });
   });
 
-  // ==================== LIBRARY ====================
-  document.getElementById('book-search').addEventListener('input', (e) => {
-    const q = e.target.value.toLowerCase().trim();
-    document.querySelectorAll('.book-card').forEach((card) => {
-      card.style.display = card.dataset.title.includes(q) ? 'flex' : 'none';
-    });
-  });
+  // ==================== COURSE MATERIALS LIBRARY ====================
+  function renderLibrary(query = '') {
+    const grid = document.getElementById('books-grid');
+    if (!grid) return;
+    const q = query.trim().toLowerCase();
+    const user = Store.getCurrentUser();
+    const serverMaterials = Store.getServerMaterials();
 
-  document.querySelectorAll('.book-open-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      showToast(currentLang === 'ru' ? `«${btn.dataset.book}» открыта в PDF` : `«${btn.dataset.book}» PDF форматында ашылды`);
-    });
-  });
+    const list = (user?.serverBacked && Array.isArray(serverMaterials))
+      ? serverMaterials
+      : [];
 
-  // ==================== STORE CART ====================
-  const cart = [];
-  const cartItemsEl = document.getElementById('cart-items');
-  const cartTotalEl = document.getElementById('cart-total');
+    const filtered = list.filter((m) =>
+      !q
+      || String(m.title || '').toLowerCase().includes(q)
+      || String(m.subjectName || '').toLowerCase().includes(q)
+      || String(m.authorName || '').toLowerCase().includes(q)
+      || String(m.fileName || '').toLowerCase().includes(q)
+    );
 
-  function renderCart() {
-    if (!cart.length) {
-      cartItemsEl.innerHTML = `<p class="muted small">${esc(t('cartEmpty'))}</p>`;
-      cartTotalEl.textContent = '0 ₸';
+    if (!filtered.length) {
+      grid.innerHTML = `
+        <article class="card" style="grid-column: 1 / -1;">
+          <p class="muted small">${user?.serverBacked
+            ? (currentLang === 'ru' ? 'Материалы по вашему запросу пока не загружены.' : 'Сұранысыңыз бойынша материалдар әзірге жоқ.')
+            : (currentLang === 'ru' ? 'Подключитесь к серверу, чтобы скачать методички и конспекты преподавателей.' : 'Оқытушылар жүктеген материалдарды көру үшін серверге қосылыңыз.')}</p>
+        </article>`;
       return;
     }
-    let total = 0;
-    cartItemsEl.innerHTML = cart
-      .map((item, idx) => {
-        total += item.price;
-        return `
-          <div class="cart-row">
-            <span>${esc(item.name)}</span>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <strong>${item.price.toLocaleString('ru-RU')} ₸</strong>
-              <button class="cart-remove" data-remove-idx="${idx}" type="button">✕</button>
-            </div>
-          </div>`;
-      })
-      .join('');
-    cartTotalEl.textContent = `${total.toLocaleString('ru-RU')} ₸`;
 
-    cartItemsEl.querySelectorAll('.cart-remove').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        cart.splice(Number(btn.dataset.removeIdx), 1);
-        renderCart();
-      });
-    });
+    grid.innerHTML = filtered.map((m) => `
+      <article class="card book-card">
+        <span class="subject-tag">${esc(m.subjectCode || 'COURSE')} · ${esc(m.groupCode || '')}</span>
+        <h3>${esc(m.title)}</h3>
+        <p class="muted small">${esc(m.description || '')}</p>
+        <p class="muted small">${esc(m.authorName || '')} · ${esc(m.fileName || '')} (${esc(Store.formatFileSize(m.sizeBytes || 0))})</p>
+        <a class="btn btn-outline btn-full" href="${esc(m.url)}" target="_blank" rel="noopener">${esc(t('readDownload'))}</a>
+      </article>
+    `).join('');
   }
 
-  document.querySelectorAll('.add-cart-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      cart.push({ name: btn.dataset.name, price: Number(btn.dataset.price) });
-      renderCart();
-      showToast(currentLang === 'ru' ? `«${btn.dataset.name}» в корзине` : `«${btn.dataset.name}» себетке қосылды`);
-    });
-  });
+  document.getElementById('book-search')?.addEventListener('input', (e) => renderLibrary(e.target.value));
 
-  document.getElementById('checkout-btn').addEventListener('click', () => {
-    if (!cart.length) return showToast(currentLang === 'ru' ? 'Сначала добавьте товар в корзину' : 'Алдымен себетке тауар қосыңыз');
-    const sum = cartTotalEl.textContent;
-    cart.length = 0;
-    renderCart();
-    showToast(currentLang === 'ru' ? `Заказ оформлен! Сумма: ${sum}` : `Тапсырыс қабылданды! Жалпы сома: ${sum}`);
-  });
-
-  // ==================== WALLET ====================
-  function switchWalletTab(tabId) {
-    document.querySelectorAll('#wallet-tabs .subtab').forEach((b) => {
-      b.classList.toggle('active', b.dataset.wtab === tabId);
-    });
-    document.querySelectorAll('.wtab-panel').forEach((p) => {
-      p.classList.toggle('active', p.id === `wtab-${tabId}`);
-    });
-  }
-
-  document.querySelectorAll('#wallet-tabs .subtab').forEach((btn) => {
-    btn.addEventListener('click', () => switchWalletTab(btn.dataset.wtab));
-  });
-
-  document.querySelectorAll('[data-jump-wtab]').forEach((btn) => {
-    btn.addEventListener('click', () => switchWalletTab(btn.dataset.jumpWtab));
-  });
-
-  const seatGrid = document.getElementById('seat-grid');
-  const seatSummary = document.getElementById('seat-summary');
-  for (let row = 1; row <= 4; row++) {
-    for (let seat = 1; seat <= 8; seat++) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'seat-btn' + (row === 4 && seat === 7 ? ' selected' : '');
-      btn.textContent = String(seat);
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.seat-btn').forEach((s) => s.classList.remove('selected'));
-        btn.classList.add('selected');
-        seatSummary.textContent = currentLang === 'ru'
-          ? `Зал 3 · Ряд ${row} · Место ${seat}`
-          : `3-зал · ${row}-қатар · ${seat}-орын`;
-      });
-      seatGrid.appendChild(btn);
-    }
-  }
-
-  document.getElementById('book-cinema-btn').addEventListener('click', () => {
-    showToast(currentLang === 'ru' ? `Билет забронирован (${seatSummary.textContent})` : `Кино билеті брондалды (${seatSummary.textContent})`);
-  });
-
-  document.querySelectorAll('.ticket-card').forEach((card) => {
-    card.addEventListener('click', () => {
-      document.querySelectorAll('.ticket-card').forEach((c) => c.classList.remove('active'));
-      card.classList.add('active');
-      document.getElementById('train-picked').textContent = card.dataset.route;
-      document.getElementById('train-price').textContent = card.dataset.price;
-    });
-  });
-
-  document.getElementById('book-train-btn').addEventListener('click', () => {
-    showToast(`${document.getElementById('train-picked').textContent} ✓`);
-  });
-
-  document.querySelectorAll('.flight-card').forEach((card) => {
-    card.addEventListener('click', () => {
-      document.querySelectorAll('.flight-card').forEach((c) => c.classList.remove('active'));
-      card.classList.add('active');
-      document.getElementById('flight-picked').textContent = card.dataset.route;
-      document.getElementById('flight-price').textContent = card.dataset.price;
-    });
-  });
-
-  document.getElementById('book-flight-btn').addEventListener('click', () => {
-    showToast(`${document.getElementById('flight-picked').textContent} ✓`);
-  });
-
-  // ==================== TEACHERS DIRECTORY ====================
-  const TEACHERS = [
-    { name: 'Данияр Әбілов', subjectKk: 'Бағдарламалау негіздері (Python)', subjectRu: 'Основы программирования (Python)', dept: 'IT', room: 'В-304', hours: '14:00–15:20', email: 'teacher@arqa.edu.kz', status: 'office' },
-    { name: 'Айсұлу Омарова', subjectKk: 'Жоғары математика', subjectRu: 'Высшая математика', dept: 'Math', room: 'А-212', hours: '13:00–14:30', email: 'omarova@arqa.edu.kz', status: 'online' },
-    { name: 'Меруерт Қасым', subjectKk: 'Академиялық ағылшын тілі', subjectRu: 'Академический английский', dept: 'Languages', room: 'С-108', hours: '15:00–16:00', email: 'kasym@arqa.edu.kz', status: 'class' },
-    { name: 'Ерлан Сейітов', subjectKk: 'Дерекқорлар (SQL)', subjectRu: 'Базы данных (SQL)', dept: 'IT', room: 'В-201', hours: '16:00–17:00', email: 'seitov@arqa.edu.kz', status: 'online' },
-    { name: 'Алина Нұрлан', subjectKk: 'Веб-технологиялар', subjectRu: 'Веб-технологии', dept: 'IT', room: 'В-305', hours: '14:00–16:00', email: 'nurlan@arqa.edu.kz', status: 'office' },
+  // ==================== TEACHERS DIRECTORY (SERVER-BACKED) ====================
+  const OFFLINE_TEACHERS_FALLBACK = [
+    { id: 4, fullName: 'Данияр Әбілов', email: 'teacher@arqa.edu.kz', subjects: ['Основы программирования (Python)', 'Базы данных (SQL)'], groups: ['2ПО-225', 'IT-24-2'] },
+    { id: 5, fullName: 'Айсұлу Омарова', email: 'omarova@arqa.edu.kz', subjects: ['Высшая математика'], groups: ['2ПО-225'] },
   ];
 
   const thModal = document.getElementById('th-modal');
   const thModalTitle = document.getElementById('th-modal-title');
   const thModalSub = document.getElementById('th-modal-sub');
+  let activeTeacherId = null;
   let activeTeacherName = '';
+
+  function getActiveTeachersList() {
+    const srv = Store.getServerTeachers();
+    if (Array.isArray(srv) && srv.length) return srv;
+    return OFFLINE_TEACHERS_FALLBACK;
+  }
 
   function renderTeachers(query = '') {
     const grid = document.getElementById('teachers-grid');
     if (!grid) return;
     const q = query.trim().toLowerCase();
-    const statusMap = { online: t('statusOnline'), class: t('statusClass'), office: t('statusOffice') };
-
-    const list = TEACHERS.filter((item) => {
-      const sub = currentLang === 'ru' ? item.subjectRu : item.subjectKk;
-      return !q || item.name.toLowerCase().includes(q) || sub.toLowerCase().includes(q);
+    const list = getActiveTeachersList().filter((item) => {
+      const subStr = (item.subjects || []).join(', ');
+      const grpStr = (item.groups || []).join(', ');
+      return !q
+        || String(item.fullName || '').toLowerCase().includes(q)
+        || subStr.toLowerCase().includes(q)
+        || grpStr.toLowerCase().includes(q);
     });
 
+    if (!list.length) {
+      grid.innerHTML = `<article class="card"><p class="muted small">${currentLang === 'ru' ? 'Преподаватели не найдены.' : 'Оқытушылар табылмады.'}</p></article>`;
+      return;
+    }
+
     grid.innerHTML = list.map((item) => {
-      const sub = currentLang === 'ru' ? item.subjectRu : item.subjectKk;
+      const subText = (item.subjects && item.subjects.length)
+        ? item.subjects.join(' · ')
+        : (currentLang === 'ru' ? 'Кафедра ИТ' : 'IT кафедрасы');
+      const grpText = (item.groups && item.groups.length)
+        ? item.groups.join(', ')
+        : '—';
       return `
         <article class="card th-card">
           <div class="th-head">
-            <div class="th-avatar">${esc(Store.getInitials(item.name))}</div>
+            <div class="th-avatar">${esc(Store.getInitials(item.fullName))}</div>
             <div class="th-meta">
-              <strong>${esc(item.name)}</strong>
-              <span>${esc(sub)}</span>
+              <strong>${esc(item.fullName)}</strong>
+              <span>${esc(subText)}</span>
             </div>
           </div>
-          <span class="th-status ${esc(item.status)}">${esc(statusMap[item.status])}</span>
+          <span class="th-status office">${esc(t('statusOffice'))}</span>
           <div class="th-details">
-            <div><strong>${currentLang === 'ru' ? 'Кабинет' : 'Кабинет'}:</strong> ${esc(item.room)}</div>
-            <div><strong>Office Hours:</strong> ${esc(item.hours)}</div>
+            <div><strong>${currentLang === 'ru' ? 'Группы' : 'Топтар'}:</strong> ${esc(grpText)}</div>
+            <div><strong>Email:</strong> ${esc(item.email)}</div>
           </div>
           <div class="th-actions">
-            <button class="btn btn-primary btn-sm th-book-btn" data-tname="${esc(item.name)}" data-tsub="${esc(sub)} · ${esc(item.room)}" type="button">${esc(t('bookConsult'))}</button>
+            <button class="btn btn-primary btn-sm th-book-btn" data-tid="${esc(item.id)}" data-tname="${esc(item.fullName)}" data-tsub="${esc(subText)}" type="button">${esc(t('bookConsult'))}</button>
             <a class="btn btn-outline btn-sm" href="mailto:${esc(item.email)}">${esc(t('writeEmail'))}</a>
           </div>
         </article>
@@ -2107,6 +2053,7 @@
 
     grid.querySelectorAll('.th-book-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
+        activeTeacherId = Number(btn.dataset.tid) || null;
         activeTeacherName = btn.dataset.tname;
         thModalTitle.textContent = `${activeTeacherName} — ${t('bookConsult')}`;
         thModalSub.textContent = btn.dataset.tsub;
@@ -2115,14 +2062,18 @@
     });
   }
 
-  document.getElementById('teacher-search').addEventListener('input', (e) => renderTeachers(e.target.value));
-  document.getElementById('th-modal-close').addEventListener('click', () => thModal.classList.add('hidden'));
-  thModal.addEventListener('click', (e) => { if (e.target === thModal) thModal.classList.add('hidden'); });
-  document.getElementById('th-booking-form').addEventListener('submit', async (e) => {
+  document.getElementById('teacher-search')?.addEventListener('input', (e) => renderTeachers(e.target.value));
+  document.getElementById('th-modal-close')?.addEventListener('click', () => thModal.classList.add('hidden'));
+  thModal?.addEventListener('click', (e) => { if (e.target === thModal) thModal.classList.add('hidden'); });
+  document.getElementById('th-booking-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
     const slot = document.getElementById('th-slot-select').value;
     const msg = document.getElementById('th-message-input').value;
-    await Store.bookConsultationOnServer(activeTeacherName, slot, msg);
+    const res = await Store.bookConsultationOnServer(activeTeacherId || activeTeacherName, slot, msg);
+    if (!res.ok) {
+      showToast(res.message || 'Не удалось отправить заявку');
+      return;
+    }
     document.getElementById('th-message-input').value = '';
     thModal.classList.add('hidden');
     showToast(`${activeTeacherName}: ${currentLang === 'ru' ? 'заявка отправлена' : 'өтінім жіберілді'} (${slot})`);
@@ -2433,7 +2384,7 @@
     document.getElementById('id-full-name').textContent = user.name;
     document.getElementById('id-group-line').textContent = `${user.group} · ${user.course || '2-курс'}`;
     const cardNumEl = document.getElementById('id-card-number');
-    if (cardNumEl) cardNumEl.textContent = user.cardNumber || 'ARQA-2026-0148';
+    if (cardNumEl) cardNumEl.textContent = user.cardNumber || 'ST-2026-0148';
     const photoEl = document.getElementById('id-photo');
     const savedAva = localStorage.getItem(Store.getAvatarKey(user.email));
     if (savedAva) {
@@ -2476,11 +2427,20 @@
     const user = Store.getCurrentUser() || Store.ACCOUNTS[0];
     const items = [];
 
-    const alerts = Store.getStudentAlerts(user.email, user.name);
-    alerts.forEach((al) => items.push({
+    const serverAlerts = user.serverBacked ? Store.getServerAlerts() : [];
+    serverAlerts.forEach((al) => items.push({
+      title: al.title,
+      body: `${al.senderName ? al.senderName + ': ' : ''}${al.body}`,
+      urgent: !al.read,
+      unread: !al.read,
+    }));
+
+    const localAlerts = !user.serverBacked ? Store.getStudentAlerts(user.email, user.name) : [];
+    localAlerts.forEach((al) => items.push({
       title: (currentLang === 'ru' && al.titleRu) ? al.titleRu : al.title,
       body: (currentLang === 'ru' && al.bodyRu) ? al.bodyRu : al.body,
       urgent: true,
+      unread: true,
     }));
 
     const personalTasks = Store.getTasks().filter((tk) => tk.personal && !tk.graded && tk.status === 'open').slice(0, 2);
@@ -2488,6 +2448,7 @@
       title: currentLang === 'ru' ? 'Назначено индивидуальное задание' : 'Жеке тапсырма берілді',
       body: `${pt.subject}: ${pt.title}`,
       urgent: true,
+      unread: true,
     }));
 
     const returnedTasks = Store.getTasks().filter((tk) => tk.returned || tk.myStatus === 'RETURNED').slice(0, 2);
@@ -2495,6 +2456,7 @@
       title: currentLang === 'ru' ? 'Работа возвращена на доработку' : 'Жұмыс қайта өңдеуге жіберілді',
       body: `${rt.subject}: ${rt.title}`,
       urgent: true,
+      unread: true,
     }));
 
     const anns = Store.getAnnouncements().slice(0, 2);
@@ -2513,11 +2475,12 @@
       body: s.task,
     }));
 
-    if (notifCleared || !items.length) {
+    const badgeCount = items.filter((it) => it.unread || it.urgent).length || items.length;
+    if (notifCleared || !badgeCount) {
       notifBadge.classList.add('hidden');
     } else {
       notifBadge.classList.remove('hidden');
-      notifBadge.textContent = String(items.length);
+      notifBadge.textContent = String(badgeCount);
     }
 
     listEl.innerHTML = items.length
@@ -2530,9 +2493,11 @@
     renderNotifications();
     notifMenu.classList.toggle('hidden');
   });
-  document.getElementById('notif-clear-btn').addEventListener('click', () => {
+  document.getElementById('notif-clear-btn').addEventListener('click', async () => {
     notifCleared = true;
     notifBadge.classList.add('hidden');
+    await Store.markAlertsReadServer();
+    renderNotifications();
     showToast(currentLang === 'ru' ? 'Все уведомления прочитаны' : 'Барлық хабарлама оқылды');
   });
   document.addEventListener('click', () => notifMenu.classList.add('hidden'));
@@ -2550,15 +2515,13 @@
       { label: t('secTasks'), cat: ru ? 'Раздел' : 'Бөлім', run: () => switchSection('tasks') },
       { label: t('secFlashcards'), cat: ru ? 'Учёба' : 'Оқу', run: () => switchSection('flashcards') },
       { label: t('secLibrary'), cat: ru ? 'Раздел' : 'Бөлім', run: () => switchSection('library') },
-      { label: t('secStore'), cat: ru ? 'Раздел' : 'Бөлім', run: () => switchSection('store') },
-      { label: t('secWallet'), cat: ru ? 'Раздел' : 'Бөлім', run: () => switchSection('wallet') },
       { label: t('secTeachers'), cat: ru ? 'Раздел' : 'Бөлім', run: () => switchSection('teachers') },
-      { label: 'Game Hub (Арена, Кланы, Биржа)', cat: 'Game Hub', run: () => { window.location.href = 'gamehub.html'; } },
+      { label: ru ? 'Game Hub (Тренажёры, Тесты, Привилегии)' : 'Game Hub (Тренажёр, Тесттер, Рейтинг)', cat: 'Game Hub', run: () => { window.location.href = 'gamehub.html'; } },
       { label: ru ? 'Отметиться на занятии по PIN-коду' : 'Сабақта PIN-кодпен белгілену', cat: 'PIN', run: openPinCheckIn },
       { label: ru ? 'Открыть электронный студ. билет (ID)' : 'Электронды студенттік билетті ашу', cat: 'ID', run: openStudentId },
       { label: ru ? 'Переключить язык (ҚАЗ / РУС)' : 'Тілді ауыстыру (ҚАЗ / РУС)', cat: 'Lang', run: () => applyLanguage(currentLang === 'ru' ? 'kk' : 'ru') },
       { label: ru ? 'Синхронизировать данные с сервером' : 'Сервермен синхрондау', cat: 'Sync', run: handleDemoReset },
-      ...TEACHERS.map((th) => ({ label: th.name, cat: ru ? 'Преподаватель' : 'Оқытушы', run: () => switchSection('teachers') })),
+      ...getActiveTeachersList().map((th) => ({ label: th.fullName, cat: ru ? 'Преподаватель' : 'Оқытушы', run: () => switchSection('teachers') })),
     ];
   }
 
@@ -2767,12 +2730,22 @@
     fcIdx++;
     if (fcIdx >= cards.length) {
       const user = Store.getCurrentUser() || Store.ACCOUNTS[0];
-      Store.awardStudentGameHub(user.email, 60, 0);
-      renderDashboardDynamic();
-      spawnFloatingReward('+60 XP', btnEl);
-      showToast(currentLang === 'ru'
-        ? `Колода «${fcDeck.toUpperCase()}» пройдена! +60 XP в Game Hub`
-        : `«${fcDeck.toUpperCase()}» жинағы аяқталды! +60 XP`);
+      if (user.serverBacked) {
+        void Store.recordStudySessionServer('MEMORY_MATRIX', fcKnown * 10 || 10).then((r) => {
+          renderDashboardDynamic();
+          spawnFloatingReward(`+${r?.xpAwarded || 25} XP`, btnEl);
+          showToast(currentLang === 'ru'
+            ? `Колода «${fcDeck.toUpperCase()}» пройдена! +${r?.xpAwarded || 25} XP, +${r?.crownsAwarded || 8} крон`
+            : `«${fcDeck.toUpperCase()}» жинағы аяқталды! +${r?.xpAwarded || 25} XP`);
+        }).catch(() => {});
+      } else {
+        Store.awardStudentGameHub(user.email, 60, 0);
+        renderDashboardDynamic();
+        spawnFloatingReward('+60 XP', btnEl);
+        showToast(currentLang === 'ru'
+          ? `Колода «${fcDeck.toUpperCase()}» пройдена! +60 XP`
+          : `«${fcDeck.toUpperCase()}» жинағы аяқталды! +60 XP`);
+      }
       fcIdx = 0;
       fcKnown = 0;
     }
@@ -2810,23 +2783,50 @@
   document.getElementById('att-pin-close')?.addEventListener('click', () => attPinModal.classList.add('hidden'));
   attPinModal?.addEventListener('click', (e) => { if (e.target === attPinModal) attPinModal.classList.add('hidden'); });
 
-  document.getElementById('att-pin-form')?.addEventListener('submit', (e) => {
+  document.getElementById('att-pin-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const user = Store.getCurrentUser() || Store.ACCOUNTS[0];
-    const res = Store.markAttendanceByPin(user.email, user.name, user.group, attPinInput.value);
+    attPinError.textContent = '';
+    const res = await Store.submitAttendancePinServer(attPinInput.value);
     if (!res.ok) {
-      if (res.reason === 'already_marked') {
-        attPinError.textContent = currentLang === 'ru' ? 'Вы уже отметились на этой паре.' : 'Сіз бұл сабақта белгіленіп қойдыңыз.';
-      } else {
-        attPinError.textContent = currentLang === 'ru' ? 'Неверный PIN-код. Проверьте экран преподавателя.' : 'PIN-код қате. Оқытушы экранын тексеріңіз.';
-      }
+      attPinError.textContent = res.message || (res.reason === 'already_marked'
+        ? (currentLang === 'ru' ? 'Вы уже отметились на этой паре.' : 'Сіз бұл сабақта белгіленіп қойдыңыз.')
+        : (currentLang === 'ru' ? 'Неверный или истёкший PIN-код.' : 'PIN-код қате немесе мерзімі өткен.'));
       return;
     }
     attPinModal.classList.add('hidden');
     renderDashboardDynamic();
     renderStudentGrades();
-    spawnFloatingReward('+20 XP · ATT 100%', document.getElementById('open-att-pin-btn'));
-    showToast(currentLang === 'ru' ? 'Посещение отмечено! +20 XP' : 'Қатысу белгіленді! +20 XP');
+    const xpGained = res.data?.xpAwarded ?? 20;
+    if (xpGained > 0) {
+      spawnFloatingReward(`+${xpGained} XP`, document.getElementById('open-att-pin-btn'));
+    }
+    showToast(res.data?.message || (currentLang === 'ru' ? 'Посещение отмечено! +20 XP' : 'Қатысу белгіленді! +20 XP'));
+  });
+
+  // Password change modal
+  const pwModal = document.getElementById('pw-modal');
+  const pwError = document.getElementById('pw-error');
+  document.getElementById('open-pw-btn')?.addEventListener('click', () => {
+    if (!pwModal) return;
+    pwError.textContent = '';
+    document.getElementById('pw-cur').value = '';
+    document.getElementById('pw-new').value = '';
+    pwModal.classList.remove('hidden');
+  });
+  document.getElementById('pw-close')?.addEventListener('click', () => pwModal?.classList.add('hidden'));
+  pwModal?.addEventListener('click', (e) => { if (e.target === pwModal) pwModal.classList.add('hidden'); });
+  document.getElementById('pw-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    pwError.textContent = '';
+    const cur = document.getElementById('pw-cur').value;
+    const nw = document.getElementById('pw-new').value;
+    const res = await Store.apiChangePassword(cur, nw);
+    if (!res.ok) {
+      pwError.textContent = res.message || 'Ошибка смены пароля';
+      return;
+    }
+    pwModal?.classList.add('hidden');
+    showToast(currentLang === 'ru' ? 'Пароль успешно обновлён!' : 'Құпиясөз сәтті жаңартылды!');
   });
 
   async function handleDemoReset() {
@@ -2842,6 +2842,8 @@
     renderStudentGrades();
     renderTasks();
     renderNotes();
+    renderLibrary(document.getElementById('book-search')?.value || '');
+    renderTeachers(document.getElementById('teacher-search')?.value || '');
     renderNotifications();
     showToast(currentLang === 'ru' ? 'Данные успешно синхронизированы с сервером!' : 'Деректер сервермен сәтті синхрондалды!');
   }
@@ -2874,6 +2876,8 @@
     renderDashboardDynamic();
     renderStudentGrades();
     renderTasks();
+    renderLibrary(document.getElementById('book-search')?.value || '');
+    renderTeachers(document.getElementById('teacher-search')?.value || '');
     renderNotifications();
   });
 
@@ -2916,7 +2920,7 @@
   // Плавная поддержка системной кнопки/жеста «Назад» на Android
   window.history.replaceState({ ssRoot: true }, '');
   window.addEventListener('popstate', () => {
-    const openModals = [idModal, thModal, cmdOverlay, attPinModal].filter((m) => m && !m.classList.contains('hidden'));
+    const openModals = [idModal, thModal, cmdOverlay, attPinModal, pwModal].filter((m) => m && !m.classList.contains('hidden'));
     if (openModals.length) {
       openModals.forEach((m) => m.classList.add('hidden'));
       window.history.pushState({ ssModalClosed: true }, '');

@@ -227,8 +227,15 @@ public final class AcademicDtos {
         int xp,
         int level,
         int crowns,
-        int streakDays
-    ) {}
+        int streakDays,
+        String activeTitle,
+        boolean hasGoldFrame,
+        boolean streakClaimedToday
+    ) {
+        public GameHubProfileDto(int xp, int level, int crowns, int streakDays) {
+            this(xp, level, crowns, streakDays, null, false, false);
+        }
+    }
 
     public record DashboardDto(
         AuthDtos.UserInfoDto user,
@@ -315,5 +322,95 @@ public final class AcademicDtos {
 
     public record UpdateConsultationStatusRequest(
         @NotBlank @Size(max = 24) String status
+    ) {}
+
+    public record TeacherDirectoryDto(
+        Long id,
+        String fullName,
+        String email,
+        List<String> subjects,
+        List<String> groups
+    ) {}
+
+    public record UpdateAssignmentRequest(
+        @NotBlank @Size(max = 200) String title,
+        @NotBlank @Size(max = 4000) String description,
+        @NotNull Instant dueAt,
+        @Min(1) @Max(1000) int maxScore,
+        @NotBlank @Size(max = 120) String allowedFormats
+    ) {}
+
+    public record AssignmentStudentStatusDto(
+        Long studentId,
+        String studentName,
+        String groupCode,
+        String status,
+        Long submissionId,
+        Integer attemptNumber,
+        Integer score,
+        int filesCount,
+        Instant submittedAt
+    ) {}
+
+    public record AttendanceCheckinStudentDto(
+        Long studentId,
+        String studentName,
+        String status
+    ) {}
+
+    public record AttendanceSessionDto(
+        Long id,
+        Long courseOfferingId,
+        String subjectCode,
+        String subjectName,
+        String groupCode,
+        String pinCode,
+        Instant expiresAt,
+        List<AttendanceCheckinStudentDto> checkedInStudents
+    ) {}
+
+    public record AttendancePinCheckInRequest(
+        @NotBlank @Size(min = 4, max = 8) String pinCode
+    ) {}
+
+    public record AttendancePinCheckInResponse(
+        String subjectName,
+        String groupCode,
+        boolean alreadyMarked,
+        int xpAwarded,
+        String message
+    ) {}
+
+    public record CreateAlertRequest(
+        @NotNull Long studentId,
+        @NotBlank @Size(max = 200) String title,
+        @NotBlank @Size(max = 2000) String body
+    ) {}
+
+    public record StudentAlertDto(
+        Long id,
+        String senderName,
+        String title,
+        String body,
+        boolean read,
+        Instant createdAt
+    ) {}
+
+    public record CourseMaterialDto(
+        Long id,
+        Long courseOfferingId,
+        Long subjectId,
+        String subjectCode,
+        String subjectName,
+        String groupCode,
+        String authorName,
+        String title,
+        String description,
+        String fileName,
+        String mimeType,
+        long sizeBytes,
+        String downloadUrl,
+        Instant createdAt,
+        boolean canDelete
     ) {}
 }

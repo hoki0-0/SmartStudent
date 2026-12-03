@@ -36,6 +36,9 @@ public class Assignment {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
+    @Column(name = "updated_at")
+    private Instant updatedAt;
+
     public Assignment() {}
 
     public Assignment(CourseOffering courseOffering, String title, String description, Instant dueAt, int maxScore, String allowedFormats) {
@@ -56,10 +59,16 @@ public class Assignment {
     public CourseOffering getCourseOffering() { return courseOffering; }
     public User getTargetStudent() { return targetStudent; }
     public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title; }
     public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
     public Instant getDueAt() { return dueAt; }
     public void setDueAt(Instant dueAt) { this.dueAt = dueAt; }
     public int getMaxScore() { return maxScore; }
+    public void setMaxScore(int maxScore) { this.maxScore = maxScore; }
     public String getAllowedFormats() { return allowedFormats; }
+    public void setAllowedFormats(String allowedFormats) { this.allowedFormats = allowedFormats; }
     public Instant getCreatedAt() { return createdAt; }
+    public Instant getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
 }

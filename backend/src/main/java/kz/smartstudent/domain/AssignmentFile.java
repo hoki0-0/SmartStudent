@@ -1,6 +1,8 @@
 package kz.smartstudent.domain;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.time.Instant;
 
 @Entity
@@ -26,17 +28,26 @@ public class AssignmentFile {
     @Column(name = "file_size_bytes", nullable = false)
     private long fileSizeBytes;
 
+    @JdbcTypeCode(SqlTypes.VARBINARY)
+    @Column(name = "file_content")
+    private byte[] fileContent;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt = Instant.now();
 
     public AssignmentFile() {}
 
     public AssignmentFile(Assignment assignment, String storedFileId, String originalFileName, String detectedMimeType, long fileSizeBytes) {
+        this(assignment, storedFileId, originalFileName, detectedMimeType, fileSizeBytes, null);
+    }
+
+    public AssignmentFile(Assignment assignment, String storedFileId, String originalFileName, String detectedMimeType, long fileSizeBytes, byte[] fileContent) {
         this.assignment = assignment;
         this.storedFileId = storedFileId;
         this.originalFileName = originalFileName;
         this.detectedMimeType = detectedMimeType;
         this.fileSizeBytes = fileSizeBytes;
+        this.fileContent = fileContent;
         this.createdAt = Instant.now();
     }
 
@@ -46,5 +57,6 @@ public class AssignmentFile {
     public String getOriginalFileName() { return originalFileName; }
     public String getDetectedMimeType() { return detectedMimeType; }
     public long getFileSizeBytes() { return fileSizeBytes; }
+    public byte[] getFileContent() { return fileContent; }
     public Instant getCreatedAt() { return createdAt; }
 }

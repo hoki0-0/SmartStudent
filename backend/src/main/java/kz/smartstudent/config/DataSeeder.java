@@ -11,10 +11,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
+import java.util.List;
 
 /**
  * Seeds realistic academic demo data when app.seed-initial-data=true (enabled in dev, opt-in on first cloud deploy).
@@ -40,6 +42,8 @@ public class DataSeeder implements CommandLineRunner {
     private final AttendanceRecordRepository attendanceRepo;
     private final AnnouncementRepository announcementRepo;
     private final GameHubProfileRepository gameHubRepo;
+    private final CourseMaterialRepository materialRepo;
+    private final QuizQuestionRepository quizRepo;
     private final PasswordEncoder passwordEncoder;
 
     public DataSeeder(UserRepository userRepo,
@@ -57,6 +61,8 @@ public class DataSeeder implements CommandLineRunner {
                       AttendanceRecordRepository attendanceRepo,
                       AnnouncementRepository announcementRepo,
                       GameHubProfileRepository gameHubRepo,
+                      CourseMaterialRepository materialRepo,
+                      QuizQuestionRepository quizRepo,
                       PasswordEncoder passwordEncoder) {
         this.userRepo = userRepo;
         this.groupRepo = groupRepo;
@@ -73,6 +79,8 @@ public class DataSeeder implements CommandLineRunner {
         this.attendanceRepo = attendanceRepo;
         this.announcementRepo = announcementRepo;
         this.gameHubRepo = gameHubRepo;
+        this.materialRepo = materialRepo;
+        this.quizRepo = quizRepo;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -80,7 +88,8 @@ public class DataSeeder implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         if (userRepo.count() > 0) {
-            log.info("Dev database already contains users; skipping DataSeeder to preserve existing data.");
+            log.info("Dev database already contains users; skipping base demo seed.");
+            seedMaterialsAndQuizQuestionsIfEmpty();
             return;
         }
 
@@ -211,6 +220,162 @@ public class DataSeeder implements CommandLineRunner {
         announcementRepo.save(new Announcement(pyFall, teacherDaniyar, "Рубежный контроль РК-2 на следующей неделе", "Просьба сдать все лабораторные работы по Python и SQL до пятницы 18:00."));
         announcementRepo.save(new Announcement(null, teacherAisulu, "Консультации перед сессией", "Дополнительные Office Hours по высшей математике проходят по средам в 15:00, каб. A-212."));
 
+        seedMaterialsAndQuizQuestionsIfEmpty();
         log.info("Dev database seeded successfully.");
+    }
+
+    private void seedMaterialsAndQuizQuestionsIfEmpty() {
+        List<User> teachers = userRepo.findByRoleAndActiveTrueOrderByFullNameAsc(Role.TEACHER);
+        if (teachers.isEmpty()) return;
+        User defaultTeacher = teachers.stream()
+            .filter(t -> "teacher@arqa.edu.kz".equalsIgnoreCase(t.getEmail()))
+            .findFirst().orElse(teachers.get(0));
+        User mathTeacher = teachers.stream()
+            .filter(t -> "omarova@arqa.edu.kz".equalsIgnoreCase(t.getEmail()))
+            .findFirst().orElse(defaultTeacher);
+
+        Subject py = subjectRepo.findByCode("CS201").orElse(null);
+        Subject sql = subjectRepo.findByCode("DB204").orElse(null);
+        Subject math = subjectRepo.findByCode("MATH202").orElse(null);
+        Subject algo = subjectRepo.findByCode("CS105").orElse(null);
+
+        if (materialRepo.count() == 0) {
+            if (py != null) {
+                byte[] pyBytes = """
+                    # Python 3 — Шпаргалка для лабораторных работ (CS201)
+
+                    ## 1. Генераторы списков и словарей
+                    - `[x * 2 for x in nums if x > 0]`
+                    - `{k: len(v) for k, v in groups.items()}`
+
+                    ## 2. Полезные структуры данных
+                    - `dict.get(key, default)` — безопасное чтение без `KeyError`
+                    - `collections.Counter(items)` — частотный подсчёт
+                    - `enumerate(items, start=1)` — индекс + элемент в цикле
+                    """.strip().getBytes(StandardCharsets.UTF_8);
+                materialRepo.save(new CourseMaterial(
+                    null, py, defaultTeacher,
+                    "Python: Шпаргалка по спискам, словарям и функциям",
+                    "Краткий справочник синтаксиса для быстрой подготовки к лабораторным работам и РК.",
+                    "python_cheat_sheet.md", "text/plain; charset=utf-8", pyBytes.length, pyBytes
+                ));
+            }
+            if (sql != null) {
+                byte[] sqlBytes = """
+                    -- SQL & Нормализация БД (DB204)
+                    -- 1НФ: атомарные значения в ячейках.
+                    -- 2НФ: нет частичной зависимости от составного ключа.
+                    -- 3НФ: нет транзитивной зависимости неключевых полей.
+
+                    SELECT g.code, COUNT(s.user_id) AS students_cnt
+                    FROM academic_groups g
+                    LEFT JOIN student_profiles s ON s.group_id = g.id
+                    GROUP BY g.code
+                    HAVING COUNT(s.user_id) > 0;
+                    """.strip().getBytes(StandardCharsets.UTF_8);
+                materialRepo.save(new CourseMaterial(
+                    null, sql, defaultTeacher,
+                    "SQL & Нормализация БД (1НФ–3НФ и JOIN)",
+                    "Практические примеры LEFT JOIN, GROUP BY/HAVING и критерии 1НФ–3НФ.",
+                    "sql_join_3nf_guide.sql", "text/plain; charset=utf-8", sqlBytes.length, sqlBytes
+                ));
+            }
+            if (math != null) {
+                byte[] mathBytes = """
+                    # Высшая математика — Пределы и производные (MATH202)
+
+                    - Первый замечательный предел: lim (sin x / x) при x -> 0 = 1
+                    - Второй замечательный предел: lim (1 + 1/x)^x при x -> inf = e
+                    - Производная произведения: (u * v)' = u'v + uv'
+                    - Производная сложной функции: (f(g(x)))' = f'(g(x)) * g'(x)
+                    """.strip().getBytes(StandardCharsets.UTF_8);
+                materialRepo.save(new CourseMaterial(
+                    null, math, mathTeacher,
+                    "Таблица пределов и правил дифференцирования",
+                    "Базовые формулы для расчётной работы и подготовки к экзамену.",
+                    "math_derivatives_limits.md", "text/plain; charset=utf-8", mathBytes.length, mathBytes
+                ));
+            }
+        }
+
+        if (quizRepo.count() == 0) {
+            if (py != null) {
+                quizRepo.save(new QuizQuestion(py, defaultTeacher,
+                    "Какая структура данных в Python гарантирует хранение только уникальных элементов и поиск за O(1) в среднем?",
+                    "list", "tuple", "set", "deque", 2,
+                    "Множество (set) реализовано на хэш-таблице, хранит уникальные хэшируемые элементы и проверяет принадлежность за O(1)."));
+                quizRepo.save(new QuizQuestion(py, defaultTeacher,
+                    "Что вернёт выражение [x**2 for x in range(4) if x % 2 == 1]?",
+                    "[0, 1, 4, 9]", "[1, 9]", "[1, 3]", "[4]", 1,
+                    "Нечётные числа из range(4) — это 1 и 3. Их квадраты: 1 и 9."));
+                quizRepo.save(new QuizQuestion(py, defaultTeacher,
+                    "Какой метод словаря dict позволяет получить значение без исключения KeyError, если ключ отсутствует?",
+                    "dict.pop()", "dict.find()", "dict.get(key, default)", "dict.fetch()", 2,
+                    "Метод get возвращает значение по умолчанию (или None), если ключ не найден."));
+                quizRepo.save(new QuizQuestion(py, defaultTeacher,
+                    "Для чего используется ключевое слово yield в функции Python?",
+                    "Для немедленного завершения потока", "Для создания генератора с ленивым возвратом значений",
+                    "Для объявления константы", "Для перехвата исключений", 1,
+                    "yield приостанавливает выполнение функции и возвращает следующее значение генератора."));
+            }
+            if (sql != null) {
+                quizRepo.save(new QuizQuestion(sql, defaultTeacher,
+                    "Какое условие отличает Третью нормальную форму (3НФ) от 2НФ?",
+                    "Отсутствие повторяющихся столбцов", "Наличие автоинкрементного id",
+                    "Отсутствие транзитивных зависимостей неключевых атрибутов от первичного ключа", "Использование только VARCHAR", 2,
+                    "В 3НФ каждый неключевой атрибут зависит только от ключа, всего ключа и ничего кроме ключа."));
+                quizRepo.save(new QuizQuestion(sql, defaultTeacher,
+                    "В чём разница между WHERE и HAVING в SQL?",
+                    "WHERE фильтрует строки ДО группировки GROUP BY, HAVING — группы ПОСЛЕ",
+                    "HAVING работает быстрее любых индексов",
+                    "WHERE нельзя использовать с числами", "Разницы нет", 0,
+                    "WHERE отбирает исходные строки, а HAVING фильтрует уже агрегированные группы."));
+                quizRepo.save(new QuizQuestion(sql, defaultTeacher,
+                    "Какой JOIN вернёт ВСЕ строки левой таблицы и NULL там, где нет совпадения в правой?",
+                    "INNER JOIN", "CROSS JOIN", "LEFT OUTER JOIN", "RIGHT JOIN", 2,
+                    "LEFT JOIN сохраняет все записи из левой таблицы даже при отсутствии соответствий справа."));
+                quizRepo.save(new QuizQuestion(sql, defaultTeacher,
+                    "Какая команда DDL создаёт индекс для ускорения выборки по столбцу?",
+                    "MAKE INDEX", "CREATE INDEX idx_name ON table(col)", "ALTER KEY", "FAST SELECT", 1,
+                    "CREATE INDEX создаёт структуру (обычно B-Tree) для быстрого поиска по указанному столбцу."));
+            }
+            if (math != null) {
+                quizRepo.save(new QuizQuestion(math, mathTeacher,
+                    "Чему равен первый замечательный предел lim (sin x / x) при x -> 0?",
+                    "0", "1", "e", "Бесконечности", 1,
+                    "Первый замечательный предел равен 1."));
+                quizRepo.save(new QuizQuestion(math, mathTeacher,
+                    "Чему равна производная функции f(x) = ln(x)?",
+                    "e^x", "1 / x", "x * ln(x)", "-1 / x^2", 1,
+                    "Производная натурального логарифма ln(x) равна 1/x (при x > 0)."));
+                quizRepo.save(new QuizQuestion(math, mathTeacher,
+                    "Какая формула соответствует производной произведения (u · v)'?",
+                    "u' · v'", "u' · v + u · v'", "(u' · v - u · v') / v^2", "u · v' - v · u'", 1,
+                    "Производная произведения равна u'v + uv'."));
+                quizRepo.save(new QuizQuestion(math, mathTeacher,
+                    "Чему равен определитель единичной матрицы размера 3×3?",
+                    "0", "3", "1", "9", 2,
+                    "Определитель любой единичной матрицы равен 1."));
+            }
+            if (algo != null) {
+                quizRepo.save(new QuizQuestion(algo, defaultTeacher,
+                    "Какова временная сложность бинарного поиска в отсортированном массиве из N элементов?",
+                    "O(1)", "O(log N)", "O(N)", "O(N log N)", 1,
+                    "На каждом шаге область поиска делится пополам, что даёт O(log N)."));
+                quizRepo.save(new QuizQuestion(algo, defaultTeacher,
+                    "Какой принцип работы использует структура данных Стек (Stack)?",
+                    "FIFO (первый пришёл — первый ушёл)", "LIFO (последний пришёл — первый ушёл)",
+                    "Случайный выбор", "Приоритетная сортировка", 1,
+                    "Стек работает по принципу Last-In, First-Out (LIFO)."));
+                quizRepo.save(new QuizQuestion(algo, defaultTeacher,
+                    "Какой алгоритм поиска кратчайшего пути в графе с неотрицательными весами является классическим?",
+                    "Алгоритм Дейкстры", "Сортировка пузырьком", "DFS", "Алгоритм Кнута–Морриса–Пратта", 0,
+                    "Алгоритм Дейкстры находит кратчайшие пути от стартовой вершины при весах >= 0."));
+                quizRepo.save(new QuizQuestion(algo, defaultTeacher,
+                    "Какая средняя сложность сортировки слиянием (Merge Sort)?",
+                    "O(N^2)", "O(N)", "O(N log N)", "O(log N)", 2,
+                    "Merge Sort гарантированно делит массив и сливает за O(N log N) даже в худшем случае."));
+            }
+        }
     }
 }

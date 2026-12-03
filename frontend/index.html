@@ -220,7 +220,7 @@
       </article>
       <article class="feature-card">
         <h4 data-i18n="feat3Title">Оқу және мотивация</h4>
-        <p data-i18n="feat3Desc">Тегін кітапхана, студенттік жеңілдіктер және Game Hub марапат жүйесі.</p>
+        <p data-i18n="feat3Desc">Оқу материалдары кітапханасы, флеш-карталар және оқу тренажёры.</p>
       </article>
     </section>
 
@@ -265,12 +265,6 @@
           <button class="nav-item" data-section="library" type="button">
             <span data-i18n="secLibrary">Кітапхана</span>
           </button>
-          <button class="nav-item" data-section="store" type="button">
-            <span data-i18n="secStore">Студент дүкені</span>
-          </button>
-          <button class="nav-item" data-section="wallet" type="button">
-            <span data-i18n="secWallet">Цифрлық әмиян</span>
-          </button>
           <button class="nav-item" data-section="teachers" type="button">
             <span data-i18n="secTeachers">Оқытушылар</span>
           </button>
@@ -280,11 +274,12 @@
       <div class="sidebar-bottom">
         <div class="support-card">
           <strong data-i18n="supportTitle">Сұрағыңыз бар ма?</strong>
-          <p data-i18n="supportSub">Кампус қолдау қызметі тәулік бойы көмектеседі.</p>
+          <p data-i18n="supportSub">Оқытушылармен кеңес бөлімі арқылы хабарласыңыз.</p>
         </div>
+        <button class="logout-btn" id="open-pw-btn" type="button" style="margin-bottom:7px;" data-i18n="changePwBtn">Құпиясөзді ауыстыру</button>
         <button class="logout-btn" id="reset-demo-btn" type="button" style="margin-bottom:7px;" data-i18n="syncDataBtn">Деректерді жаңарту</button>
         <button class="logout-btn" id="logout-btn" type="button" data-i18n="logoutBtn">Аккаунттан шығу</button>
-        <div class="sidebar-version">SmartStudent · v2.4 PRO</div>
+        <div class="sidebar-version">SmartStudent · v3.0 PRO</div>
       </div>
     </aside>
 
@@ -385,16 +380,16 @@
               </div>
             </article>
 
-            <!-- Компактные блоки: Кошелёк, Стрик и Быстрый вход в Квиз-дуэль -->
+            <!-- Компактные блоки: GPA + Кроны, Стрик и Тренажёр -->
             <div class="bento-side-stack">
-              <article class="bento-card bento-mini clickable" data-go="wallet" title="Цифрлық әмиян">
+              <article class="bento-card bento-mini clickable" data-go="journal" title="GPA & Game Hub">
                 <div class="bento-kicker">
-                  <span data-i18n="bentoWalletLabel">Цифрлық әмиян</span>
-                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+                  <span data-i18n="bentoWalletLabel">Үлгерім · GPA</span>
+                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
                 </div>
-                <strong class="bento-val">120 000 ₸</strong>
+                <strong class="bento-val" id="dash-gpa-val">3.85</strong>
                 <div class="bento-sub">
-                  <span class="status-tag status-amber"><span id="dash-crowns-val">120</span> <span data-i18n="crownsUnit">крон</span></span>
+                  <span class="status-tag status-amber"><span id="dash-crowns-val">100</span> <span data-i18n="crownsUnit">крон</span></span>
                 </div>
               </article>
 
@@ -403,7 +398,7 @@
                   <span data-i18n="bentoStreakLabel">Үздіксіз стрик</span>
                   <svg class="icon" style="color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
                 </div>
-                <strong class="bento-val" id="dash-streak-val">12 күн</strong>
+                <strong class="bento-val" id="dash-streak-val">1 күн</strong>
                 <div class="streak-bars" aria-hidden="true">
                   <span class="streak-bar lit"></span>
                   <span class="streak-bar lit"></span>
@@ -417,10 +412,10 @@
 
               <article class="bento-card bento-duel-card">
                 <div class="bento-duel-info">
-                  <strong data-i18n="bentoDuelTitle">Квиз-дуэль 1v1</strong>
-                  <span data-i18n="bentoDuelSub">Жылдам матч · +75 XP рейтингке</span>
+                  <strong data-i18n="bentoDuelTitle">Оқу тренажёры</strong>
+                  <span data-i18n="bentoDuelSub">Пәндік тесттер · Дедлайн жеңілдігі</span>
                 </div>
-                <a class="btn btn-primary btn-sm" href="gamehub.html#arena" data-i18n="bentoDuelBtn">Шайқасқа →</a>
+                <a class="btn btn-primary btn-sm" href="gamehub.html" data-i18n="bentoDuelBtn">Ашу →</a>
               </article>
             </div>
           </div>
@@ -712,38 +707,13 @@
         <section id="section-library" class="page-section">
           <div class="page-head">
             <div>
-              <h1 data-i18n="navFreeLib">Тегін кітапхана</h1>
-              <p class="muted" data-i18n="libSub">48 тегін электронды кітап · Тіркелу қажет емес</p>
+              <h1 data-i18n="navFreeLib">Оқу материалдары кітапханасы</h1>
+              <p class="muted" data-i18n="libSub">Оқытушылар жүктеген конспектілер, зертханалық нұсқаулықтар және файлдар</p>
             </div>
-            <input type="search" id="book-search" class="search-input" data-i18n-placeholder="bookSearchPlaceholder" placeholder="Кітап немесе автор іздеу..." />
+            <input type="search" id="book-search" class="search-input" data-i18n-placeholder="bookSearchPlaceholder" placeholder="Материал немесе пән іздеу..." />
           </div>
 
-          <div class="books-grid" id="books-grid">
-            <article class="card book-card" data-title="python бағдарламалау негіздері әбілов программирование">
-              <span class="subject-tag">IT · Python</span>
-              <h3 data-i18n="book1Title">Python бағдарламалау негіздері</h3>
-              <p class="muted small" data-i18n="book1Meta">Д. Әбілов · 2025 · 240 бет · PDF</p>
-              <button class="btn btn-outline btn-full book-open-btn" data-book="Python" type="button" data-i18n="readDownload">Оқу / Жүктеу</button>
-            </article>
-            <article class="card book-card" data-title="жоғары математика жинағы омарова высшая математика">
-              <span class="subject-tag">Математика</span>
-              <h3 data-i18n="book2Title">Жоғары математика есептер жинағы</h3>
-              <p class="muted small" data-i18n="book2Meta">А. Омарова · 2024 · 312 бет · PDF</p>
-              <button class="btn btn-outline btn-full book-open-btn" data-book="Математика" type="button" data-i18n="readDownload">Оқу / Жүктеу</button>
-            </article>
-            <article class="card book-card" data-title="sql дерекқорлар архитектурасы сейітов базы данных">
-              <span class="subject-tag">IT · SQL</span>
-              <h3 data-i18n="book3Title">SQL және дерекқорлар архитектурасы</h3>
-              <p class="muted small" data-i18n="book3Meta">Е. Сейітов · 2026 · 198 бет · PDF</p>
-              <button class="btn btn-outline btn-full book-open-btn" data-book="SQL" type="button" data-i18n="readDownload">Оқу / Жүктеу</button>
-            </article>
-            <article class="card book-card" data-title="академиялық ағылшын тілі academic english қасым английский">
-              <span class="subject-tag">English</span>
-              <h3>Academic English for IT Students</h3>
-              <p class="muted small" data-i18n="book4Meta">М. Қасым · 2025 · 164 бет · PDF</p>
-              <button class="btn btn-outline btn-full book-open-btn" data-book="Academic English" type="button" data-i18n="readDownload">Оқу / Жүктеу</button>
-            </article>
-          </div>
+          <div class="books-grid" id="books-grid"></div>
 
           <article class="card" style="margin-top: 20px;">
             <div class="card-head">
@@ -757,252 +727,7 @@
           </article>
         </section>
 
-        <!-- 5. STORE -->
-        <section id="section-store" class="page-section">
-          <div class="page-head">
-            <div>
-              <h1 data-i18n="secStore">Студент дүкені</h1>
-              <p class="muted" data-i18n="storeSub">Кампус мерчі мен оқу құралдары · Кампустан алу — тегін</p>
-            </div>
-          </div>
-
-          <div class="store-layout">
-            <div class="store-grid" id="store-grid">
-              <article class="card product-card">
-                <div class="product-thumb">
-                  <img src="https://images.unsplash.com/photo-1556821840-3a63f95609a7?auto=format&fit=crop&w=600&q=80" alt="SmartStudent Худи" loading="lazy" />
-                </div>
-                <h3>SmartStudent Худи</h3>
-                <p class="muted small">S–XL · Navy</p>
-                <div class="product-foot">
-                  <strong>12 500 ₸</strong>
-                  <button class="btn btn-primary btn-sm add-cart-btn" data-name="SmartStudent Худи" data-price="12500" type="button" data-i18n="addToCart">Себетке</button>
-                </div>
-              </article>
-
-              <article class="card product-card">
-                <div class="product-thumb">
-                  <img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=600&q=80" alt="Рюкзак 17" loading="lazy" />
-                </div>
-                <h3>Рюкзак 17"</h3>
-                <p class="muted small">17" · Waterproof</p>
-                <div class="product-foot">
-                  <strong>14 900 ₸</strong>
-                  <button class="btn btn-primary btn-sm add-cart-btn" data-name="Рюкзак 17" data-price="14900" type="button" data-i18n="addToCart">Себетке</button>
-                </div>
-              </article>
-
-              <article class="card product-card">
-                <div class="product-thumb">
-                  <img src="https://images.unsplash.com/photo-1597484661643-2f5fef640dd1?auto=format&fit=crop&w=600&q=80" alt="Кампус шоппер" loading="lazy" />
-                </div>
-                <h3>Кампус шоппер</h3>
-                <p class="muted small">100% Cotton</p>
-                <div class="product-foot">
-                  <strong>3 200 ₸</strong>
-                  <button class="btn btn-primary btn-sm add-cart-btn" data-name="Шоппер" data-price="3200" type="button" data-i18n="addToCart">Себетке</button>
-                </div>
-              </article>
-
-              <article class="card product-card">
-                <div class="product-thumb">
-                  <img src="https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=600&q=80" alt="Термобутылка 500 мл" loading="lazy" />
-                </div>
-                <h3 data-i18n="prodBottle">Термобөтелке 500 мл</h3>
-                <p class="muted small">12h Hot / Cold</p>
-                <div class="product-foot">
-                  <strong>4 800 ₸</strong>
-                  <button class="btn btn-primary btn-sm add-cart-btn" data-name="Термобутылка 500 мл" data-price="4800" type="button" data-i18n="addToCart">Себетке</button>
-                </div>
-              </article>
-
-              <article class="card product-card">
-                <div class="product-thumb">
-                  <img src="https://images.unsplash.com/photo-1531346878377-a5be20888e57?auto=format&fit=crop&w=600&q=80" alt="Блокнот A5" loading="lazy" />
-                </div>
-                <h3 data-i18n="prodNote">Қалың дәптер A5</h3>
-                <p class="muted small">120 pages</p>
-                <div class="product-foot">
-                  <strong>1 400 ₸</strong>
-                  <button class="btn btn-primary btn-sm add-cart-btn" data-name="Блокнот A5" data-price="1400" type="button" data-i18n="addToCart">Себетке</button>
-                </div>
-              </article>
-
-              <article class="card product-card">
-                <div class="product-thumb">
-                  <img src="https://images.unsplash.com/photo-1583485088034-697b5bc54ccd?auto=format&fit=crop&w=600&q=80" alt="Набор ручек" loading="lazy" />
-                </div>
-                <h3 data-i18n="prodPens">Маркер + қалам (4 дана)</h3>
-                <p class="muted small">Blue & Black</p>
-                <div class="product-foot">
-                  <strong>1 100 ₸</strong>
-                  <button class="btn btn-primary btn-sm add-cart-btn" data-name="Набор ручек" data-price="1100" type="button" data-i18n="addToCart">Себетке</button>
-                </div>
-              </article>
-            </div>
-
-            <aside class="card cart-box">
-              <h3 data-i18n="cartTitle">Себет</h3>
-              <div id="cart-items" class="cart-items">
-                <p class="muted small" data-i18n="cartEmpty">Себет әзірге бос.</p>
-              </div>
-              <div class="cart-total">
-                <span data-i18n="cartTotalLabel">Жалпы сома:</span>
-                <strong id="cart-total">0 ₸</strong>
-              </div>
-              <p class="muted small" style="margin-bottom: 12px;" data-i18n="pickupNote">Алып кету: Бас ғимарат, 1-қабат · Тегін</p>
-              <button class="btn btn-primary btn-full" id="checkout-btn" type="button" data-i18n="checkoutBtn">Тапсырыс беру</button>
-            </aside>
-          </div>
-        </section>
-
-        <!-- 6. WALLET -->
-        <section id="section-wallet" class="page-section">
-          <div class="page-head">
-            <div>
-              <h1 data-i18n="secWallet">Цифрлық әмиян</h1>
-              <p class="muted" data-i18n="walletSub">Ыңғайлы қызметтер мен студенттік жеңілдіктерді бір жерден жоспарлаңыз.</p>
-            </div>
-          </div>
-
-          <div class="subtabs wallet-tabs" id="wallet-tabs">
-            <button class="subtab active" data-wtab="discounts" type="button" data-i18n="wtabDiscounts">Студенттік жеңілдіктер</button>
-            <button class="subtab" data-wtab="cinema" type="button" data-i18n="wtabCinema">Кино билеттері</button>
-            <button class="subtab" data-wtab="train" type="button" data-i18n="wtabTrain">Пойыз билеттері</button>
-            <button class="subtab" data-wtab="flight" type="button" data-i18n="wtabFlight">Әуе билеттері</button>
-            <button class="subtab" data-wtab="nav" type="button" data-i18n="wtabNav">Қала навигаторы</button>
-          </div>
-
-          <div id="wtab-discounts" class="wtab-panel active">
-            <div class="bank-banner">
-              <p id="wallet-greeting">Нұрби, студенттік мүмкіндіктеріңіз осында</p>
-              <div class="bank-balance">120 000 ₸</div>
-              <small>SMARTSTUDENT BANK · № 2024 0148</small>
-            </div>
-
-            <div class="stats-grid">
-              <article class="card discount-card">
-                <span class="discount-num">−20%</span>
-                <h3 data-i18n="discCinemaTitle">Киноға бірге барайық</h3>
-                <p class="discount-price">2 400 ₸ → 1 920 ₸</p>
-                <p class="muted small" data-i18n="studentIdReq">Студенттік куәлік арқылы.</p>
-                <button class="btn btn-primary btn-sm" data-jump-wtab="cinema" type="button" data-i18n="pickTicketBtn">Билеттерді таңдау</button>
-              </article>
-              <article class="card discount-card">
-                <span class="discount-num">−15%</span>
-                <h3 data-i18n="discTrainTitle">Жолға жеңіл шығыңыз</h3>
-                <p class="discount-price">12 000 ₸ → 10 200 ₸</p>
-                <p class="muted small" data-i18n="studentIdReq">Студенттік куәлік арқылы.</p>
-                <button class="btn btn-primary btn-sm" data-jump-wtab="train" type="button" data-i18n="pickTicketBtn">Билеттерді таңдау</button>
-              </article>
-              <article class="card discount-card">
-                <span class="discount-num">−10%</span>
-                <h3 data-i18n="discFlightTitle">Арманыңызға ұшыңыз</h3>
-                <p class="discount-price">30 000 ₸ → 27 000 ₸</p>
-                <p class="muted small" data-i18n="studentIdReq">Студенттік куәлік арқылы.</p>
-                <button class="btn btn-primary btn-sm" data-jump-wtab="flight" type="button" data-i18n="pickTicketBtn">Билеттерді таңдау</button>
-              </article>
-            </div>
-          </div>
-
-          <div id="wtab-cinema" class="wtab-panel">
-            <div class="dashboard-grid">
-              <article class="card">
-                <h3>Арқа Cinema · 3-зал · 18:30</h3>
-                <p class="muted small" style="margin-bottom: 14px;">2D · Көкжиекке жол</p>
-                <div class="cinema-screen" data-i18n="screenLabel">ЭКРАН</div>
-                <div class="seat-grid" id="seat-grid"></div>
-              </article>
-
-              <aside class="card">
-                <h3 data-i18n="orderSummary">Тапсырыс үлгісі</h3>
-                <p class="muted small" id="seat-summary" style="margin: 8px 0 14px;">3-зал · 4-қатар · 7-орын</p>
-                <div class="summary-line"><span data-i18n="ticketCost">Билет құны:</span><span>2 400 ₸</span></div>
-                <div class="summary-line"><span data-i18n="studentDisc">Студент жеңілдігі (−20%):</span><span>−480 ₸</span></div>
-                <div class="summary-line total"><strong data-i18n="toPay">Төлем:</strong><strong>1 920 ₸</strong></div>
-                <button class="btn btn-primary btn-full" id="book-cinema-btn" type="button" data-i18n="bookBtn">Брондау</button>
-              </aside>
-            </div>
-          </div>
-
-          <div id="wtab-train" class="wtab-panel">
-            <div class="dashboard-grid">
-              <div class="ticket-list">
-                <article class="card ticket-card active" data-route="№ 010Т · Тұлпар-Тальго" data-price="10 200 ₸">
-                  <div><strong>№ 010Т · Тұлпар-Тальго</strong><p class="muted small">20:15 Астана Нұрлы жол → 08:05 Алматы-2</p></div>
-                  <strong class="price-blue">10 200 ₸</strong>
-                </article>
-                <article class="card ticket-card" data-route="№ 004Ц · Түнгі экспресс" data-price="11 900 ₸">
-                  <div><strong>№ 004Ц · Түнгі экспресс</strong><p class="muted small">21:40 Астана Нұрлы жол → 11:10 Алматы-2</p></div>
-                  <strong class="price-blue">11 900 ₸</strong>
-                </article>
-                <article class="card ticket-card" data-route="№ 016Т · Жолаушылар пойызы" data-price="6 800 ₸">
-                  <div><strong>№ 016Т · Жолаушылар пойызы</strong><p class="muted small">23:10 Астана Нұрлы жол → 14:25 Алматы-2</p></div>
-                  <strong class="price-blue">6 800 ₸</strong>
-                </article>
-              </div>
-              <aside class="card">
-                <h3 data-i18n="tripSummary">Сапар үлгісі</h3>
-                <p class="muted small" id="train-picked" style="margin: 8px 0 14px;">№ 010Т · Тұлпар-Тальго</p>
-                <div class="summary-line total"><strong data-i18n="studentTariff">Студент тарифі:</strong><strong id="train-price">10 200 ₸</strong></div>
-                <button class="btn btn-primary btn-full" id="book-train-btn" type="button" data-i18n="issueBtn">Рәсімдеу</button>
-              </aside>
-            </div>
-          </div>
-
-          <div id="wtab-flight" class="wtab-panel">
-            <div class="dashboard-grid">
-              <div class="ticket-list">
-                <article class="card flight-card active" data-route="Arqa Air · AQ 721 (09:20 → 11:00)" data-price="29 000 ₸">
-                  <div><strong>Arqa Air · AQ 721</strong><p class="muted small">09:20 NQZ Астана → 11:00 ALA Алматы · 23 кг</p></div>
-                  <strong class="price-blue">29 000 ₸</strong>
-                </article>
-                <article class="card flight-card" data-route="Dala Wings · DW 305 (13:45 → 15:30)" data-price="27 000 ₸">
-                  <div><strong>Dala Wings · DW 305</strong><p class="muted small">13:45 NQZ Астана → 15:30 ALA Алматы · 23 кг</p></div>
-                  <strong class="price-blue">27 000 ₸</strong>
-                </article>
-              </div>
-              <aside class="card">
-                <h3 data-i18n="orderSummary">Брондау үлгісі</h3>
-                <p class="muted small" id="flight-picked" style="margin: 8px 0 14px;">Arqa Air · AQ 721 (09:20 → 11:00)</p>
-                <div class="summary-line total"><strong data-i18n="studentTariff">Студент тарифі:</strong><strong id="flight-price">29 000 ₸</strong></div>
-                <button class="btn btn-primary btn-full" id="book-flight-btn" type="button" data-i18n="bookBtn">Брондау</button>
-              </aside>
-            </div>
-          </div>
-
-          <div id="wtab-nav" class="wtab-panel">
-            <div class="dashboard-grid">
-              <article class="card">
-                <h3 data-i18n="routeTitle">Бағыт</h3>
-                <p class="small"><strong>A:</strong> <span data-i18n="navPointA">Бас оқу ғимараты (Сарыарқа, 12)</span></p>
-                <p class="small" style="margin-bottom: 14px;"><strong>B:</strong> Арқа Cinema (Тұран, 24)</p>
-                <div class="nav-time">24 мин</div>
-                <p class="price-blue small" style="margin-bottom: 12px;">№ 10 · 3,2 км</p>
-                <ul class="route-steps">
-                  <li data-i18n="navStep1">Кампус → аялдама · 4 мин</li>
-                  <li data-i18n="navStep2">«Институт» · № 10 автобус</li>
-                  <li data-i18n="navStep3">«Кітапхана»</li>
-                  <li data-i18n="navStep4">«Орталық саябақ» · 12 мин</li>
-                  <li>«Арқа Mall» → Арқа Cinema</li>
-                </ul>
-              </article>
-
-              <article class="card">
-                <h3>Астана · Campus Map</h3>
-                <div class="city-map">
-                  <div class="map-node start"><span>A</span><strong data-i18n="navMapA">Институт</strong></div>
-                  <div class="map-line">№ 10 · 12 мин</div>
-                  <div class="map-node park"><span>●</span><strong data-i18n="navMapPark">Орталық саябақ</strong></div>
-                  <div class="map-line">8 мин</div>
-                  <div class="map-node end"><span>B</span><strong>Арқа Cinema</strong></div>
-                </div>
-              </article>
-            </div>
-          </div>
-        </section>
-
-        <!-- 7. TEACHERS -->
+        <!-- 5. TEACHERS -->
         <section id="section-teachers" class="page-section">
           <div class="page-head">
             <div>
@@ -1094,7 +819,7 @@
           <div class="id-bottom">
             <div>
               <small style="display:block; font-size:0.66rem; color:rgba(255,255,255,0.6);">CARD NUMBER</small>
-              <strong id="id-card-number" style="font-family:'JetBrains Mono', monospace; font-size:0.88rem;">ARQA-2026-0148</strong>
+              <strong id="id-card-number" style="font-family:'JetBrains Mono', monospace; font-size:0.88rem;">ST-2026-0148</strong>
             </div>
             <div class="id-qr">
               <svg width="54" height="54" viewBox="0 0 21 21" xmlns="http://www.w3.org/2000/svg">
@@ -1105,7 +830,29 @@
           </div>
         </div>
       </div>
-      <p class="muted small" style="text-align:center;" data-i18n="idHint">Кампусқа кіру, асхана және кино жеңілдіктері үшін QR-кодты көрсетіңіз.</p>
+      <p class="muted small" style="text-align:center;" data-i18n="idHint">Кампусқа және оқу корпусына кіру үшін электронды QR-билетті көрсетіңіз.</p>
+    </div>
+  </div>
+
+  <!-- Password Change Modal -->
+  <div id="pw-modal" class="th-modal hidden">
+    <div class="th-modal-box" style="max-width:400px;">
+      <div class="th-modal-head">
+        <h3 data-i18n="pwModalTitle">Құпиясөзді ауыстыру</h3>
+        <button id="pw-close" class="th-modal-close" type="button" aria-label="Close">✕</button>
+      </div>
+      <form id="pw-form" class="login-form">
+        <label class="field">
+          <span data-i18n="pwCurLabel">Қазіргі құпиясөз</span>
+          <input id="pw-cur" type="password" minlength="4" required />
+        </label>
+        <label class="field">
+          <span data-i18n="pwNewLabel">Жаңа құпиясөз (кемінде 6 таңба)</span>
+          <input id="pw-new" type="password" minlength="6" required />
+        </label>
+        <p id="pw-error" class="login-error"></p>
+        <button class="btn btn-primary btn-full" type="submit" data-i18n="pwSaveBtn">Сақтау</button>
+      </form>
     </div>
   </div>
 

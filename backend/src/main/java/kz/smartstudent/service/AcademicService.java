@@ -3,10 +3,12 @@ package kz.smartstudent.service;
 import kz.smartstudent.domain.*;
 import kz.smartstudent.repository.*;
 import kz.smartstudent.web.dto.AcademicDtos.*;
+import kz.smartstudent.web.dto.AuthDtos.ChangePasswordRequest;
 import kz.smartstudent.web.dto.AuthDtos.GroupOptionDto;
 import kz.smartstudent.web.dto.AuthDtos.RegisterRequest;
 import kz.smartstudent.web.dto.AuthDtos.UserInfoDto;
 import kz.smartstudent.web.error.ApiException;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -16,13 +18,16 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.security.SecureRandom;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.stream.Collectors;
 
 @Service
 public class AcademicService {
+    private static final SecureRandom PIN_RANDOM = new SecureRandom();
     private final UserRepository userRepo;
     private final AcademicGroupRepository groupRepo;
     private final StudentProfileRepository studentProfileRepo;
@@ -38,6 +43,10 @@ public class AcademicService {
     private final ExtensionRequestRepository extensionRepo;
     private final GradeRecordRepository gradeRepo;
     private final AttendanceRecordRepository attendanceRepo;
+    private final AttendanceSessionRepository attendanceSessionRepo;
+    private final StudentAlertRepository studentAlertRepo;
+    private final CourseMaterialRepository courseMaterialRepo;
+    private final SubjectRepository subjectRepo;
     private final AnnouncementRepository announcementRepo;
     private final ConsultationRepository consultationRepo;
     private final GameHubProfileRepository gameHubRepo;
@@ -59,6 +68,10 @@ public class AcademicService {
                            ExtensionRequestRepository extensionRepo,
                            GradeRecordRepository gradeRepo,
                            AttendanceRecordRepository attendanceRepo,
+                           AttendanceSessionRepository attendanceSessionRepo,
+                           StudentAlertRepository studentAlertRepo,
+                           CourseMaterialRepository courseMaterialRepo,
+                           SubjectRepository subjectRepo,
                            AnnouncementRepository announcementRepo,
                            ConsultationRepository consultationRepo,
                            GameHubProfileRepository gameHubRepo,
@@ -79,6 +92,10 @@ public class AcademicService {
         this.extensionRepo = extensionRepo;
         this.gradeRepo = gradeRepo;
         this.attendanceRepo = attendanceRepo;
+        this.attendanceSessionRepo = attendanceSessionRepo;
+        this.studentAlertRepo = studentAlertRepo;
+        this.courseMaterialRepo = courseMaterialRepo;
+        this.subjectRepo = subjectRepo;
         this.announcementRepo = announcementRepo;
         this.consultationRepo = consultationRepo;
         this.gameHubRepo = gameHubRepo;
@@ -110,7 +127,7 @@ public class AcademicService {
             Role.STUDENT
         ));
 
-        String cardNo = String.format("ARQA-2026-%04d", 1000 + student.getId());
+        String cardNo = String.format("ST-2026-%04d", 1000 + student.getId());
         studentProfileRepo.save(new StudentProfile(student, group, cardNo));
         gameHubRepo.save(new GameHubProfile(student, 0, 1, 100, 1));
 
@@ -375,11 +392,11 @@ public class AcademicService {
         User student = userRepo.findById(studentId)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Пользователь не найден"));
 
-        List<FileStorageService.StoredFileInfo> storedList = new ArrayList<>();
+        List<FileStorageService.ValidatedFile> storedList = new ArrayList<>();
         for (MultipartFile f : nonEmptyFiles) {
-            storedList.add(fileStorageService.storeSubmissionFile(f));
+            storedList.add(fileStorageService.validateAndPrepareFile(f));
         }
-        FileStorageService.StoredFileInfo firstStored = storedList.isEmpty() ? null : storedList.get(0);
+        FileStorageService.ValidatedFile firstStored = storedList.isEmpty() ? null : storedList.get(0);
 
         int nextAttempt = submissionRepo.findMaxAttemptNumber(assignmentId, studentId) + 1;
         String cleanNote = hasNote ? (note.trim().length() > 1000 ? note.trim().substring(0, 1000) : note.trim()) : null;
@@ -397,13 +414,14 @@ public class AcademicService {
         submission = submissionRepo.save(submission);
 
         List<SubmissionFile> savedSubFiles = new ArrayList<>();
-        for (FileStorageService.StoredFileInfo sfi : storedList) {
+        for (FileStorageService.ValidatedFile sfi : storedList) {
             savedSubFiles.add(submissionFileRepo.save(new SubmissionFile(
                 submission,
                 sfi.storedFileId(),
                 sfi.safeDisplayName(),
                 sfi.detectedMimeType(),
-                sfi.sizeBytes()
+                sfi.sizeBytes(),
+                sfi.bytes()
             )));
         }
 
@@ -472,14 +490,14 @@ public class AcademicService {
         if (fileId != null && fileId > 0) {
             SubmissionFile sf = submissionFileRepo.findByIdAndSubmissionId(fileId, submissionId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Файл сдачи не найден"));
-            Resource resource = fileStorageService.loadAsResource(sf.getStoredFileId());
+            Resource resource = fileStorageService.loadFromDbOrDisk(sf.getFileContent(), sf.getStoredFileId());
             return new AuthorizedFileDownload(resource, sf.getOriginalFileName(), sf.getDetectedMimeType());
         }
 
         List<SubmissionFile> subFiles = submissionFileRepo.findBySubmissionIds(List.of(submissionId));
         if (!subFiles.isEmpty()) {
             SubmissionFile first = subFiles.get(0);
-            Resource resource = fileStorageService.loadAsResource(first.getStoredFileId());
+            Resource resource = fileStorageService.loadFromDbOrDisk(first.getFileContent(), first.getStoredFileId());
             return new AuthorizedFileDownload(resource, first.getOriginalFileName(), first.getDetectedMimeType());
         }
 
@@ -511,7 +529,7 @@ public class AcademicService {
 
         AssignmentFile af = assignmentFileRepo.findByIdAndAssignmentId(fileId, assignmentId)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Прикреплённый файл задания не найден"));
-        Resource resource = fileStorageService.loadAsResource(af.getStoredFileId());
+        Resource resource = fileStorageService.loadFromDbOrDisk(af.getFileContent(), af.getStoredFileId());
         return new AuthorizedFileDownload(resource, af.getOriginalFileName(), af.getDetectedMimeType());
     }
 
@@ -603,8 +621,8 @@ public class AcademicService {
     @Transactional(readOnly = true)
     public GameHubProfileDto getGameHubProfile(Long userId) {
         return gameHubRepo.findById(userId)
-            .map(g -> new GameHubProfileDto(g.getXp(), g.getLevel(), g.getCrowns(), g.getStreakDays()))
-            .orElse(new GameHubProfileDto(0, 1, 0, 0));
+            .map(this::toGameHubProfileDto)
+            .orElse(new GameHubProfileDto(0, 1, 0, 0, null, false, false));
     }
 
     // ==================== TEACHER DATA-LEVEL AUTHORIZED OPERATIONS ====================
@@ -729,9 +747,9 @@ public class AcademicService {
 
         List<AssignmentFile> savedFiles = new ArrayList<>();
         for (MultipartFile mf : nonEmptyFiles) {
-            FileStorageService.StoredFileInfo sfi = fileStorageService.storeSubmissionFile(mf);
+            FileStorageService.ValidatedFile vf = fileStorageService.validateAndPrepareFile(mf);
             savedFiles.add(assignmentFileRepo.save(new AssignmentFile(
-                a, sfi.storedFileId(), sfi.safeDisplayName(), sfi.detectedMimeType(), sfi.sizeBytes()
+                a, vf.storedFileId(), vf.safeDisplayName(), vf.detectedMimeType(), vf.sizeBytes(), vf.bytes()
             )));
         }
 
@@ -755,9 +773,9 @@ public class AcademicService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "К одному заданию можно прикрепить максимум 10 файлов");
         }
         for (MultipartFile mf : nonEmpty) {
-            FileStorageService.StoredFileInfo sfi = fileStorageService.storeSubmissionFile(mf);
+            FileStorageService.ValidatedFile vf = fileStorageService.validateAndPrepareFile(mf);
             assignmentFileRepo.save(new AssignmentFile(
-                a, sfi.storedFileId(), sfi.safeDisplayName(), sfi.detectedMimeType(), sfi.sizeBytes()
+                a, vf.storedFileId(), vf.safeDisplayName(), vf.detectedMimeType(), vf.sizeBytes(), vf.bytes()
             ));
         }
         List<AssignmentFile> allFiles = assignmentFileRepo.findByAssignmentIds(List.of(assignmentId));
@@ -905,7 +923,315 @@ public class AcademicService {
             .orElseGet(() -> new GameHubProfile(student, 0, 1, 100, 1));
         profile.addReward(Math.max(0, Math.min(500, xpAdd)), Math.max(0, Math.min(200, crownsAdd)));
         gameHubRepo.save(profile);
-        return new GameHubProfileDto(profile.getXp(), profile.getLevel(), profile.getCrowns(), profile.getStreakDays());
+        return toGameHubProfileDto(profile);
+    }
+
+    // ==================== V7 DAILY TOOL ENDPOINTS ====================
+
+    @Transactional
+    public void changePassword(Long userId, ChangePasswordRequest req) {
+        User u = userRepo.findById(userId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Пользователь не найден"));
+        if (!passwordEncoder.matches(req.currentPassword(), u.getPasswordHash())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Неверный текущий пароль");
+        }
+        u.setPasswordHash(passwordEncoder.encode(req.newPassword()));
+        userRepo.save(u);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TeacherDirectoryDto> getTeachersDirectory() {
+        List<User> teachers = userRepo.findByRoleAndActiveTrueOrderByFullNameAsc(Role.TEACHER);
+        List<CourseOffering> offerings = offeringRepo.findAllCurrentDetailed();
+        Map<Long, List<CourseOffering>> byTeacher = offerings.stream()
+            .collect(Collectors.groupingBy(co -> co.getTeacher().getId()));
+        return teachers.stream().map(t -> {
+            List<CourseOffering> list = byTeacher.getOrDefault(t.getId(), List.of());
+            List<String> subjects = list.stream().map(co -> co.getSubject().getName()).distinct().toList();
+            List<String> groups = list.stream().map(co -> co.getGroup().getCode()).distinct().toList();
+            return new TeacherDirectoryDto(t.getId(), t.getFullName(), t.getEmail(), subjects, groups);
+        }).toList();
+    }
+
+    @Transactional
+    public TeacherAssignmentDto updateAssignment(Long teacherId, Long assignmentId, UpdateAssignmentRequest req) {
+        Assignment a = assignmentRepo.findDetailedById(assignmentId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Задание не найдено"));
+        if (!a.getCourseOffering().getTeacher().getId().equals(teacherId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Вы можете редактировать только свои задания");
+        }
+        a.setTitle(req.title().trim());
+        a.setDescription(req.description().trim());
+        a.setDueAt(req.dueAt());
+        a.setMaxScore(req.maxScore());
+        a.setAllowedFormats(req.allowedFormats().trim());
+        a.setUpdatedAt(Instant.now());
+        assignmentRepo.save(a);
+
+        List<AssignmentFile> files = assignmentFileRepo.findByAssignmentIds(List.of(assignmentId));
+        long subCnt = 0L;
+        for (Object[] row : submissionRepo.countDistinctStudentsByAssignmentIds(List.of(assignmentId))) {
+            subCnt = (Long) row[1];
+        }
+        return toTeacherAssignmentDto(a, subCnt, files);
+    }
+
+    @Transactional(readOnly = true)
+    public List<AssignmentStudentStatusDto> getAssignmentStudentStatuses(Long teacherId, Long assignmentId) {
+        Assignment a = assignmentRepo.findDetailedById(assignmentId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Задание не найдено"));
+        if (!a.getCourseOffering().getTeacher().getId().equals(teacherId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Нет доступа к ведомости этого задания");
+        }
+        CourseOffering co = a.getCourseOffering();
+        List<Enrollment> enrollments = enrollmentRepo.findDetailedByCourseOfferingId(co.getId());
+        if (a.getTargetStudent() != null) {
+            Long tid = a.getTargetStudent().getId();
+            enrollments = enrollments.stream().filter(e -> e.getStudent().getId().equals(tid)).toList();
+        }
+        List<Submission> subs = submissionRepo.findDetailedByAssignmentId(assignmentId);
+        Map<Long, Submission> latestByStudent = new HashMap<>();
+        for (Submission s : subs) {
+            latestByStudent.putIfAbsent(s.getStudent().getId(), s);
+        }
+        List<Long> latestIds = latestByStudent.values().stream().map(Submission::getId).toList();
+        Map<Long, Long> fileCounts = latestIds.isEmpty() ? Map.of() :
+            submissionFileRepo.findBySubmissionIds(latestIds).stream()
+                .collect(Collectors.groupingBy(sf -> sf.getSubmission().getId(), Collectors.counting()));
+
+        Instant now = Instant.now();
+        String groupCode = co.getGroup().getCode();
+        return enrollments.stream().map(e -> {
+            User stu = e.getStudent();
+            Submission sub = latestByStudent.get(stu.getId());
+            if (sub == null) {
+                String st = a.getDueAt().isBefore(now) ? "OVERDUE" : "NOT_SUBMITTED";
+                return new AssignmentStudentStatusDto(stu.getId(), stu.getFullName(), groupCode, st, null, null, null, 0, null);
+            }
+            int filesCnt = fileCounts.getOrDefault(sub.getId(), sub.getStoredFileId() != null ? 1L : 0L).intValue();
+            return new AssignmentStudentStatusDto(
+                stu.getId(), stu.getFullName(), groupCode, sub.getStatus().name(),
+                sub.getId(), sub.getAttemptNumber(), sub.getScore(), filesCnt, sub.getSubmittedAt()
+            );
+        }).toList();
+    }
+
+    @Transactional
+    public AttendanceSessionDto startAttendanceSession(Long teacherId, Long offeringId, int durationMinutes) {
+        CourseOffering co = requireTeacherOffering(teacherId, offeringId);
+        int safeMins = Math.max(5, Math.min(60, durationMinutes));
+        User teacher = userRepo.getReferenceById(teacherId);
+        String pin = String.valueOf(1000 + PIN_RANDOM.nextInt(9000));
+        Instant expiresAt = Instant.now().plus(safeMins, ChronoUnit.MINUTES);
+        AttendanceSession session = attendanceSessionRepo.save(new AttendanceSession(co, teacher, pin, expiresAt));
+        return toAttendanceSessionDto(session);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<AttendanceSessionDto> getActiveAttendanceSession(Long teacherId, Long offeringId) {
+        requireTeacherOffering(teacherId, offeringId);
+        List<AttendanceSession> active = attendanceSessionRepo.findActiveByOfferingId(offeringId, Instant.now());
+        if (active.isEmpty()) return Optional.empty();
+        return Optional.of(toAttendanceSessionDto(active.get(0)));
+    }
+
+    @Transactional
+    public AttendancePinCheckInResponse checkInAttendanceByPin(Long studentId, String rawPin) {
+        String cleanPin = rawPin == null ? "" : rawPin.trim();
+        List<AttendanceSession> matches = attendanceSessionRepo.findActiveByPin(cleanPin, Instant.now());
+        if (matches.isEmpty()) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Код посещаемости не найден или срок его действия истёк");
+        }
+
+        List<Enrollment> studentEnrollments = enrollmentRepo.findDetailedByStudentIdAndSemester(studentId, null);
+        AttendanceSession matchedSession = null;
+        Enrollment matchedEnrollment = null;
+        for (AttendanceSession candidate : matches) {
+            Long coId = candidate.getCourseOffering().getId();
+            for (Enrollment enr : studentEnrollments) {
+                if (enr.getCourseOffering().getId().equals(coId)) {
+                    matchedSession = candidate;
+                    matchedEnrollment = enr;
+                    break;
+                }
+            }
+            if (matchedSession != null) break;
+        }
+        if (matchedSession == null || matchedEnrollment == null) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Этот PIN-код открыт для другой группы или дисциплины");
+        }
+
+        CourseOffering co = matchedSession.getCourseOffering();
+        LocalDate today = LocalDate.now();
+        Optional<AttendanceRecord> existingOpt = attendanceRepo.findByEnrollmentIdAndLessonDate(matchedEnrollment.getId(), today);
+        if (existingOpt.isPresent() && existingOpt.get().getStatus() == AttendanceStatus.PRESENT) {
+            return new AttendancePinCheckInResponse(
+                co.getSubject().getName(), co.getGroup().getCode(), true, 0,
+                "Вы уже отметились на сегодняшней паре (" + co.getSubject().getName() + ")"
+            );
+        }
+
+        AttendanceRecord rec = existingOpt.isPresent()
+            ? existingOpt.get()
+            : new AttendanceRecord(matchedEnrollment, today, AttendanceStatus.PRESENT, matchedSession.getTeacher());
+        rec.setStatus(AttendanceStatus.PRESENT);
+        rec.setMarkedBy(matchedSession.getTeacher());
+        attendanceRepo.save(rec);
+
+        User student = userRepo.getReferenceById(studentId);
+        GameHubProfile profile = gameHubRepo.findById(studentId)
+            .orElseGet(() -> new GameHubProfile(student, 0, 1, 100, 1));
+        profile.addReward(20, 5);
+        gameHubRepo.save(profile);
+
+        return new AttendancePinCheckInResponse(
+            co.getSubject().getName(), co.getGroup().getCode(), false, 20,
+            "Посещаемость отмечена: " + co.getSubject().getName() + " (+20 XP, +5 крон)"
+        );
+    }
+
+    @Transactional
+    public StudentAlertDto sendStudentAlert(Long teacherId, CreateAlertRequest req) {
+        User teacher = userRepo.findById(teacherId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Преподаватель не найден"));
+        User student = userRepo.findById(req.studentId())
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Студент не найден"));
+        if (student.getRole() != Role.STUDENT) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Уведомление можно отправить только студенту");
+        }
+        boolean teachesStudent = offeringRepo.findDetailedByTeacherId(teacherId).stream()
+            .anyMatch(co -> enrollmentRepo.existsByStudentIdAndCourseOfferingId(student.getId(), co.getId()));
+        if (!teachesStudent) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Студент не обучается на ваших курсах");
+        }
+        StudentAlert saved = studentAlertRepo.save(new StudentAlert(student, teacher, req.title().trim(), req.body().trim()));
+        return new StudentAlertDto(saved.getId(), teacher.getFullName(), saved.getTitle(), saved.getBody(), saved.isRead(), saved.getCreatedAt());
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudentAlertDto> getStudentAlerts(Long studentId) {
+        return studentAlertRepo.findDetailedByRecipientId(studentId).stream()
+            .map(a -> new StudentAlertDto(a.getId(), a.getSender().getFullName(), a.getTitle(), a.getBody(), a.isRead(), a.getCreatedAt()))
+            .toList();
+    }
+
+    @Transactional
+    public int markAllAlertsRead(Long studentId) {
+        return studentAlertRepo.markAllReadByRecipientId(studentId);
+    }
+
+    @Transactional(readOnly = true)
+    public List<CourseMaterialDto> getVisibleMaterials(Long userId, Role role, Long offeringId) {
+        List<Long> visibleOfferingIds = new ArrayList<>();
+        if (role == Role.TEACHER) {
+            offeringRepo.findDetailedByTeacherId(userId).forEach(co -> visibleOfferingIds.add(co.getId()));
+        } else {
+            enrollmentRepo.findDetailedByStudentIdAndSemester(userId, null).forEach(e -> visibleOfferingIds.add(e.getCourseOffering().getId()));
+        }
+        if (visibleOfferingIds.isEmpty()) visibleOfferingIds.add(-1L);
+
+        return courseMaterialRepo.findVisibleForUser(visibleOfferingIds, userId).stream()
+            .filter(m -> offeringId == null || (m.getCourseOffering() != null && offeringId.equals(m.getCourseOffering().getId())))
+            .map(m -> toCourseMaterialDto(m, userId, role))
+            .toList();
+    }
+
+    @Transactional
+    public CourseMaterialDto createCourseMaterial(Long teacherId, Long offeringId, Long subjectId,
+                                                  String title, String description, MultipartFile file) {
+        if (title == null || title.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Укажите название учебного материала");
+        }
+        FileStorageService.ValidatedFile vf = fileStorageService.validateAndPrepareFile(file);
+        CourseOffering co = offeringId != null ? requireTeacherOffering(teacherId, offeringId) : null;
+        Subject subj = co != null ? co.getSubject()
+            : (subjectId != null ? subjectRepo.findById(subjectId).orElse(null) : null);
+        User author = userRepo.findById(teacherId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Преподаватель не найден"));
+        String cleanDesc = (description == null || description.isBlank())
+            ? "Учебный материал по курсу"
+            : description.trim();
+
+        CourseMaterial saved = courseMaterialRepo.save(new CourseMaterial(
+            co, subj, author, title.trim(), cleanDesc,
+            vf.safeDisplayName(), vf.detectedMimeType(), vf.sizeBytes(), vf.bytes()
+        ));
+        return toCourseMaterialDto(saved, teacherId, Role.TEACHER);
+    }
+
+    @Transactional
+    public void deleteCourseMaterial(Long teacherId, Long materialId) {
+        CourseMaterial m = courseMaterialRepo.findDetailedById(materialId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Материал не найден"));
+        if (!m.getAuthor().getId().equals(teacherId)) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Вы можете удалять только загруженные вами материалы");
+        }
+        courseMaterialRepo.delete(m);
+    }
+
+    @Transactional(readOnly = true)
+    public AuthorizedFileDownload downloadMaterialFile(Long requesterId, Role role, Long materialId) {
+        CourseMaterial m = courseMaterialRepo.findDetailedById(materialId)
+            .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Материал не найден"));
+        if (m.getCourseOffering() != null && role != Role.ADMIN) {
+            boolean isAuthor = m.getAuthor().getId().equals(requesterId);
+            boolean isTeacher = m.getCourseOffering().getTeacher().getId().equals(requesterId);
+            boolean enrolled = enrollmentRepo.existsByStudentIdAndCourseOfferingId(requesterId, m.getCourseOffering().getId());
+            if (!isAuthor && !isTeacher && !enrolled) {
+                throw new ApiException(HttpStatus.FORBIDDEN, "Нет доступа к материалу другого курса");
+            }
+        }
+        return new AuthorizedFileDownload(new ByteArrayResource(m.getFileContent()), m.getOriginalFileName(), m.getDetectedMimeType());
+    }
+
+    private AttendanceSessionDto toAttendanceSessionDto(AttendanceSession s) {
+        CourseOffering co = s.getCourseOffering();
+        List<AttendanceCheckinStudentDto> students = attendanceRepo.findDetailedByOfferingAndDate(co.getId(), LocalDate.now()).stream()
+            .filter(ar -> ar.getStatus() == AttendanceStatus.PRESENT || ar.getStatus() == AttendanceStatus.LATE)
+            .map(ar -> new AttendanceCheckinStudentDto(
+                ar.getEnrollment().getStudent().getId(),
+                ar.getEnrollment().getStudent().getFullName(),
+                ar.getStatus().name()
+            ))
+            .toList();
+        return new AttendanceSessionDto(
+            s.getId(), co.getId(), co.getSubject().getCode(), co.getSubject().getName(),
+            co.getGroup().getCode(), s.getPinCode(), s.getExpiresAt(), students
+        );
+    }
+
+    private CourseMaterialDto toCourseMaterialDto(CourseMaterial m, Long userId, Role role) {
+        CourseOffering co = m.getCourseOffering();
+        Subject subj = m.getSubject() != null ? m.getSubject() : (co != null ? co.getSubject() : null);
+        return new CourseMaterialDto(
+            m.getId(),
+            co != null ? co.getId() : null,
+            subj != null ? subj.getId() : null,
+            subj != null ? subj.getCode() : "GEN",
+            subj != null ? subj.getName() : "Общий фонд материалов",
+            co != null ? co.getGroup().getCode() : "Все группы",
+            m.getAuthor().getFullName(),
+            m.getTitle(),
+            m.getDescription(),
+            m.getOriginalFileName(),
+            m.getDetectedMimeType(),
+            m.getFileSizeBytes(),
+            "/api/materials/" + m.getId() + "/file",
+            m.getCreatedAt(),
+            m.getAuthor().getId().equals(userId) || role == Role.ADMIN
+        );
+    }
+
+    private GameHubProfileDto toGameHubProfileDto(GameHubProfile g) {
+        return new GameHubProfileDto(
+            g.getXp(),
+            g.getLevel(),
+            g.getCrowns(),
+            g.getStreakDays(),
+            g.getActiveTitle(),
+            g.isHasGoldFrame(),
+            LocalDate.now().equals(g.getLastStreakClaimDate())
+        );
     }
 
     // ==================== HELPERS ====================

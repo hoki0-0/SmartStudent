@@ -155,4 +155,40 @@ public class AcademicController {
     public GameHubProfileDto gameHubProfile(@AuthenticationPrincipal AppUserDetails user) {
         return academicService.getGameHubProfile(user.getId());
     }
+
+    @GetMapping("/teachers")
+    public List<TeacherDirectoryDto> teachers() {
+        return academicService.getTeachersDirectory();
+    }
+
+    @PostMapping("/attendance/check-in")
+    @PreAuthorize("hasRole('STUDENT')")
+    public AttendancePinCheckInResponse attendanceCheckIn(@AuthenticationPrincipal AppUserDetails user,
+                                                          @Valid @RequestBody AttendancePinCheckInRequest request) {
+        return academicService.checkInAttendanceByPin(user.getId(), request.pinCode());
+    }
+
+    @GetMapping("/alerts")
+    @PreAuthorize("hasRole('STUDENT')")
+    public List<StudentAlertDto> alerts(@AuthenticationPrincipal AppUserDetails user) {
+        return academicService.getStudentAlerts(user.getId());
+    }
+
+    @PostMapping("/alerts/read-all")
+    @PreAuthorize("hasRole('STUDENT')")
+    public java.util.Map<String, Integer> markAllAlertsRead(@AuthenticationPrincipal AppUserDetails user) {
+        return java.util.Map.of("updated", academicService.markAllAlertsRead(user.getId()));
+    }
+
+    @GetMapping("/materials")
+    public List<CourseMaterialDto> materials(@AuthenticationPrincipal AppUserDetails user,
+                                             @RequestParam(required = false) Long offeringId) {
+        return academicService.getVisibleMaterials(user.getId(), user.getRole(), offeringId);
+    }
+
+    @GetMapping("/materials/{materialId}/file")
+    public ResponseEntity<Resource> downloadMaterial(@AuthenticationPrincipal AppUserDetails user,
+                                                     @PathVariable Long materialId) {
+        return buildDownloadResponse(academicService.downloadMaterialFile(user.getId(), user.getRole(), materialId));
+    }
 }
