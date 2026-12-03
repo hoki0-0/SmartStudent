@@ -164,7 +164,7 @@ window.SmartStore = (function () {
     const res = await fetch(buildApiUrl('/api/auth/csrf'), { credentials: 'include' });
     if (res.ok) {
       const data = await res.json().catch(() => ({}));
-      const token = data.token || readCookie('XSRF-TOKEN') || '';
+      const token = readCookie('XSRF-TOKEN') || data.token || '';
       if (token) cachedCsrfToken = token;
       return token;
     }
@@ -205,6 +205,13 @@ window.SmartStore = (function () {
     const isJson = (res.headers.get('content-type') || '').includes('application/json');
     const payload = isJson ? await res.json().catch(() => null) : null;
     if (!res.ok) {
+      if (res.status === 403 && !['GET', 'HEAD', 'OPTIONS'].includes(method) && !options._csrfRetried) {
+        cachedCsrfToken = '';
+        const fresh = await ensureCsrf(true).catch(() => '');
+        if (fresh) {
+          return apiRequest(path, { ...options, _csrfRetried: true });
+        }
+      }
       const fieldMsg = payload?.fieldErrors ? Object.values(payload.fieldErrors).join('; ') : '';
       const err = new Error(fieldMsg || payload?.message || `Ошибка сервера (${res.status})`);
       err.status = res.status;

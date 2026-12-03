@@ -19,6 +19,7 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.web.cors.CorsConfiguration;
@@ -110,7 +111,12 @@ public class SecurityConfig {
             })
             .exceptionHandling(ex -> ex
                 .authenticationEntryPoint((req, res, authEx) -> writeError(res, objectMapper, HttpStatus.UNAUTHORIZED, "Требуется авторизация", req.getRequestURI()))
-                .accessDeniedHandler((req, res, deniedEx) -> writeError(res, objectMapper, HttpStatus.FORBIDDEN, "Недостаточно прав или неверный CSRF-токен", req.getRequestURI()))
+                .accessDeniedHandler((req, res, deniedEx) -> {
+                    String msg = (deniedEx instanceof CsrfException)
+                        ? "Неверный или устаревший CSRF-токен"
+                        : "Недостаточно прав. Если вы входили в другой аккаунт в соседней вкладке — войдите заново.";
+                    writeError(res, objectMapper, HttpStatus.FORBIDDEN, msg, req.getRequestURI());
+                })
             )
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(HttpMethod.GET,

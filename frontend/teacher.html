@@ -1190,10 +1190,10 @@
               </div>
               <input id="qb-question" class="input" type="text" data-ti-ph="qbQPh" placeholder="Сұрақ мәтіні..." />
               <div class="form-grid-2">
-                <input id="qb-opt-a" class="input" type="text" placeholder="Нұсқа A" />
-                <input id="qb-opt-b" class="input" type="text" placeholder="Нұсқа B" />
-                <input id="qb-opt-c" class="input" type="text" placeholder="Нұсқа C" />
-                <input id="qb-opt-d" class="input" type="text" placeholder="Нұсқа D" />
+                <input id="qb-opt-a" class="input" type="text" data-ti-ph="qbOptA" placeholder="Нұсқа A" />
+                <input id="qb-opt-b" class="input" type="text" data-ti-ph="qbOptB" placeholder="Нұсқа B" />
+                <input id="qb-opt-c" class="input" type="text" data-ti-ph="qbOptC" placeholder="Нұсқа C" />
+                <input id="qb-opt-d" class="input" type="text" data-ti-ph="qbOptD" placeholder="Нұсқа D" />
               </div>
               <div class="form-grid-2">
                 <div>
@@ -1357,10 +1357,14 @@
         matDescPh: 'Қысқаша сипаттама...',
         uploadMatBtn: 'Кітапханаға жүктеу',
         matListTitle: 'Жүктелген материалдар',
-        actSub: 'Студенттердің оқу белсенділігі мен тест сұрақтарын басқару.',
+        actSub: 'Студенттердің оқу белсенділігі мен тест сұрақтарын басқару (студенттер Game Hub → Пәндік тренажёрлар бөлімінде өтеді).',
         quizCreateTitle: 'Тест банкіне жаңа сұрақ қосу',
         qbSubjLbl: 'Пән',
         qbQPh: 'Сұрақ мәтіні...',
+        qbOptA: 'Нұсқа A',
+        qbOptB: 'Нұсқа B',
+        qbOptC: 'Нұсқа C',
+        qbOptD: 'Нұсқа D',
         qbCorrectLbl: 'Дұрыс жауап',
         qbExplLbl: 'Түсіндірме (міндетті емес)',
         qbExplPh: 'Неліктен бұл жауап дұрыс?',
@@ -1513,10 +1517,14 @@
         matDescPh: 'Краткое описание...',
         uploadMatBtn: 'Загрузить в библиотеку',
         matListTitle: 'Загруженные материалы',
-        actSub: 'Учебная активность студентов и управление банком вопросов для викторин.',
+        actSub: 'Учебная активность и банк вопросов (студенты решают эти тесты в Game Hub → Тренажёры по предметам).',
         quizCreateTitle: 'Добавить вопрос в банк тестов',
         qbSubjLbl: 'Дисциплина',
         qbQPh: 'Текст вопроса...',
+        qbOptA: 'Вариант A',
+        qbOptB: 'Вариант B',
+        qbOptC: 'Вариант C',
+        qbOptD: 'Вариант D',
         qbCorrectLbl: 'Правильный ответ',
         qbExplLbl: 'Пояснение (необязательно)',
         qbExplPh: 'Почему этот вариант верный?',
@@ -2931,17 +2939,24 @@
         : `<p style="color:var(--muted); font-size:0.84rem;">${tLang === 'ru' ? 'Данные активности загрузятся после синхронизации.' : 'Белсенділік деректері синхрондаудан кейін көрінеді.'}</p>`;
 
       const questions = act?.questions || [];
+      const meName = Store.getCurrentUser()?.name || '';
       qbListEl.innerHTML = questions.length
-        ? questions.map((q) => `
+        ? questions.map((q) => {
+            const isMine = !q.authorName || !meName || q.authorName === meName;
+            return `
             <div class="list-item" style="align-items:flex-start;">
               <div style="flex:1;">
-                <span class="scope-tag-group">${esc(q.subjectCode)} · ${esc(q.subjectName)}</span>
+                <span class="scope-tag-group">${esc(q.subjectCode)} · ${esc(q.subjectName)}${q.authorName ? ` · ${esc(q.authorName)}` : ''}</span>
                 <strong style="display:block; margin-top:4px;">${esc(q.questionText)}</strong>
                 <small style="display:block; color:var(--green-tx);">✓ ${esc(q.options?.[q.correctIndex] || '')}</small>
               </div>
-              <button class="btn btn-red" style="padding:3px 8px; font-size:0.72rem;" onclick="deleteQuizQuestionTeacher(${q.id})" type="button">${esc(tr('deleteBtn'))}</button>
+              ${isMine
+                ? `<button class="btn btn-red" style="padding:3px 8px; font-size:0.72rem;" onclick="deleteQuizQuestionTeacher(${q.id})" type="button">${esc(tr('deleteBtn'))}</button>`
+                : `<span class="muted" style="font-size:0.72rem; color:var(--muted);">${tLang === 'ru' ? 'Чужой вопрос' : 'Басқа оқытушы'}</span>`
+              }
             </div>
-          `).join('')
+          `;
+          }).join('')
         : `<p style="color:var(--muted); font-size:0.84rem;">${tLang === 'ru' ? 'Вопросы пока не добавлены.' : 'Сұрақтар әзірге жоқ.'}</p>`;
     }
 
@@ -3102,6 +3117,15 @@
     applyTeacherLang(tLang);
     setInterval(updateTeacherClock, 1000);
     void refreshFromServer();
+
+    window.addEventListener('focus', async () => {
+      const srvUser = await Store.checkServerSession();
+      if (srvUser && srvUser.role !== 'teacher') {
+        toast(tLang === 'ru'
+          ? `В другой вкладке открыт аккаунт студента (${srvUser.name}). Войдите заново преподавателем!`
+          : `Басқа қойындыда студент аккаунты ашық (${srvUser.name}). Оқытушы ретінде қайта кіріңіз!`);
+      }
+    });
   </script>
 </body>
 </html>
