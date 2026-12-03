@@ -81,11 +81,12 @@ public class AcademicController {
                                           @PathVariable Long assignmentId,
                                           @RequestParam(value = "files", required = false) List<MultipartFile> files,
                                           @RequestParam(value = "file", required = false) MultipartFile legacySingleFile,
-                                          @RequestParam(value = "note", required = false) String note) {
+                                          @RequestParam(value = "note", required = false) String note,
+                                          @RequestParam(value = "priorityReview", defaultValue = "false") boolean priorityReview) {
         List<MultipartFile> combined = new ArrayList<>();
         if (files != null) combined.addAll(files);
         if (legacySingleFile != null) combined.add(legacySingleFile);
-        return academicService.submitAssignment(user.getId(), assignmentId, combined, note);
+        return academicService.submitAssignment(user.getId(), assignmentId, combined, note, priorityReview);
     }
 
     @GetMapping("/extensions")

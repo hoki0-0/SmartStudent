@@ -142,7 +142,8 @@ public final class AcademicDtos {
         List<AttachmentFileDto> files,
         Integer score,
         String teacherComment,
-        Instant gradedAt
+        Instant gradedAt,
+        boolean priorityReview
     ) {}
 
     public record StudentAssignmentDto(
@@ -230,10 +231,17 @@ public final class AcademicDtos {
         int streakDays,
         String activeTitle,
         boolean hasGoldFrame,
-        boolean streakClaimedToday
+        boolean streakClaimedToday,
+        int streakFreezeCount,
+        int hintCharges
     ) {
         public GameHubProfileDto(int xp, int level, int crowns, int streakDays) {
-            this(xp, level, crowns, streakDays, null, false, false);
+            this(xp, level, crowns, streakDays, null, false, false, 0, 0);
+        }
+
+        public GameHubProfileDto(int xp, int level, int crowns, int streakDays,
+                                 String activeTitle, boolean hasGoldFrame, boolean streakClaimedToday) {
+            this(xp, level, crowns, streakDays, activeTitle, hasGoldFrame, streakClaimedToday, 0, 0);
         }
     }
 

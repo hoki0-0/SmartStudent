@@ -46,6 +46,20 @@ public class GameHubService {
             "Золотое оформление карточки участника в рейтинге и портале",
             "Рейтинг пен порталдағы қатысушы картасының алтын жиектемесі",
             180
+        ),
+        new ShopItemDto(
+            "STREAK_FREEZE",
+            "Заморозка стрика (1×)", "Стрикті сақтау (1×)",
+            "Автоматически спасает серию дней, если вы пропустили учебный день",
+            "Оқу күнін өткізіп алсаңыз, күндер сериясын автоматты түрде сақтайды",
+            60
+        ),
+        new ShopItemDto(
+            "HINT_50_50",
+            "Подсказка 50/50 (2×)", "50/50 кеңесі (2×)",
+            "+2 заряда подсказки «50/50» для Блиц-теста: убирает 2 неверных варианта",
+            "Блиц-тестте 2 қате нұсқаны алып тастайтын +2 «50/50» кеңесі",
+            30
         )
     );
 
@@ -60,6 +74,7 @@ public class GameHubService {
     private final CourseOfferingRepository offeringRepo;
     private final EnrollmentRepository enrollmentRepo;
     private final UserRepository userRepo;
+    private final ActivityEventRepository activityEventRepo;
 
     public GameHubService(GameHubProfileRepository profileRepo,
                           GameHubPurchaseRepository purchaseRepo,
@@ -69,7 +84,8 @@ public class GameHubService {
                           SubjectRepository subjectRepo,
                           CourseOfferingRepository offeringRepo,
                           EnrollmentRepository enrollmentRepo,
-                          UserRepository userRepo) {
+                          UserRepository userRepo,
+                          ActivityEventRepository activityEventRepo) {
         this.profileRepo = profileRepo;
         this.purchaseRepo = purchaseRepo;
         this.studentProfileRepo = studentProfileRepo;
@@ -79,6 +95,7 @@ public class GameHubService {
         this.offeringRepo = offeringRepo;
         this.enrollmentRepo = enrollmentRepo;
         this.userRepo = userRepo;
+        this.activityEventRepo = activityEventRepo;
     }
 
     @Transactional
@@ -169,6 +186,13 @@ public class GameHubService {
         GameHubProfile profile = getOrCreateProfile(userId);
         profile.addReward(xpAwarded, crownsAwarded);
         profileRepo.save(profile);
+        recordEvent(
+            profile.getUser(),
+            "QUIZ",
+            profile.getUser().getFullName() + " прошёл(а) Блиц-тест (" + correctCount + "/" + total + ")",
+            profile.getUser().getFullName() + " Блиц-тест тапсырды (" + correctCount + "/" + total + ")",
+            10 + correctCount * 5
+        );
 
         return new SubmitQuizResponse(correctCount, total, xpAwarded, crownsAwarded, results, toDto(profile));
     }
@@ -184,11 +208,17 @@ public class GameHubService {
             );
         }
 
+        boolean freezeUsed = false;
         int nextStreak;
-        if (profile.getLastStreakClaimDate() != null && profile.getLastStreakClaimDate().equals(today.minusDays(1))) {
+        LocalDate last = profile.getLastStreakClaimDate();
+        if (last != null && last.equals(today.minusDays(1))) {
             nextStreak = profile.getStreakDays() + 1;
-        } else if (profile.getLastStreakClaimDate() == null) {
+        } else if (last == null) {
             nextStreak = Math.max(1, profile.getStreakDays());
+        } else if (profile.getStreakFreezeCount() > 0) {
+            profile.setStreakFreezeCount(profile.getStreakFreezeCount() - 1);
+            nextStreak = profile.getStreakDays() + 1;
+            freezeUsed = true;
         } else {
             nextStreak = 1;
         }
@@ -200,10 +230,18 @@ public class GameHubService {
         profile.addReward(xp, crowns);
         profileRepo.save(profile);
 
-        return new StreakClaimResultDto(
-            true, nextStreak, xp, crowns,
-            "Ежедневный учебный чек-ин отмечен!", toDto(profile)
+        recordEvent(
+            profile.getUser(),
+            "STREAK",
+            profile.getUser().getFullName() + " отметил(а) учебный стрик (" + nextStreak + " дн.)",
+            profile.getUser().getFullName() + " оқу стригін белгіледі (" + nextStreak + " күн)",
+            10
         );
+
+        String msg = freezeUsed
+            ? "Сработала заморозка стрика! Серия сохранена (" + nextStreak + " дн.)"
+            : "Ежедневный учебный чек-ин отмечен!";
+        return new StreakClaimResultDto(true, nextStreak, xp, crowns, msg, toDto(profile));
     }
 
     @Transactional
@@ -231,6 +269,14 @@ public class GameHubService {
         profile.addReward(xp, crowns);
         profileRepo.save(profile);
 
+        recordEvent(
+            profile.getUser(),
+            "STUDY",
+            profile.getUser().getFullName() + " завершил(а) учебный тренажёр (" + mode + ")",
+            profile.getUser().getFullName() + " оқу тренажерін аяқтады (" + mode + ")",
+            10
+        );
+
         return new StudySessionResponse(xp, crowns, "Результат тренировки сохранён (+" + xp + " XP, +" + crowns + " крон)", toDto(profile));
     }
 
@@ -251,6 +297,10 @@ public class GameHubService {
             profile.setHasGoldFrame(true);
         } else if ("TITLE_MASTER".equals(item.code())) {
             profile.setActiveTitle("Мастер курса");
+        } else if ("STREAK_FREEZE".equals(item.code())) {
+            profile.setStreakFreezeCount(profile.getStreakFreezeCount() + 1);
+        } else if ("HINT_50_50".equals(item.code())) {
+            profile.setHintCharges(profile.getHintCharges() + 2);
         }
         profileRepo.save(profile);
 
@@ -437,6 +487,13 @@ public class GameHubService {
         });
     }
 
+    private void recordEvent(User actor, String eventType, String msgRu, String msgKk, int damagePoints) {
+        String grp = actor == null ? null : studentProfileRepo.findWithGroupByUserId(actor.getId())
+            .map(sp -> sp.getGroup().getCode())
+            .orElse(null);
+        activityEventRepo.save(new ActivityEvent(actor, grp, eventType, msgRu, msgKk, damagePoints));
+    }
+
     private GameHubProfileDto toDto(GameHubProfile g) {
         return new GameHubProfileDto(
             g.getXp(),
@@ -445,7 +502,9 @@ public class GameHubService {
             g.getStreakDays(),
             g.getActiveTitle(),
             g.isHasGoldFrame(),
-            LocalDate.now().equals(g.getLastStreakClaimDate())
+            LocalDate.now().equals(g.getLastStreakClaimDate()),
+            g.getStreakFreezeCount(),
+            g.getHintCharges()
         );
     }
 }

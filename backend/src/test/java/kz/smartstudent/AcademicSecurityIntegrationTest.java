@@ -1,5 +1,7 @@
 package kz.smartstudent;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -26,6 +28,9 @@ class AcademicSecurityIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
 
     private MockHttpSession loginAs(String email, String password) throws Exception {
         MvcResult result = mockMvc.perform(post("/api/auth/login")
@@ -113,7 +118,7 @@ class AcademicSecurityIntegrationTest {
         // Server-backed Game Hub summary, Verified Quiz, Streak, Study Session & Privileges Shop
         MvcResult summaryRes = mockMvc.perform(get("/api/gamehub/summary").session(nurbiSession))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.shopItems", hasSize(4)))
+            .andExpect(jsonPath("$.shopItems", hasSize(6)))
             .andExpect(jsonPath("$.leaderboard", hasSize(greaterThan(0))))
             .andExpect(jsonPath("$.groupLeaderboard", hasSize(greaterThanOrEqualTo(2))))
             .andExpect(jsonPath("$.subjects", hasSize(greaterThanOrEqualTo(3))))
@@ -497,5 +502,254 @@ class AcademicSecurityIntegrationTest {
             .andExpect(status().isOk());
 
         loginAs("pw.change@arqa.edu.kz", "NewPass456!");
+    }
+
+    @Test
+    void v8ArenaDuelsLiveQuizMiniGamesAndRaidWorkEndToEnd() throws Exception {
+        MockHttpSession nurbiSession = loginAs("nurbi@arqa.edu.kz", "Student123!");
+        MockHttpSession alikhanSession = loginAs("alikhan@arqa.edu.kz", "Student123!");
+        MockHttpSession daniyarSession = loginAs("teacher@arqa.edu.kz", "Teacher123!");
+
+        // Ensure plenty of crowns regardless of JUnit test execution order
+        mockMvc.perform(post("/api/teacher/enrollments/1/reward")
+                .with(csrf()).session(daniyarSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"xpAdd\":20,\"crownsDelta\":200}"))
+            .andExpect(status().isOk());
+
+        // 1. Mini-Games: Bug Hunter, Swipe Blitz (True/False), Code Blocks
+        MvcResult bhRes = mockMvc.perform(get("/api/gamehub/minigames/bug-hunter").session(nurbiSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(3)))
+            .andReturn();
+        JsonNode bhList = objectMapper.readTree(bhRes.getResponse().getContentAsString());
+        var bhAns = objectMapper.createArrayNode();
+        for (JsonNode q : bhList) {
+            bhAns.addObject().put("code", q.get("code").asText()).put("selectedLine", 1);
+        }
+        mockMvc.perform(post("/api/gamehub/minigames/bug-hunter")
+                .with(csrf()).session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.createObjectNode().set("answers", bhAns).toString()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalCount", is(3)))
+            .andExpect(jsonPath("$.raidDamage", greaterThan(0)));
+
+        MvcResult tfRes = mockMvc.perform(get("/api/gamehub/minigames/true-false").session(nurbiSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(5)))
+            .andReturn();
+        JsonNode tfList = objectMapper.readTree(tfRes.getResponse().getContentAsString());
+        var tfAns = objectMapper.createArrayNode();
+        for (JsonNode q : tfList) {
+            tfAns.addObject().put("code", q.get("code").asText()).put("answer", true);
+        }
+        mockMvc.perform(post("/api/gamehub/minigames/true-false")
+                .with(csrf()).session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.createObjectNode().set("answers", tfAns).toString()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalCount", is(5)))
+            .andExpect(jsonPath("$.xpAwarded", greaterThan(0)));
+
+        MvcResult blkRes = mockMvc.perform(get("/api/gamehub/minigames/code-blocks").session(nurbiSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(3)))
+            .andReturn();
+        JsonNode blkList = objectMapper.readTree(blkRes.getResponse().getContentAsString());
+        var blkAns = objectMapper.createArrayNode();
+        for (JsonNode q : blkList) {
+            var item = blkAns.addObject().put("code", q.get("code").asText());
+            item.set("orderedBlocks", q.get("shuffledBlocks"));
+        }
+        mockMvc.perform(post("/api/gamehub/minigames/code-blocks")
+                .with(csrf()).session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.createObjectNode().set("answers", blkAns).toString()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalCount", is(3)));
+
+        // 2. Daily Wordle
+        mockMvc.perform(get("/api/gamehub/wordle").session(nurbiSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.wordLength", is(5)))
+            .andExpect(jsonPath("$.playedToday", is(false)));
+
+        mockMvc.perform(post("/api/gamehub/wordle/guess")
+                .with(csrf()).session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"guess\":\"HELLO\",\"attemptNumber\":1}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.valid", is(true)))
+            .andExpect(jsonPath("$.states", hasSize(5)));
+
+        // 3. Shop boosters (HINT_50_50 + STREAK_FREEZE) & 50/50 usage
+        mockMvc.perform(post("/api/gamehub/shop/buy")
+                .with(csrf()).session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"itemCode\":\"HINT_50_50\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.profile.hintCharges", is(2)));
+
+        mockMvc.perform(post("/api/gamehub/shop/buy")
+                .with(csrf()).session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"itemCode\":\"STREAK_FREEZE\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.profile.streakFreezeCount", is(1)));
+
+        MvcResult qzRes = mockMvc.perform(get("/api/gamehub/quiz?limit=1").session(nurbiSession))
+            .andExpect(status().isOk())
+            .andReturn();
+        long qId = objectMapper.readTree(qzRes.getResponse().getContentAsString()).get(0).get("id").asLong();
+
+        mockMvc.perform(post("/api/gamehub/quiz/hint-5050")
+                .with(csrf()).session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"questionId\":" + qId + "}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.eliminatedIndices", hasSize(2)))
+            .andExpect(jsonPath("$.remainingCharges", is(1)));
+
+        // 4. Async 1v1 Duel lifecycle (peers -> create -> challenger submit -> opponent play & submit -> cancel)
+        MvcResult peersRes = mockMvc.perform(get("/api/gamehub/peers").session(nurbiSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(1))))
+            .andReturn();
+        long alikhanId = -1L;
+        for (JsonNode p : objectMapper.readTree(peersRes.getResponse().getContentAsString())) {
+            if (p.get("fullName").asText().contains("Әлихан")) {
+                alikhanId = p.get("userId").asLong();
+                break;
+            }
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(alikhanId > 0);
+
+        MvcResult duelCreateRes = mockMvc.perform(post("/api/gamehub/duels")
+                .with(csrf()).session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"opponentId\":" + alikhanId + ",\"subjectId\":null,\"stakeCrowns\":10}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duel.status", is("WAITING_CHALLENGER")))
+            .andExpect(jsonPath("$.questions", hasSize(greaterThanOrEqualTo(1))))
+            .andReturn();
+        JsonNode duelPlay = objectMapper.readTree(duelCreateRes.getResponse().getContentAsString());
+        long duelId = duelPlay.get("duel").get("id").asLong();
+
+        var duelAnswers = objectMapper.createArrayNode();
+        for (JsonNode dq : duelPlay.get("questions")) {
+            duelAnswers.addObject().put("questionId", dq.get("id").asLong()).put("selectedIndex", 0);
+        }
+        var submitDuelBody = objectMapper.createObjectNode();
+        submitDuelBody.set("answers", duelAnswers);
+        submitDuelBody.put("durationMs", 4200);
+
+        mockMvc.perform(post("/api/gamehub/duels/" + duelId + "/submit")
+                .with(csrf()).session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(submitDuelBody.toString()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duel.status", is("WAITING_OPPONENT")));
+
+        mockMvc.perform(get("/api/gamehub/duels/" + duelId + "/play").session(alikhanSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duel.myTurn", is(true)));
+
+        mockMvc.perform(post("/api/gamehub/duels/" + duelId + "/submit")
+                .with(csrf()).session(alikhanSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(submitDuelBody.toString()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.duel.status", is("COMPLETED")));
+
+        // Cancel flow refunds stake
+        MvcResult duel2Res = mockMvc.perform(post("/api/gamehub/duels")
+                .with(csrf()).session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"opponentId\":" + alikhanId + ",\"subjectId\":null,\"stakeCrowns\":10}"))
+            .andExpect(status().isOk())
+            .andReturn();
+        long duel2Id = objectMapper.readTree(duel2Res.getResponse().getContentAsString()).get("duel").get("id").asLong();
+        mockMvc.perform(post("/api/gamehub/duels/" + duel2Id + "/cancel")
+                .with(csrf()).session(nurbiSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[?(@.id == " + duel2Id + ")].status", hasItem("CANCELLED")));
+
+        // 5. Teacher-Led Live Quiz (Kahoot PIN)
+        MvcResult lqStartRes = mockMvc.perform(post("/api/teacher/live-quiz/start")
+                .with(csrf()).session(daniyarSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"courseOfferingId\":1}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status", is("ACTIVE")))
+            .andExpect(jsonPath("$.pinCode", hasLength(6)))
+            .andReturn();
+        JsonNode lqStart = objectMapper.readTree(lqStartRes.getResponse().getContentAsString());
+        long lqSessionId = lqStart.get("sessionId").asLong();
+        String lqPin = lqStart.get("pinCode").asText();
+        long lqQId = lqStart.get("currentQuestion").get("id").asLong();
+
+        mockMvc.perform(get("/api/gamehub/live-quiz/join?pin=" + lqPin).session(nurbiSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.sessionId", is((int) lqSessionId)));
+
+        mockMvc.perform(post("/api/gamehub/live-quiz/" + lqSessionId + "/answer")
+                .with(csrf()).session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"questionId\":" + lqQId + ",\"selectedIndex\":0,\"responseTimeMs\":1500}"))
+            .andExpect(status().isOk());
+
+        mockMvc.perform(post("/api/teacher/live-quiz/" + lqSessionId + "/next")
+                .with(csrf()).session(daniyarSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.currentIndex", is(1)));
+
+        mockMvc.perform(post("/api/teacher/live-quiz/" + lqSessionId + "/finish")
+                .with(csrf()).session(daniyarSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status", is("FINISHED")))
+            .andExpect(jsonPath("$.leaderboard[0].fullName", containsString("Нұрби")));
+
+        // 6. Peer Kudos (2/day cap) + Weekly Raid Summary
+        mockMvc.perform(post("/api/gamehub/kudos/send")
+                .with(csrf()).session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"recipientId\":" + alikhanId + ",\"amount\":5,\"note\":\"Рахмет за помощь!\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.transferredAmount", is(5)))
+            .andExpect(jsonPath("$.remainingDailyTransfers", is(1)));
+
+        mockMvc.perform(post("/api/gamehub/kudos/send")
+                .with(csrf()).session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"recipientId\":" + alikhanId + ",\"amount\":5,\"note\":\"Второй раз!\"}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.remainingDailyTransfers", is(0)));
+
+        mockMvc.perform(post("/api/gamehub/kudos/send")
+                .with(csrf()).session(nurbiSession)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"recipientId\":" + alikhanId + ",\"amount\":5}"))
+            .andExpect(status().isBadRequest());
+
+        mockMvc.perform(get("/api/gamehub/raid-summary").session(nurbiSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.totalDamage", greaterThan(0)))
+            .andExpect(jsonPath("$.recentEvents", hasSize(greaterThan(0))));
+
+        // 7. Priority Review Submission (-80 crowns, prioritized at top of teacher queue)
+        MockMultipartFile sqlFile = new MockMultipartFile("files", "solution.sql", "text/plain", "SELECT 1;".getBytes());
+        mockMvc.perform(multipart("/api/assignments/2/submissions")
+                .file(sqlFile)
+                .param("priorityReview", "true")
+                .with(csrf())
+                .session(nurbiSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.priorityReview", is(true)));
+
+        mockMvc.perform(get("/api/teacher/submissions").session(daniyarSession))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].priorityReview", is(true)))
+            .andExpect(jsonPath("$[0].assignmentId", is(2)));
     }
 }

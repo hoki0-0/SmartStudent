@@ -1,4 +1,4 @@
-const CACHE_NAME = 'smartstudent-pro-v5.1';
+const CACHE_NAME = 'smartstudent-pro-v6.0';
 const CORE_ASSETS = [
   './',
   './index.html',

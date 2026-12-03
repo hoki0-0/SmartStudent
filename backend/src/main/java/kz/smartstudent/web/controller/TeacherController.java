@@ -4,6 +4,7 @@ import jakarta.validation.Valid;
 import kz.smartstudent.domain.SubmissionStatus;
 import kz.smartstudent.security.AppUserDetails;
 import kz.smartstudent.service.AcademicService;
+import kz.smartstudent.service.GameHubArenaService;
 import kz.smartstudent.service.GameHubService;
 import kz.smartstudent.web.dto.AcademicDtos.*;
 import kz.smartstudent.web.dto.GameHubDtos.*;
@@ -25,10 +26,14 @@ import java.util.List;
 public class TeacherController {
     private final AcademicService academicService;
     private final GameHubService gameHubService;
+    private final GameHubArenaService arenaService;
 
-    public TeacherController(AcademicService academicService, GameHubService gameHubService) {
+    public TeacherController(AcademicService academicService,
+                             GameHubService gameHubService,
+                             GameHubArenaService arenaService) {
         this.academicService = academicService;
         this.gameHubService = gameHubService;
+        this.arenaService = arenaService;
     }
 
     @GetMapping("/offerings")
@@ -224,5 +229,38 @@ public class TeacherController {
                                                    @PathVariable Long questionId) {
         gameHubService.deleteQuizQuestion(teacher.getId(), questionId);
         return ResponseEntity.noContent().build();
+    }
+
+    // ==================== V8: TEACHER-LED LIVE QUIZ (KAHOOT PIN) ====================
+
+    @PostMapping("/live-quiz/start")
+    public TeacherLiveQuizStateDto startLiveQuiz(@AuthenticationPrincipal AppUserDetails teacher,
+                                                 @Valid @RequestBody LiveQuizStartRequest request) {
+        return arenaService.startLiveQuiz(teacher.getId(), request.courseOfferingId());
+    }
+
+    @GetMapping("/live-quiz/active")
+    public ResponseEntity<TeacherLiveQuizStateDto> activeLiveQuiz(@AuthenticationPrincipal AppUserDetails teacher) {
+        return arenaService.getActiveTeacherLiveQuiz(teacher.getId())
+            .map(ResponseEntity::ok)
+            .orElseGet(() -> ResponseEntity.noContent().build());
+    }
+
+    @GetMapping("/live-quiz/{sessionId}")
+    public TeacherLiveQuizStateDto liveQuizState(@AuthenticationPrincipal AppUserDetails teacher,
+                                                 @PathVariable Long sessionId) {
+        return arenaService.getTeacherLiveQuiz(teacher.getId(), sessionId);
+    }
+
+    @PostMapping("/live-quiz/{sessionId}/next")
+    public TeacherLiveQuizStateDto nextLiveQuiz(@AuthenticationPrincipal AppUserDetails teacher,
+                                                @PathVariable Long sessionId) {
+        return arenaService.advanceTeacherLiveQuiz(teacher.getId(), sessionId);
+    }
+
+    @PostMapping("/live-quiz/{sessionId}/finish")
+    public TeacherLiveQuizStateDto finishLiveQuiz(@AuthenticationPrincipal AppUserDetails teacher,
+                                                  @PathVariable Long sessionId) {
+        return arenaService.finishTeacherLiveQuiz(teacher.getId(), sessionId);
     }
 }

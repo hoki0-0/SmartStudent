@@ -2,6 +2,7 @@ package kz.smartstudent.web.controller;
 
 import jakarta.validation.Valid;
 import kz.smartstudent.security.AppUserDetails;
+import kz.smartstudent.service.GameHubArenaService;
 import kz.smartstudent.service.GameHubService;
 import kz.smartstudent.web.dto.AcademicDtos.GameHubProfileDto;
 import kz.smartstudent.web.dto.GameHubDtos.*;
@@ -16,9 +17,11 @@ import java.util.List;
 @PreAuthorize("hasRole('STUDENT')")
 public class GameHubController {
     private final GameHubService gameHubService;
+    private final GameHubArenaService arenaService;
 
-    public GameHubController(GameHubService gameHubService) {
+    public GameHubController(GameHubService gameHubService, GameHubArenaService arenaService) {
         this.gameHubService = gameHubService;
+        this.arenaService = arenaService;
     }
 
     @GetMapping("/summary")
@@ -59,5 +62,120 @@ public class GameHubController {
     public GameHubProfileDto customizeProfile(@AuthenticationPrincipal AppUserDetails user,
                                               @Valid @RequestBody CustomizeProfileRequest request) {
         return gameHubService.customizeProfile(user.getId(), request);
+    }
+
+    // ==================== V8: ASYNC 1v1 DUELS ====================
+
+    @GetMapping("/peers")
+    public List<PeerStudentDto> peers(@AuthenticationPrincipal AppUserDetails user) {
+        return arenaService.listPeers(user.getId());
+    }
+
+    @GetMapping("/duels")
+    public List<DuelSummaryDto> myDuels(@AuthenticationPrincipal AppUserDetails user) {
+        return arenaService.getMyDuels(user.getId());
+    }
+
+    @PostMapping("/duels")
+    public DuelPlayDto createDuel(@AuthenticationPrincipal AppUserDetails user,
+                                  @Valid @RequestBody CreateDuelRequest request) {
+        return arenaService.createDuel(user.getId(), request);
+    }
+
+    @GetMapping("/duels/{duelId}/play")
+    public DuelPlayDto playDuel(@AuthenticationPrincipal AppUserDetails user,
+                                @PathVariable Long duelId) {
+        return arenaService.getDuelToPlay(user.getId(), duelId);
+    }
+
+    @PostMapping("/duels/{duelId}/submit")
+    public DuelSubmitResponse submitDuel(@AuthenticationPrincipal AppUserDetails user,
+                                         @PathVariable Long duelId,
+                                         @Valid @RequestBody SubmitDuelRequest request) {
+        return arenaService.submitDuel(user.getId(), duelId, request);
+    }
+
+    @PostMapping("/duels/{duelId}/cancel")
+    public List<DuelSummaryDto> cancelDuel(@AuthenticationPrincipal AppUserDetails user,
+                                           @PathVariable Long duelId) {
+        return arenaService.cancelDuel(user.getId(), duelId);
+    }
+
+    // ==================== V8: LIVE QUIZ (KAHOOT PIN) ====================
+
+    @GetMapping("/live-quiz/join")
+    public StudentLiveQuizStateDto joinLiveQuiz(@AuthenticationPrincipal AppUserDetails user,
+                                                @RequestParam String pin) {
+        return arenaService.joinLiveQuiz(user.getId(), pin);
+    }
+
+    @PostMapping("/live-quiz/{sessionId}/answer")
+    public LiveQuizAnswerResponse answerLiveQuiz(@AuthenticationPrincipal AppUserDetails user,
+                                                 @PathVariable Long sessionId,
+                                                 @Valid @RequestBody LiveQuizAnswerRequest request) {
+        return arenaService.answerLiveQuiz(user.getId(), sessionId, request);
+    }
+
+    // ==================== V8: MINI-GAMES, WORDLE, 50/50, KUDOS & RAID ====================
+
+    @GetMapping("/minigames/bug-hunter")
+    public List<BugHunterQuestionDto> bugHunterTasks() {
+        return arenaService.getBugHunterTasks();
+    }
+
+    @PostMapping("/minigames/bug-hunter")
+    public MiniGameResultDto submitBugHunter(@AuthenticationPrincipal AppUserDetails user,
+                                             @Valid @RequestBody BugHunterSubmitRequest request) {
+        return arenaService.submitBugHunter(user.getId(), request);
+    }
+
+    @GetMapping("/minigames/true-false")
+    public List<TrueFalseQuestionDto> trueFalseTasks() {
+        return arenaService.getTrueFalseTasks();
+    }
+
+    @PostMapping("/minigames/true-false")
+    public MiniGameResultDto submitTrueFalse(@AuthenticationPrincipal AppUserDetails user,
+                                             @Valid @RequestBody TrueFalseSubmitRequest request) {
+        return arenaService.submitTrueFalse(user.getId(), request);
+    }
+
+    @GetMapping("/minigames/code-blocks")
+    public List<CodeBlocksQuestionDto> codeBlocksTasks() {
+        return arenaService.getCodeBlocksTasks();
+    }
+
+    @PostMapping("/minigames/code-blocks")
+    public MiniGameResultDto submitCodeBlocks(@AuthenticationPrincipal AppUserDetails user,
+                                              @Valid @RequestBody CodeBlocksSubmitRequest request) {
+        return arenaService.submitCodeBlocks(user.getId(), request);
+    }
+
+    @GetMapping("/wordle")
+    public WordleStatusDto wordleStatus(@AuthenticationPrincipal AppUserDetails user) {
+        return arenaService.getWordleStatus(user.getId());
+    }
+
+    @PostMapping("/wordle/guess")
+    public WordleGuessResponse wordleGuess(@AuthenticationPrincipal AppUserDetails user,
+                                           @Valid @RequestBody WordleGuessRequest request) {
+        return arenaService.checkWordleGuess(user.getId(), request);
+    }
+
+    @PostMapping("/quiz/hint-5050")
+    public Hint5050Response hint5050(@AuthenticationPrincipal AppUserDetails user,
+                                     @Valid @RequestBody Hint5050Request request) {
+        return arenaService.useHint5050(user.getId(), request.questionId());
+    }
+
+    @PostMapping("/kudos/send")
+    public SendKudosResponse sendKudos(@AuthenticationPrincipal AppUserDetails user,
+                                       @Valid @RequestBody SendKudosRequest request) {
+        return arenaService.sendKudos(user.getId(), request);
+    }
+
+    @GetMapping("/raid-summary")
+    public WeeklyRaidSummaryDto raidSummary() {
+        return arenaService.getWeeklyRaidSummary();
     }
 }

@@ -50,6 +50,7 @@ public class AcademicService {
     private final AnnouncementRepository announcementRepo;
     private final ConsultationRepository consultationRepo;
     private final GameHubProfileRepository gameHubRepo;
+    private final ActivityEventRepository activityEventRepo;
     private final FileStorageService fileStorageService;
     private final PasswordEncoder passwordEncoder;
 
@@ -75,6 +76,7 @@ public class AcademicService {
                            AnnouncementRepository announcementRepo,
                            ConsultationRepository consultationRepo,
                            GameHubProfileRepository gameHubRepo,
+                           ActivityEventRepository activityEventRepo,
                            FileStorageService fileStorageService,
                            PasswordEncoder passwordEncoder) {
         this.userRepo = userRepo;
@@ -99,6 +101,7 @@ public class AcademicService {
         this.announcementRepo = announcementRepo;
         this.consultationRepo = consultationRepo;
         this.gameHubRepo = gameHubRepo;
+        this.activityEventRepo = activityEventRepo;
         this.fileStorageService = fileStorageService;
         this.passwordEncoder = passwordEncoder;
     }
@@ -366,6 +369,11 @@ public class AcademicService {
 
     @Transactional
     public SubmissionDto submitAssignment(Long studentId, Long assignmentId, List<MultipartFile> files, String note) {
+        return submitAssignment(studentId, assignmentId, files, note, false);
+    }
+
+    @Transactional
+    public SubmissionDto submitAssignment(Long studentId, Long assignmentId, List<MultipartFile> files, String note, boolean priorityReview) {
         Assignment assignment = assignmentRepo.findDetailedById(assignmentId)
             .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Задание не найдено"));
 
@@ -401,6 +409,15 @@ public class AcademicService {
         int nextAttempt = submissionRepo.findMaxAttemptNumber(assignmentId, studentId) + 1;
         String cleanNote = hasNote ? (note.trim().length() > 1000 ? note.trim().substring(0, 1000) : note.trim()) : null;
 
+        if (priorityReview) {
+            GameHubProfile gh = gameHubRepo.findById(studentId).orElseGet(() -> gameHubRepo.save(new GameHubProfile(student, 0, 1, 100, 1)));
+            if (gh.getCrowns() < 80) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "Недостаточно крон для приоритетной проверки (нужно 80 кр)");
+            }
+            gh.spendCrowns(80);
+            gameHubRepo.save(gh);
+        }
+
         Submission submission = new Submission(
             assignment,
             student,
@@ -411,6 +428,7 @@ public class AcademicService {
             firstStored != null ? firstStored.detectedMimeType() : null,
             firstStored != null ? firstStored.sizeBytes() : null
         );
+        submission.setPriorityReview(priorityReview);
         submission = submissionRepo.save(submission);
 
         List<SubmissionFile> savedSubFiles = new ArrayList<>();
@@ -432,6 +450,22 @@ public class AcademicService {
             });
         }
 
+        String grpCode = assignment.getCourseOffering().getGroup().getCode();
+        if (priorityReview) {
+            activityEventRepo.save(new ActivityEvent(
+                student, grpCode, "PRIORITY_SUBMIT",
+                student.getFullName() + " отправил(а) ДЗ с ⚡ приоритетом: " + assignment.getTitle(),
+                student.getFullName() + " «" + assignment.getTitle() + "» ТЖ ⚡ басымдықпен жіберді",
+                25
+            ));
+        } else {
+            activityEventRepo.save(new ActivityEvent(
+                student, grpCode, "SUBMISSION",
+                student.getFullName() + " сдал(а) задание «" + assignment.getTitle() + "»",
+                student.getFullName() + " «" + assignment.getTitle() + "» тапсырмасын тапсырды",
+                15
+            ));
+        }
         return toSubmissionDto(submission, savedSubFiles);
     }
 
@@ -622,7 +656,7 @@ public class AcademicService {
     public GameHubProfileDto getGameHubProfile(Long userId) {
         return gameHubRepo.findById(userId)
             .map(this::toGameHubProfileDto)
-            .orElse(new GameHubProfileDto(0, 1, 0, 0, null, false, false));
+            .orElse(new GameHubProfileDto(0, 1, 0, 0, null, false, false, 0, 0));
     }
 
     // ==================== TEACHER DATA-LEVEL AUTHORIZED OPERATIONS ====================
@@ -831,8 +865,14 @@ public class AcademicService {
         if (offeringId != null) {
             requireTeacherOffering(teacherId, offeringId);
         }
-        List<Submission> subs = submissionRepo.findForTeacher(teacherId, offeringId, status);
+        List<Submission> subs = new ArrayList<>(submissionRepo.findForTeacher(teacherId, offeringId, status));
         if (subs.isEmpty()) return List.of();
+        subs.sort((a, b) -> {
+            boolean aPrio = a.isPriorityReview() && a.getStatus() == SubmissionStatus.SUBMITTED;
+            boolean bPrio = b.isPriorityReview() && b.getStatus() == SubmissionStatus.SUBMITTED;
+            if (aPrio != bPrio) return Boolean.compare(bPrio, aPrio);
+            return b.getSubmittedAt().compareTo(a.getSubmittedAt());
+        });
         List<Long> subIds = subs.stream().map(Submission::getId).toList();
         Map<Long, List<SubmissionFile>> filesMap = submissionFileRepo.findBySubmissionIds(subIds).stream()
             .collect(Collectors.groupingBy(sf -> sf.getSubmission().getId()));
@@ -1230,7 +1270,9 @@ public class AcademicService {
             g.getStreakDays(),
             g.getActiveTitle(),
             g.isHasGoldFrame(),
-            LocalDate.now().equals(g.getLastStreakClaimDate())
+            LocalDate.now().equals(g.getLastStreakClaimDate()),
+            g.getStreakFreezeCount(),
+            g.getHintCharges()
         );
     }
 
@@ -1353,7 +1395,8 @@ public class AcademicService {
             fileDtos,
             s.getScore(),
             s.getTeacherComment(),
-            s.getGradedAt()
+            s.getGradedAt(),
+            s.isPriorityReview()
         );
     }
 

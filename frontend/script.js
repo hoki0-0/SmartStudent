@@ -1528,9 +1528,21 @@
         }
       }
 
+      const ghStateForPrio = Store.getGameHubState((Store.getCurrentUser() || {}).email);
+      const canAffordPriority = (ghStateForPrio?.gold || 0) >= 80;
+      const priorityCheckHtml = (canUpload && Store.getCurrentUser()?.serverBacked)
+        ? `<label style="display:inline-flex; align-items:center; gap:6px; font-size:0.78rem; color:var(--text-secondary); cursor:pointer; padding:4px 9px; border:1px solid var(--border); border-radius:8px; background:var(--surface-2);">
+            <input type="checkbox" class="priority-review-cb" data-prio-task-id="${item.id}" ${canAffordPriority ? '' : 'disabled'} />
+            <span>⚡ ${currentLang === 'ru' ? 'Приоритет (80 кр)' : 'Басымдық (80 кр)'}</span>
+          </label>`
+        : '';
+
       const scopeTagHtml = item.personal
         ? `<span class="personal-task-tag">${esc(t('personalBadge'))}</span>`
         : `<span class="group-task-tag">${esc(t('groupBadge'))}</span>`;
+      const prioritySentTag = item.priorityReview
+        ? `<span class="status-tag status-amber">⚡ ${currentLang === 'ru' ? 'Приоритет' : 'Басымдық'}</span>`
+        : '';
 
       return `
         <article class="card task-card" data-id="${item.id}" data-status="${esc(item.status)}">
@@ -1539,6 +1551,7 @@
               <div class="task-badges-row">
                 <span class="subject-tag">${esc(subTxt)}</span>
                 ${scopeTagHtml}
+                ${prioritySentTag}
                 ${item.teacherName ? `<span class="muted small">· ${esc(item.teacherName)}</span>` : ''}
               </div>
               <h3>${esc(titleTxt)}</h3>
@@ -1564,6 +1577,7 @@
                     <button class="btn btn-outline btn-sm attach-files-btn" data-attach-task-id="${item.id}" type="button">${esc(attachBtnLabel)}</button>
                   </div>
                   <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    ${priorityCheckHtml}
                     ${scrollControlHtml}
                     <button class="btn btn-primary btn-sm submit-task-btn" data-task-id="${item.id}" type="button">${esc(isReturned ? t('resubmitBtn') : t('submitBtn'))}</button>
                   </div>
@@ -1700,9 +1714,10 @@
         if (!task) return;
 
         const curUser = Store.getCurrentUser() || Store.ACCOUNTS[0];
+        const priorityChecked = Boolean(card.querySelector('.priority-review-cb')?.checked);
         if (curUser.serverBacked) {
           btn.disabled = true;
-          const res = await Store.submitTaskToServer(taskId, selectedFiles, noteText);
+          const res = await Store.submitTaskToServer(taskId, selectedFiles, noteText, priorityChecked);
           btn.disabled = false;
           if (!res.ok) {
             showToast(res.message || (currentLang === 'ru' ? 'Ошибка отправки работы' : 'Жұмыс жіберу қатесі'));

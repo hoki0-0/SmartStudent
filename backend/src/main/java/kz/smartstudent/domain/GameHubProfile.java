@@ -40,6 +40,12 @@ public class GameHubProfile {
     @Column(name = "last_study_reward_at")
     private Instant lastStudyRewardAt;
 
+    @Column(name = "streak_freeze_count", nullable = false)
+    private int streakFreezeCount = 0;
+
+    @Column(name = "hint_charges", nullable = false)
+    private int hintCharges = 0;
+
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt = Instant.now();
 
@@ -83,5 +89,9 @@ public class GameHubProfile {
     public void setLastStreakClaimDate(LocalDate lastStreakClaimDate) { this.lastStreakClaimDate = lastStreakClaimDate; this.updatedAt = Instant.now(); }
     public Instant getLastStudyRewardAt() { return lastStudyRewardAt; }
     public void setLastStudyRewardAt(Instant lastStudyRewardAt) { this.lastStudyRewardAt = lastStudyRewardAt; this.updatedAt = Instant.now(); }
+    public int getStreakFreezeCount() { return streakFreezeCount; }
+    public void setStreakFreezeCount(int streakFreezeCount) { this.streakFreezeCount = Math.max(0, streakFreezeCount); this.updatedAt = Instant.now(); }
+    public int getHintCharges() { return hintCharges; }
+    public void setHintCharges(int hintCharges) { this.hintCharges = Math.max(0, hintCharges); this.updatedAt = Instant.now(); }
     public Instant getUpdatedAt() { return updatedAt; }
 }

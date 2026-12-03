@@ -59,6 +59,9 @@ public class Submission {
     @JoinColumn(name = "graded_by")
     private User gradedBy;
 
+    @Column(name = "priority_review", nullable = false)
+    private boolean priorityReview = false;
+
     public Submission() {}
 
     public Submission(Assignment assignment, User student, int attemptNumber, String studentNote,
@@ -95,4 +98,6 @@ public class Submission {
     public void setGradedAt(Instant gradedAt) { this.gradedAt = gradedAt; }
     public User getGradedBy() { return gradedBy; }
     public void setGradedBy(User gradedBy) { this.gradedBy = gradedBy; }
+    public boolean isPriorityReview() { return priorityReview; }
+    public void setPriorityReview(boolean priorityReview) { this.priorityReview = priorityReview; }
 }

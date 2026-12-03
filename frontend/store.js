@@ -479,6 +479,7 @@ window.SmartStore = (function () {
           returned: a.myStatus === 'RETURNED',
           score: sub?.score ?? null,
           comment: sub?.teacherComment || '',
+          priorityReview: Boolean(sub?.priorityReview),
         };
       });
       writeJSON(KEYS.TASKS, mappedTasks);
@@ -538,7 +539,7 @@ window.SmartStore = (function () {
     }
   }
 
-  async function submitTaskToServer(assignmentId, filesOrSingle, noteText) {
+  async function submitTaskToServer(assignmentId, filesOrSingle, noteText, priorityReview = false) {
     const user = getCurrentUser();
     if (!hasServerEndpoint() || !user || !user.serverBacked) {
       return { ok: true, offline: true };
@@ -555,6 +556,7 @@ window.SmartStore = (function () {
       const cleanNote = (noteText || '').trim();
       if (cleanNote) fd.append('note', cleanNote);
       else if (!fileList.length) fd.append('note', 'Решение отправлено через кабинет студента');
+      if (priorityReview) fd.append('priorityReview', 'true');
 
       const sub = await apiRequest(`/api/assignments/${assignmentId}/submissions`, {
         method: 'POST',
@@ -736,6 +738,7 @@ window.SmartStore = (function () {
           returned: s.status === 'RETURNED',
           score: s.score ?? '',
           comment: s.teacherComment || '',
+          priorityReview: Boolean(s.priorityReview),
         };
       });
       writeJSON(KEYS.SUBMISSIONS, mappedSubs);
@@ -1123,10 +1126,14 @@ window.SmartStore = (function () {
     curGh.hasGoldFrame = Boolean(profile.hasGoldFrame);
     curGh.activeTitle = profile.activeTitle || null;
     curGh.streakClaimedToday = Boolean(profile.streakClaimedToday);
+    curGh.streakFreezeCount = Number(profile.streakFreezeCount || 0);
+    curGh.hintCharges = Number(profile.hintCharges || 0);
     writeJSON(getGameHubKey(user.email), curGh);
     localStorage.setItem('smartstudent_streak_days', String(profile.streakDays || 1));
     user.hasGoldFrame = Boolean(profile.hasGoldFrame);
     user.activeTitle = profile.activeTitle || null;
+    user.streakFreezeCount = Number(profile.streakFreezeCount || 0);
+    user.hintCharges = Number(profile.hintCharges || 0);
     setCurrentUser(user);
   }
 
@@ -1192,6 +1199,161 @@ window.SmartStore = (function () {
     });
     if (res) applyServerGhProfileToCache(res);
     return res;
+  }
+
+  // ==================== V8: DUELS, LIVE QUIZ, MINI-GAMES & RAID ====================
+  async function fetchGameHubPeersServer() {
+    if (!hasServerEndpoint() || !getCurrentUser()?.serverBacked) return [];
+    return apiRequest('/api/gamehub/peers');
+  }
+
+  async function fetchDuelsServer() {
+    if (!hasServerEndpoint() || !getCurrentUser()?.serverBacked) return [];
+    return apiRequest('/api/gamehub/duels');
+  }
+
+  async function createDuelServer(opponentId, subjectId, stakeCrowns = 0) {
+    const play = await apiRequest('/api/gamehub/duels', {
+      method: 'POST',
+      body: JSON.stringify({ opponentId, subjectId: subjectId || null, stakeCrowns: Number(stakeCrowns || 0) }),
+    });
+    await syncGameHubSummaryFromServer();
+    return play;
+  }
+
+  async function playDuelServer(duelId) {
+    return apiRequest(`/api/gamehub/duels/${duelId}/play`);
+  }
+
+  async function submitDuelServer(duelId, answers, durationMs) {
+    const res = await apiRequest(`/api/gamehub/duels/${duelId}/submit`, {
+      method: 'POST',
+      body: JSON.stringify({ answers, durationMs }),
+    });
+    if (res?.profile) applyServerGhProfileToCache(res.profile);
+    return res;
+  }
+
+  async function cancelDuelServer(duelId) {
+    const list = await apiRequest(`/api/gamehub/duels/${duelId}/cancel`, { method: 'POST' });
+    await syncGameHubSummaryFromServer();
+    return list;
+  }
+
+  async function joinLiveQuizServer(pin) {
+    return apiRequest(`/api/gamehub/live-quiz/join?pin=${encodeURIComponent(String(pin || '').trim())}`);
+  }
+
+  async function answerLiveQuizServer(sessionId, questionId, selectedIndex, responseTimeMs) {
+    return apiRequest(`/api/gamehub/live-quiz/${sessionId}/answer`, {
+      method: 'POST',
+      body: JSON.stringify({ questionId, selectedIndex, responseTimeMs }),
+    });
+  }
+
+  async function fetchBugHunterServer() {
+    return apiRequest('/api/gamehub/minigames/bug-hunter');
+  }
+
+  async function submitBugHunterServer(answers) {
+    const res = await apiRequest('/api/gamehub/minigames/bug-hunter', {
+      method: 'POST',
+      body: JSON.stringify({ answers }),
+    });
+    if (res?.profile) applyServerGhProfileToCache(res.profile);
+    return res;
+  }
+
+  async function fetchTrueFalseServer() {
+    return apiRequest('/api/gamehub/minigames/true-false');
+  }
+
+  async function submitTrueFalseServer(answers) {
+    const res = await apiRequest('/api/gamehub/minigames/true-false', {
+      method: 'POST',
+      body: JSON.stringify({ answers }),
+    });
+    if (res?.profile) applyServerGhProfileToCache(res.profile);
+    return res;
+  }
+
+  async function fetchCodeBlocksServer() {
+    return apiRequest('/api/gamehub/minigames/code-blocks');
+  }
+
+  async function submitCodeBlocksServer(answers) {
+    const res = await apiRequest('/api/gamehub/minigames/code-blocks', {
+      method: 'POST',
+      body: JSON.stringify({ answers }),
+    });
+    if (res?.profile) applyServerGhProfileToCache(res.profile);
+    return res;
+  }
+
+  async function fetchWordleStatusServer() {
+    return apiRequest('/api/gamehub/wordle');
+  }
+
+  async function submitWordleGuessServer(guess, attemptNumber) {
+    const res = await apiRequest('/api/gamehub/wordle/guess', {
+      method: 'POST',
+      body: JSON.stringify({ guess, attemptNumber }),
+    });
+    if (res?.profile) applyServerGhProfileToCache(res.profile);
+    return res;
+  }
+
+  async function useHint5050Server(questionId) {
+    const res = await apiRequest('/api/gamehub/quiz/hint-5050', {
+      method: 'POST',
+      body: JSON.stringify({ questionId }),
+    });
+    const u = getCurrentUser();
+    if (u && typeof res?.remainingCharges === 'number') {
+      const curGh = getGameHubState(u.email);
+      curGh.hintCharges = res.remainingCharges;
+      writeJSON(getGameHubKey(u.email), curGh);
+      u.hintCharges = res.remainingCharges;
+      setCurrentUser(u);
+    }
+    return res;
+  }
+
+  async function sendKudosServer(recipientId, amount, note) {
+    const res = await apiRequest('/api/gamehub/kudos/send', {
+      method: 'POST',
+      body: JSON.stringify({ recipientId, amount: Number(amount), note: note || '' }),
+    });
+    if (res?.profile) applyServerGhProfileToCache(res.profile);
+    return res;
+  }
+
+  async function fetchRaidSummaryServer() {
+    return apiRequest('/api/gamehub/raid-summary');
+  }
+
+  async function teacherStartLiveQuizServer(courseOfferingId) {
+    return apiRequest('/api/teacher/live-quiz/start', {
+      method: 'POST',
+      body: JSON.stringify({ courseOfferingId: Number(courseOfferingId) }),
+    });
+  }
+
+  async function teacherGetActiveLiveQuizServer() {
+    if (!hasServerEndpoint() || !getCurrentUser()?.serverBacked) return null;
+    return apiRequest('/api/teacher/live-quiz/active');
+  }
+
+  async function teacherGetLiveQuizServer(sessionId) {
+    return apiRequest(`/api/teacher/live-quiz/${sessionId}`);
+  }
+
+  async function teacherNextLiveQuizServer(sessionId) {
+    return apiRequest(`/api/teacher/live-quiz/${sessionId}/next`, { method: 'POST' });
+  }
+
+  async function teacherFinishLiveQuizServer(sessionId) {
+    return apiRequest(`/api/teacher/live-quiz/${sessionId}/finish`, { method: 'POST' });
   }
 
   // ==================== HELPERS ====================
@@ -1450,6 +1612,30 @@ window.SmartStore = (function () {
     recordStudySessionServer,
     buyGameHubItemServer,
     customizeGameHubProfileServer,
+    fetchGameHubPeersServer,
+    fetchDuelsServer,
+    createDuelServer,
+    playDuelServer,
+    submitDuelServer,
+    cancelDuelServer,
+    joinLiveQuizServer,
+    answerLiveQuizServer,
+    fetchBugHunterServer,
+    submitBugHunterServer,
+    fetchTrueFalseServer,
+    submitTrueFalseServer,
+    fetchCodeBlocksServer,
+    submitCodeBlocksServer,
+    fetchWordleStatusServer,
+    submitWordleGuessServer,
+    useHint5050Server,
+    sendKudosServer,
+    fetchRaidSummaryServer,
+    teacherStartLiveQuizServer,
+    teacherGetActiveLiveQuizServer,
+    teacherGetLiveQuizServer,
+    teacherNextLiveQuizServer,
+    teacherFinishLiveQuizServer,
     getServerJournal,
     getServerSchedule,
     getServerTranscript,

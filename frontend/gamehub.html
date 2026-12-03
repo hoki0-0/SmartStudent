@@ -340,6 +340,68 @@
     .rail-controls-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
     .hub-main { min-width: 0; max-width: 1160px; width: 100%; margin: 0 auto; padding: 20px 24px 80px; }
 
+    .gh-ticker {
+      display: flex; align-items: center; gap: 10px; overflow-x: auto; padding: 9px 14px;
+      margin-bottom: 14px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+    .gh-ticker::-webkit-scrollbar { display: none; }
+    .gh-ticker-pill {
+      white-space: nowrap; font-size: 0.76rem; color: var(--muted); padding: 4px 10px;
+      border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border);
+    }
+    .gh-ticker-pill strong { color: var(--accent); }
+
+    .sprint-opt.eliminated { opacity: 0.24; text-decoration: line-through; pointer-events: none; }
+    .sub-pill-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .sub-pill-btn {
+      padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border-strong);
+      background: var(--surface-2); color: var(--muted); font-weight: 700; font-size: 0.82rem;
+      cursor: pointer; font-family: inherit;
+    }
+    .sub-pill-btn.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+
+    .bug-snippet {
+      background: #101218; border: 1px solid var(--border-strong); border-radius: 12px;
+      padding: 10px; margin-bottom: 12px; font-family: var(--font-mono); font-size: 0.79rem;
+    }
+    .bug-line-btn {
+      display: flex; width: 100%; align-items: flex-start; gap: 10px; text-align: left;
+      padding: 5px 8px; border-radius: 7px; border: 1px solid transparent; background: transparent;
+      color: var(--text); font-family: var(--font-mono); font-size: 0.78rem; cursor: pointer;
+    }
+    .bug-line-btn:hover { background: rgba(255,255,255,0.05); }
+    .bug-line-btn.selected { background: rgba(244,63,94,0.16); border-color: rgba(244,63,94,0.65); color: #fecdd3; }
+    .bug-ln { color: var(--muted); min-width: 22px; user-select: none; }
+
+    .block-list { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+    .block-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 11px; border-radius: 9px; background: var(--surface-3); border: 1px solid var(--border-strong);
+      font-family: var(--font-mono); font-size: 0.78rem;
+    }
+    .block-ctrl { display: flex; gap: 4px; flex-shrink: 0; }
+    .mini-icon-btn {
+      padding: 3px 8px; border-radius: 6px; border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--text); font-weight: 700; cursor: pointer; font-size: 0.75rem;
+    }
+    .mini-icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .wordle-grid { display: grid; gap: 6px; max-width: 310px; margin: 10px auto 14px; }
+    .wordle-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .wordle-cell {
+      aspect-ratio: 1; border-radius: 9px; border: 2px solid var(--border-strong);
+      background: var(--surface-2); display: grid; place-items: center;
+      font-family: var(--font-mono); font-size: 1.2rem; font-weight: 800; color: #fff; text-transform: uppercase;
+    }
+    .wordle-cell.CORRECT { background: #10B981; border-color: #10B981; color: #052e16; }
+    .wordle-cell.PRESENT { background: #F59E0B; border-color: #F59E0B; color: #1c1917; }
+    .wordle-cell.ABSENT { background: #272b36; border-color: #3f4451; color: #94a3b8; }
+
+    .raid-hp-bar { height: 14px; border-radius: 999px; background: var(--surface-3); border: 1px solid var(--border); overflow: hidden; margin: 10px 0; }
+    .raid-hp-fill { height: 100%; background: linear-gradient(90deg, #10B981, #F59E0B); transition: width 0.35s ease; }
+    .league-badge { font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-strong); }
+
     .hidden { display: none !important; }
     .toast {
       position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(16px);
@@ -387,9 +449,17 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
           <span data-gi="tabTrainers">Тренажёры по предметам</span>
         </button>
+        <button class="hub-tab" data-tab="duels" type="button">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 17.5 3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>
+          <span data-gi="tabDuels">1v1 Дуэли и Лайв</span>
+        </button>
+        <button class="hub-tab" data-tab="arcade" type="button">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h4"/><path d="M8 10v4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="18" cy="13.5" r="1"/></svg>
+          <span data-gi="tabArcade">Аркада и Wordle</span>
+        </button>
         <button class="hub-tab" data-tab="leaderboard" type="button">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-          <span data-gi="tabLeaderboard">Рейтинг и Битва групп</span>
+          <span data-gi="tabLeaderboard">Рейтинг, Рейд и Крос-Бонус</span>
         </button>
         <button class="hub-tab" data-tab="privileges" type="button">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
@@ -416,6 +486,11 @@
     </aside>
 
     <main class="hub-main">
+      <!-- LIVE CAMPUS ACTIVITY TICKER -->
+      <div id="gh-activity-ticker" class="gh-ticker">
+        <span class="gh-ticker-pill">⚡ <span data-gi="tickerLoading">Загружаем живую ленту кампуса...</span></span>
+      </div>
+
       <!-- HERO CARD -->
       <section class="hero-card">
         <div class="hero-top">
@@ -461,6 +536,10 @@
             <div class="kpi-box">
               <span data-gi="kpiBestQuiz">Точность тестов</span>
               <strong style="color:#60a5fa;" id="df-best-acc">—</strong>
+            </div>
+            <div class="kpi-box">
+              <span data-gi="kpiBoosters">Заряды хаба</span>
+              <strong style="font-size:0.9rem; color:#e2e8f0;">❄️ <span id="df-freezes">0</span> · 💡 <span id="df-hints">0</span></strong>
             </div>
           </div>
         </div>
@@ -529,8 +608,163 @@
         </div>
       </section>
 
-      <!-- TAB 2: LEADERBOARD & GROUP BATTLE -->
+      <!-- TAB 1B: 1v1 DUELS & LIVE CLASSROOM QUIZ -->
+      <section id="panel-duels" class="hub-panel">
+        <article class="panel-card">
+          <div class="card-head">
+            <div>
+              <h3 data-gi="lqJoinTitle">Лайв-квиз на паре по PIN (Kahoot-формат)</h3>
+              <p class="muted" data-gi="lqJoinSub">Введите 6-значный PIN преподавателя, отвечайте на скорость и занимайте топ-3 подиум</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+              <input id="lq-pin-input" class="gh-input" type="text" maxlength="8" placeholder="PIN (напр. 482910)" style="width:165px;" />
+              <button id="lq-join-btn" class="btn-gold" type="button" data-gi="lqJoinBtn">Подключиться ⚡</button>
+            </div>
+          </div>
+          <div id="lq-student-stage">
+            <p class="muted" data-gi="lqIdleHint">Когда преподаватель запустит лайв-квиз, введите код с проектора или экрана преподавателя.</p>
+          </div>
+        </article>
+
+        <div class="grid-2">
+          <article class="panel-card">
+            <div class="card-head">
+              <div>
+                <h3 data-gi="duelCreateTitle">Вызвать одногруппника на 1v1 Дуэль</h3>
+                <p class="muted" data-gi="duelCreateSub">Оба решают одинаковые 5 вопросов. Побеждает точность, при равенстве — скорость.</p>
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <select id="duel-peer-select" class="gh-select"></select>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <select id="duel-subject-select" class="gh-select" style="flex:1;"></select>
+                <select id="duel-stake-select" class="gh-select">
+                  <option value="0">Без ставки (дружеская)</option>
+                  <option value="10">Ставка 10 крон (банк 20)</option>
+                  <option value="25">Ставка 25 крон (банк 50)</option>
+                  <option value="50">Ставка 50 крон (банк 100)</option>
+                </select>
+              </div>
+              <button id="duel-create-btn" class="btn-gold" type="button" data-gi="duelCreateBtn">Начать дуэль ⚔️</button>
+            </div>
+            <div id="duel-play-stage" style="margin-top:14px;"></div>
+          </article>
+
+          <article class="panel-card">
+            <div class="card-head">
+              <div>
+                <h3 data-gi="duelListTitle">Активные вызовы и история дуэлей</h3>
+                <p class="muted" data-gi="duelListSub">Входящие дуэли от одногруппников и итоговые счета</p>
+              </div>
+              <button id="duel-refresh-btn" class="btn-outline" type="button" data-gi="refreshBtn">Обновить</button>
+            </div>
+            <div id="duels-list" class="lb-list"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- TAB 1C: ARCADE MINI-GAMES & DAILY WORDLE -->
+      <section id="panel-arcade" class="hub-panel">
+        <div class="sub-pill-bar">
+          <button class="sub-pill-btn active" data-arcade="wordle" type="button" data-gi="arcWordle">🔤 Термин дня (Wordle)</button>
+          <button class="sub-pill-btn" data-arcade="bughunter" type="button" data-gi="arcBug">🐛 Найди баг</button>
+          <button class="sub-pill-btn" data-arcade="truefalse" type="button" data-gi="arcTf">⚡ Верю / Не верю</button>
+          <button class="sub-pill-btn" data-arcade="codeblocks" type="button" data-gi="arcBlocks">🧩 Собери SQL / Алгоритм</button>
+        </div>
+
+        <article id="arcade-wordle" class="panel-card">
+          <div class="card-head">
+            <div>
+              <h3 data-gi="wordleTitle">Термин дня (IT Wordle)</h3>
+              <p id="wordle-hint-txt" class="muted">Загрузка подсказки...</p>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div>
+              <div id="wordle-grid" class="wordle-grid"></div>
+              <div id="wordle-controls" style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+                <input id="wordle-input" class="gh-input" type="text" maxlength="5" placeholder="INDEX" style="width:140px; text-transform:uppercase; font-family:var(--font-mono); text-align:center;" />
+                <button id="wordle-submit-btn" class="btn-gold" type="button" data-gi="wordleSubmitBtn">Проверить слово</button>
+              </div>
+              <p id="wordle-status-msg" class="muted" style="text-align:center; margin-top:10px;"></p>
+            </div>
+            <div>
+              <h4 style="margin-bottom:8px;" data-gi="wordleLeadersTitle">Кто отгадал сегодня быстрее всех</h4>
+              <div id="wordle-leaders-list" class="lb-list"></div>
+            </div>
+          </div>
+        </article>
+
+        <article id="arcade-bughunter" class="panel-card hidden">
+          <div class="card-head">
+            <div>
+              <h3 data-gi="bugTitle">Охотник за багами (Bug Hunter)</h3>
+              <p class="muted" data-gi="bugSub">Нажмите на ошибочную строку в каждом фрагменте кода и отправьте на сервер</p>
+            </div>
+            <button id="bug-new-btn" class="btn-outline" type="button" data-gi="newRoundBtn">Новый раунд</button>
+          </div>
+          <div id="bug-stage"></div>
+        </article>
+
+        <article id="arcade-truefalse" class="panel-card hidden">
+          <div class="card-head">
+            <div>
+              <h3 data-gi="tfTitle">Блиц-свайп: Верю / Не верю</h3>
+              <p class="muted" data-gi="tfSub">Быстрая проверка 5 IT-фактов: правда или миф?</p>
+            </div>
+            <button id="tf-new-btn" class="btn-outline" type="button" data-gi="newRoundBtn">Новый раунд</button>
+          </div>
+          <div id="tf-stage"></div>
+        </article>
+
+        <article id="arcade-codeblocks" class="panel-card hidden">
+          <div class="card-head">
+            <div>
+              <h3 data-gi="blocksTitle">Конструктор SQL и Алгоритмов</h3>
+              <p class="muted" data-gi="blocksSub">Расставьте блоки в правильном порядке кнопками ↑ / ↓</p>
+            </div>
+            <button id="blocks-new-btn" class="btn-outline" type="button" data-gi="newRoundBtn">Новый раунд</button>
+          </div>
+          <div id="blocks-stage"></div>
+        </article>
+      </section>
+
+      <!-- TAB 2: LEADERBOARD, RAID & PEER KUDOS -->
       <section id="panel-leaderboard" class="hub-panel">
+        <article class="panel-card">
+          <div class="card-head">
+            <div>
+              <h3 id="raid-boss-title">Босс недели: Финальный Рубеж</h3>
+              <p class="muted" data-gi="raidSub">Любые сданные ДЗ, дуэли и мини-игры вашей группы наносят урон боссу недели!</p>
+            </div>
+            <strong class="mono-num" id="raid-hp-text" style="color:var(--accent);">0 / 2000 DMG</strong>
+          </div>
+          <div class="raid-hp-bar"><div id="raid-hp-fill" class="raid-hp-fill" style="width:0%;"></div></div>
+          <div class="grid-2" style="margin-top:12px;">
+            <div>
+              <h4 style="margin-bottom:8px;" data-gi="raidLeaguesTitle">Лиги групп за эту неделю</h4>
+              <div id="raid-groups-list" class="lb-list"></div>
+            </div>
+            <div>
+              <h4 style="margin-bottom:8px;" data-gi="kudosTitle">Сказать «Спасибо» одногруппнику (до 2 раз/день)</h4>
+              <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:12px;">
+                <select id="kudos-peer-select" class="gh-select"></select>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <select id="kudos-amount-select" class="gh-select">
+                    <option value="5">+5 крон</option>
+                    <option value="10" selected>+10 крон</option>
+                    <option value="20">+20 крон</option>
+                  </select>
+                  <input id="kudos-note-input" class="gh-input" type="text" placeholder="За помощь с лабой!" style="flex:1;" />
+                </div>
+                <button id="kudos-send-btn" class="btn-gold" type="button" data-gi="kudosSendBtn">Отправить «Спасибо» 💚</button>
+              </div>
+              <h4 style="margin-bottom:8px;" data-gi="feedTitle">Лента событий (PostgreSQL)</h4>
+              <div id="raid-events-list" class="lb-list"></div>
+            </div>
+          </div>
+        </article>
+
         <div class="grid-2">
           <article class="panel-card">
             <div class="card-head">
@@ -640,14 +874,47 @@
           brandSub: 'Учебный хаб',
           crownsUnit: 'крон',
           tabTrainers: 'Тренажёры по предметам',
-          tabLeaderboard: 'Рейтинг и Битва групп',
+          tabDuels: '1v1 Дуэли и Лайв',
+          tabArcade: 'Аркада и Wordle',
+          tabLeaderboard: 'Рейтинг и Рейд',
           tabPrivileges: 'Привилегии за кроны',
           tabProgress: 'Мой прогресс',
           backPortal: 'Вернуться в SmartStudent',
+          tickerLoading: 'Загружаем живую ленту кампуса...',
           xpProgressLbl: 'Прогресс уровня',
           kpiBalance: 'Баланс крон',
           kpiStreak: 'Серия (стрик)',
           kpiBestQuiz: 'Точность тестов',
+          kpiBoosters: 'Заряды хаба',
+          lqJoinTitle: 'Лайв-квиз на паре по PIN (Kahoot-формат)',
+          lqJoinSub: 'Введите 6-значный PIN преподавателя, отвечайте на скорость и занимайте топ-3 подиум',
+          lqJoinBtn: 'Подключиться ⚡',
+          lqIdleHint: 'Когда преподаватель запустит лайв-квиз, введите код с проектора или экрана преподавателя.',
+          duelCreateTitle: 'Вызвать одногруппника на 1v1 Дуэль',
+          duelCreateSub: 'Оба решают одинаковые 5 вопросов. Побеждает точность, при равенстве — скорость.',
+          duelCreateBtn: 'Начать дуэль ⚔️',
+          duelListTitle: 'Активные вызовы и история дуэлей',
+          duelListSub: 'Входящие дуэли от одногруппников и итоговые счета',
+          refreshBtn: 'Обновить',
+          arcWordle: '🔤 Термин дня (Wordle)',
+          arcBug: '🐛 Найди баг',
+          arcTf: '⚡ Верю / Не верю',
+          arcBlocks: '🧩 Собери SQL / Алгоритм',
+          wordleTitle: 'Термин дня (IT Wordle)',
+          wordleSubmitBtn: 'Проверить слово',
+          wordleLeadersTitle: 'Кто отгадал сегодня быстрее всех',
+          bugTitle: 'Охотник за багами (Bug Hunter)',
+          bugSub: 'Нажмите на ошибочную строку в каждом фрагменте кода и отправьте на сервер',
+          tfTitle: 'Блиц-свайп: Верю / Не верю',
+          tfSub: 'Быстрая проверка 5 IT-фактов: правда или миф?',
+          blocksTitle: 'Конструктор SQL и Алгоритмов',
+          blocksSub: 'Расставьте блоки в правильном порядке кнопками ↑ / ↓',
+          newRoundBtn: 'Новый раунд',
+          raidSub: 'Любые сданные ДЗ, дуэли и мини-игры вашей группы наносят урон боссу недели!',
+          raidLeaguesTitle: 'Лиги групп за эту неделю',
+          kudosTitle: 'Сказать «Спасибо» одногруппнику (до 2 раз/день)',
+          kudosSendBtn: 'Отправить «Спасибо» 💚',
+          feedTitle: 'Лента событий (PostgreSQL)',
           streakTitle: 'Ежедневный учебный чек-ин (серверная проверка)',
           streakSub: 'Отмечайте учебную активность 1 раз в день и поддерживайте серию без пропусков.',
           claimStreakBtn: 'Забрать чек-ин (+25 XP)',
@@ -683,14 +950,47 @@
           brandSub: 'Оқу хабы',
           crownsUnit: 'крон',
           tabTrainers: 'Пәндік тренажёрлар',
-          tabLeaderboard: 'Рейтинг және Топтар',
+          tabDuels: '1v1 Жекпе-жек және Лайв',
+          tabArcade: 'Аркада және Wordle',
+          tabLeaderboard: 'Рейтинг және Рейд',
           tabPrivileges: 'Кронға артықшылықтар',
           tabProgress: 'Оқу үлгерімім',
           backPortal: 'SmartStudent порталына қайту',
+          tickerLoading: 'Кампустың тікелей лентасы жүктелуде...',
           xpProgressLbl: 'Деңгей прогресі',
           kpiBalance: 'Крон балансы',
           kpiStreak: 'Үздіксіз стрик',
           kpiBestQuiz: 'Тест дәлдігі',
+          kpiBoosters: 'Хаб зарядтары',
+          lqJoinTitle: 'Сабақтағы PIN бойынша Лайв-квиз (Kahoot)',
+          lqJoinSub: 'Оқытушының 6 таңбалы PIN-кодын енгізіп, жылдамдыққа жауап беріңіз',
+          lqJoinBtn: 'Қосылу ⚡',
+          lqIdleHint: 'Оқытушы лайв-квиз қосқанда экрандағы PIN-кодты енгізіңіз.',
+          duelCreateTitle: 'Топтасты 1v1 Жекпе-жекке шақыру',
+          duelCreateSub: 'Екеуі де бірдей 5 сұрақ шешеді. Дәлдік, ал тең болса — жылдамдық жеңеді.',
+          duelCreateBtn: 'Жекпе-жекті бастау ⚔️',
+          duelListTitle: 'Белсенді шақырулар және тарих',
+          duelListSub: 'Топтастардан келген дуэльдер және нәтижелер',
+          refreshBtn: 'Жаңарту',
+          arcWordle: '🔤 Күн термині (Wordle)',
+          arcBug: '🐛 Қатені тап',
+          arcTf: '⚡ Сенемін / Сенбеймін',
+          arcBlocks: '🧩 SQL / Алгоритм құрастыр',
+          wordleTitle: 'Күн термині (IT Wordle)',
+          wordleSubmitBtn: 'Сөзді тексеру',
+          wordleLeadersTitle: 'Бүгін ең жылдам тапқандар',
+          bugTitle: 'Кодтағы қатені аулау (Bug Hunter)',
+          bugSub: 'Әр үзіндідегі қате жолды таңдап, серверге жіберіңіз',
+          tfTitle: 'Жылдам свайп: Сенемін / Сенбеймін',
+          tfSub: '5 IT-фактіні жылдам тексеріңіз: шындық па, әлде миф пе?',
+          blocksTitle: 'SQL және Алгоритм конструкторы',
+          blocksSub: '↑ / ↓ батырмаларымен блоктарды дұрыс ретпен орналастырыңыз',
+          newRoundBtn: 'Жаңа раунд',
+          raidSub: 'Тапсырылған ТЖ, дуэль және мини-ойындар апталық боссқа соққы береді!',
+          raidLeaguesTitle: 'Осы аптадағы топ лигалары',
+          kudosTitle: 'Топтасқа «Рақмет» айту (күніне 2 рет)',
+          kudosSendBtn: '«Рақмет» жіберу 💚',
+          feedTitle: 'Оқиғалар лентасы (PostgreSQL)',
           streakTitle: 'Күнделікті оқу чек-ині (серверлік тексеру)',
           streakSub: 'Күніне 1 рет оқу белсенділігін растап, серияны сақтаңыз.',
           claimStreakBtn: 'Чек-инді алу (+25 XP)',
@@ -785,6 +1085,10 @@
         document.getElementById('df-xp-text').textContent = `${p.xp} / 1000 XP`;
         document.getElementById('df-gold').textContent = String(p.crowns);
         document.getElementById('df-streak').textContent = String(p.streakDays);
+        const frEl = document.getElementById('df-freezes');
+        const hiEl = document.getElementById('df-hints');
+        if (frEl) frEl.textContent = String(p.streakFreezeCount || 0);
+        if (hiEl) hiEl.textContent = String(p.hintCharges || 0);
 
         const bestAcc = localStorage.getItem('smartstudent_best_quiz_acc');
         document.getElementById('df-best-acc').textContent = bestAcc ? `${bestAcc}%` : '—';
@@ -829,6 +1133,14 @@
         sel.innerHTML = `<option value="">${lang === 'ru' ? 'Все дисциплины' : 'Барлық пәндер'}</option>` +
           (summary.subjects || []).map((s) => `<option value="${s.subjectId}">${esc(s.subjectCode)} · ${esc(s.subjectName)} (${s.questionCount})</option>`).join('');
         if (curVal) sel.value = curVal;
+
+        const duelSub = document.getElementById('duel-subject-select');
+        if (duelSub) {
+          const prevDs = duelSub.value;
+          duelSub.innerHTML = `<option value="">${lang === 'ru' ? 'Любая дисциплина' : 'Кез келген пән'}</option>` +
+            (summary.subjects || []).map((s) => `<option value="${s.subjectId}">${esc(s.subjectCode)} · ${esc(s.subjectName)}</option>`).join('');
+          if (prevDs) duelSub.value = prevDs;
+        }
 
         // Group Battle
         const groupWrap = document.getElementById('group-lb-list');
@@ -1020,11 +1332,15 @@
           return;
         }
         const q = quizQuestions[quizIdx];
+        const hintsLeft = Number(lastSummary?.profile?.hintCharges || 0);
         stage.innerHTML = `
           <div style="margin-top:8px;">
-            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
               <span class="shop-tag">${esc(q.subjectCode)} · ${esc(q.subjectName)}</span>
-              <span class="muted mono-num">${quizIdx + 1} / ${quizQuestions.length}</span>
+              <div style="display:flex; gap:8px; align-items:center;">
+                <button id="quiz-5050-btn" class="btn-outline" style="padding:5px 10px; font-size:0.78rem;" type="button" ${hintsLeft <= 0 ? 'disabled' : ''}>💡 50/50 (${hintsLeft})</button>
+                <span class="muted mono-num">${quizIdx + 1} / ${quizQuestions.length}</span>
+              </div>
             </div>
             <h4 style="font-size:1.05rem; margin-bottom:10px;">${esc(q.questionText)}</h4>
             <div class="sprint-opts">
@@ -1034,6 +1350,29 @@
             </div>
           </div>
         `;
+        const hintBtn = document.getElementById('quiz-5050-btn');
+        if (hintBtn) {
+          hintBtn.addEventListener('click', async () => {
+            hintBtn.disabled = true;
+            try {
+              const res = await Store.useHint5050Server(q.id);
+              const elim = new Set(res.eliminatedIndices || []);
+              stage.querySelectorAll('.quiz-opt-btn').forEach((ob) => {
+                if (elim.has(Number(ob.dataset.optIdx))) {
+                  ob.classList.add('eliminated');
+                  ob.disabled = true;
+                }
+              });
+              if (lastSummary?.profile) lastSummary.profile.hintCharges = res.remainingCharges;
+              const hiEl = document.getElementById('df-hints');
+              if (hiEl) hiEl.textContent = String(res.remainingCharges);
+              hintBtn.textContent = `💡 50/50 (${res.remainingCharges})`;
+              showToast(lang === 'ru' ? 'Убрано 2 неверных варианта!' : '2 қате нұсқа алынып тасталды!');
+            } catch (err) {
+              showToast(err.message || 'Нет зарядов 50/50');
+            }
+          });
+        }
         stage.querySelectorAll('.quiz-opt-btn').forEach((btn) => {
           btn.addEventListener('click', async () => {
             quizAnswers.push({ questionId: q.id, selectedIndex: Number(btn.dataset.optIdx) });
@@ -1224,6 +1563,539 @@
         startMemRound();
       });
 
+      // ==================== V8: PEERS, DUELS & LIVE QUIZ ====================
+      let cachedPeers = [];
+      async function refreshPeers() {
+        try {
+          cachedPeers = await Store.fetchGameHubPeersServer();
+        } catch {
+          cachedPeers = [];
+        }
+        const opts = (cachedPeers || []).length
+          ? cachedPeers.map((p) => `<option value="${p.userId}">${esc(p.fullName)} (${esc(p.groupCode)})</option>`).join('')
+          : `<option value="">${lang === 'ru' ? 'Нет доступных одногруппников' : 'Топтастар табылмады'}</option>`;
+        ['duel-peer-select', 'kudos-peer-select'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const prev = el.value;
+          el.innerHTML = opts;
+          if (prev && cachedPeers.some((p) => String(p.userId) === String(prev))) el.value = prev;
+        });
+      }
+
+      let activeDuelPlay = null;
+      let activeDuelIdx = 0;
+      let activeDuelAnswers = [];
+      let activeDuelStartMs = 0;
+
+      function renderDuelPlayStep() {
+        const stage = document.getElementById('duel-play-stage');
+        if (!stage) return;
+        if (!activeDuelPlay || !activeDuelPlay.questions?.length) {
+          stage.innerHTML = '';
+          return;
+        }
+        const q = activeDuelPlay.questions[activeDuelIdx];
+        stage.innerHTML = `
+          <div style="padding:12px; border-radius:12px; border:1px solid var(--border-gold); background:var(--surface-2);">
+            <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
+              <span class="shop-tag">⚔️ ${esc(q.subjectCode)} · ${esc(activeDuelPlay.duel.opponentName)}</span>
+              <span class="muted mono-num">${activeDuelIdx + 1} / ${activeDuelPlay.questions.length}</span>
+            </div>
+            <h4 style="margin-bottom:10px;">${esc(q.questionText)}</h4>
+            <div class="sprint-opts">
+              ${q.options.map((op, i) => `
+                <button class="sprint-opt duel-opt-btn" data-opt-idx="${i}" type="button">${String.fromCharCode(65 + i)}. ${esc(op)}</button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        stage.querySelectorAll('.duel-opt-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            activeDuelAnswers.push({ questionId: q.id, selectedIndex: Number(btn.dataset.optIdx) });
+            if (activeDuelIdx + 1 < activeDuelPlay.questions.length) {
+              activeDuelIdx++;
+              renderDuelPlayStep();
+            } else {
+              const durationMs = Math.max(500, Date.now() - activeDuelStartMs);
+              stage.innerHTML = `<p class="muted">${lang === 'ru' ? 'Сохраняем результат дуэли...' : 'Нәтиже сақталуда...'}</p>`;
+              try {
+                const res = await Store.submitDuelServer(activeDuelPlay.duel.id, activeDuelAnswers, durationMs);
+                activeDuelPlay = null;
+                stage.innerHTML = `
+                  <div class="quiz-review-item ok">
+                    <strong>${lang === 'ru' ? 'Ваш счёт' : 'Сіздің ұпай'}: ${res.myCorrect} / ${res.totalQuestions}</strong>
+                    <p class="muted" style="margin-top:4px;">+${res.xpAwarded} XP${res.crownsDelta > 0 ? ` · +${res.crownsDelta} ${gt('crownsUnit')}` : ''}</p>
+                    <p class="muted">${res.duel.status === 'COMPLETED'
+                      ? (res.duel.winnerName ? `🏆 ${lang === 'ru' ? 'Победитель' : 'Жеңімпаз'}: ${esc(res.duel.winnerName)}` : (lang === 'ru' ? 'Ничья! Ставка возвращена.' : 'Тең ойын! Ставка қайтарылды.'))
+                      : (lang === 'ru' ? 'Ход выполнен! Ожидаем игру соперника.' : 'Жүріс аяқталды! Қарсыласты күтудеміз.')
+                    }</p>
+                  </div>
+                `;
+                floatBadge(`+${res.xpAwarded} XP`, stage);
+                await Promise.all([refreshDuels(), refreshRaidAndFeed(), Store.syncGameHubSummaryFromServer().then((s) => s && renderSummary(s))]);
+              } catch (err) {
+                stage.innerHTML = `<p class="muted">${esc(err.message || 'Ошибка дуэли')}</p>`;
+              }
+            }
+          });
+        });
+      }
+
+      async function refreshDuels() {
+        const listEl = document.getElementById('duels-list');
+        if (!listEl) return;
+        try {
+          const list = await Store.fetchDuelsServer();
+          if (!list.length) {
+            listEl.innerHTML = `<p class="muted">${lang === 'ru' ? 'Дуэлей пока нет — выберите соперника слева и бросьте вызов!' : 'Әзірге жекпе-жек жоқ — қарсыласты таңдап шақыру жіберіңіз!'}</p>`;
+            return;
+          }
+          listEl.innerHTML = list.map((d) => {
+            const vsText = `${esc(d.challengerName)} vs ${esc(d.opponentName)}`;
+            const scoreStr = d.status === 'COMPLETED'
+              ? `${d.challengerCorrect}:${d.opponentCorrect} (${d.winnerName ? '🏆 ' + esc(d.winnerName) : 'Ничья'})`
+              : (d.status === 'WAITING_OPPONENT' ? `${lang === 'ru' ? 'Ждёт ответа' : 'Жауап күтуде'} (${d.challengerCorrect}/5)` : d.status);
+            return `
+              <div class="lb-row" style="align-items:flex-start;">
+                <div style="flex:1; min-width:0;">
+                  <strong>${vsText}</strong>
+                  <p class="muted">${esc(d.subjectName)} · ${d.stakeCrowns > 0 ? `🪙 ${d.stakeCrowns} ${gt('crownsUnit')}` : (lang === 'ru' ? 'Дружеская' : 'Достық')} · ${scoreStr}</p>
+                </div>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  ${d.myTurn ? `<button class="btn-gold duel-play-btn" data-id="${d.id}" style="padding:6px 12px; font-size:0.78rem;" type="button">⚔️ ${lang === 'ru' ? 'Играть' : 'Ойнау'}</button>` : ''}
+                  ${d.canCancel ? `<button class="btn-outline duel-cancel-btn" data-id="${d.id}" style="padding:6px 10px; font-size:0.76rem;" type="button">✕</button>` : ''}
+                </div>
+              </div>
+            `;
+          }).join('');
+
+          listEl.querySelectorAll('.duel-play-btn').forEach((b) => {
+            b.addEventListener('click', async () => {
+              try {
+                activeDuelPlay = await Store.playDuelServer(Number(b.dataset.id));
+                activeDuelIdx = 0;
+                activeDuelAnswers = [];
+                activeDuelStartMs = Date.now();
+                renderDuelPlayStep();
+              } catch (err) {
+                showToast(err.message || 'Нельзя начать дуэль');
+              }
+            });
+          });
+          listEl.querySelectorAll('.duel-cancel-btn').forEach((b) => {
+            b.addEventListener('click', async () => {
+              try {
+                await Store.cancelDuelServer(Number(b.dataset.id));
+                showToast(lang === 'ru' ? 'Дуэль отменена, ставка возвращена' : 'Жекпе-жек тоқтатылды');
+                await Promise.all([refreshDuels(), Store.syncGameHubSummaryFromServer().then((s) => s && renderSummary(s))]);
+              } catch (err) {
+                showToast(err.message || 'Ошибка отмены');
+              }
+            });
+          });
+        } catch {}
+      }
+
+      document.getElementById('duel-create-btn')?.addEventListener('click', async () => {
+        const oppId = Number(document.getElementById('duel-peer-select')?.value);
+        const subIdVal = document.getElementById('duel-subject-select')?.value;
+        const stake = Number(document.getElementById('duel-stake-select')?.value || 0);
+        if (!oppId) return showToast(lang === 'ru' ? 'Выберите соперника' : 'Қарсыласты таңдаңыз');
+        try {
+          activeDuelPlay = await Store.createDuelServer(oppId, subIdVal ? Number(subIdVal) : null, stake);
+          activeDuelIdx = 0;
+          activeDuelAnswers = [];
+          activeDuelStartMs = Date.now();
+          renderDuelPlayStep();
+          await Promise.all([refreshDuels(), Store.syncGameHubSummaryFromServer().then((s) => s && renderSummary(s))]);
+        } catch (err) {
+          showToast(err.message || 'Ошибка создания дуэли');
+        }
+      });
+      document.getElementById('duel-refresh-btn')?.addEventListener('click', () => refreshDuels());
+
+      // LIVE QUIZ JOIN & POLL
+      let joinedPin = '';
+      let lqPollTimer = null;
+      let lqShownQuestionId = null;
+      let lqShownAt = 0;
+
+      function renderLiveQuizStudent(st) {
+        const box = document.getElementById('lq-student-stage');
+        if (!box) return;
+        const boardHtml = (st.leaderboard || []).map((p) => `
+          <div class="lb-row">
+            <span class="rank-pill r${p.rank <= 3 ? p.rank : ''}">${p.rank}</span>
+            <strong style="flex:1;">${esc(p.fullName)}</strong>
+            <strong class="mono-num" style="color:var(--accent);">${p.totalPoints} pts</strong>
+          </div>
+        `).join('');
+
+        if (st.status === 'FINISHED') {
+          box.innerHTML = `
+            <div class="quiz-review-item ok" style="margin-bottom:10px;">
+              <strong>🏆 ${lang === 'ru' ? 'Лайв-квиз завершён!' : 'Лайв-квиз аяқталды!'} (${esc(st.subjectName)})</strong>
+              <p class="muted">${lang === 'ru' ? 'Ваши очки' : 'Сіздің ұпай'}: ${st.myPoints}</p>
+            </div>
+            <div class="lb-list">${boardHtml}</div>
+          `;
+          if (lqPollTimer) { clearInterval(lqPollTimer); lqPollTimer = null; }
+          void Promise.all([refreshRaidAndFeed(), Store.syncGameHubSummaryFromServer().then((s) => s && renderSummary(s))]);
+          return;
+        }
+
+        const q = st.currentQuestion;
+        if (!q) {
+          box.innerHTML = `<p class="muted">${lang === 'ru' ? 'Ожидание вопроса от преподавателя...' : 'Оқытушының сұрағын күтуде...'}</p>`;
+          return;
+        }
+        if (lqShownQuestionId !== q.id) {
+          lqShownQuestionId = q.id;
+          lqShownAt = Date.now();
+        }
+        box.innerHTML = `
+          <div style="margin-top:8px;">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+              <span class="shop-tag">⚡ ${esc(st.subjectName)} · PIN ${esc(st.pinCode)}</span>
+              <span class="muted mono-num">${st.currentIndex + 1} / ${st.totalQuestions} · <strong>${st.myPoints} pts</strong></span>
+            </div>
+            ${st.alreadyAnsweredCurrent
+              ? `<p class="quiz-review-item ok" style="margin-bottom:10px;">✓ ${lang === 'ru' ? 'Ответ принят! Ожидайте следующий вопрос от преподавателя.' : 'Жауап қабылданды! Келесі сұрақты күтіңіз.'}</p>`
+              : `<h4 style="margin-bottom:10px;">${esc(q.questionText)}</h4>
+                 <div class="sprint-opts">
+                   ${q.options.map((op, i) => `<button class="sprint-opt lq-ans-btn" data-idx="${i}" type="button">${String.fromCharCode(65 + i)}. ${esc(op)}</button>`).join('')}
+                 </div>`}
+            <div class="lb-list" style="margin-top:12px;">${boardHtml}</div>
+          </div>
+        `;
+        box.querySelectorAll('.lq-ans-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            box.querySelectorAll('.lq-ans-btn').forEach((x) => { x.disabled = true; });
+            try {
+              const dt = Math.max(150, Date.now() - lqShownAt);
+              const r = await Store.answerLiveQuizServer(st.sessionId, q.id, Number(btn.dataset.idx), dt);
+              showToast(r.correct ? `✓ +${r.pointsAwarded} pts!` : `✕ ${r.explanation || 'Неверно'}`);
+              const fresh = await Store.joinLiveQuizServer(joinedPin);
+              renderLiveQuizStudent(fresh);
+            } catch (err) {
+              showToast(err.message || 'Ошибка ответа');
+            }
+          });
+        });
+      }
+
+      document.getElementById('lq-join-btn')?.addEventListener('click', async () => {
+        const pin = document.getElementById('lq-pin-input')?.value.trim();
+        if (!pin) return showToast(lang === 'ru' ? 'Введите PIN преподавателя' : 'PIN-код енгізіңіз');
+        try {
+          joinedPin = pin;
+          const st = await Store.joinLiveQuizServer(pin);
+          renderLiveQuizStudent(st);
+          if (lqPollTimer) clearInterval(lqPollTimer);
+          lqPollTimer = setInterval(async () => {
+            if (!joinedPin) return;
+            try {
+              const nextSt = await Store.joinLiveQuizServer(joinedPin);
+              renderLiveQuizStudent(nextSt);
+            } catch {}
+          }, 2200);
+        } catch (err) {
+          showToast(err.message || 'Квиз не найден');
+        }
+      });
+
+      // ==================== V8: ARCADE MINI-GAMES & WORDLE ====================
+      document.querySelectorAll('.sub-pill-btn[data-arcade]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.sub-pill-btn[data-arcade]').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          ['wordle', 'bughunter', 'truefalse', 'codeblocks'].forEach((k) => {
+            document.getElementById(`arcade-${k}`)?.classList.toggle('hidden', k !== btn.dataset.arcade);
+          });
+        });
+      });
+
+      // 1) DAILY WORDLE
+      let wordleRows = [];
+      let wordleOver = false;
+      function renderWordleGrid() {
+        const grid = document.getElementById('wordle-grid');
+        if (!grid) return;
+        grid.innerHTML = Array.from({ length: 6 }, (_, rIdx) => {
+          const row = wordleRows[rIdx];
+          return `<div class="wordle-row">${Array.from({ length: 5 }, (_, cIdx) => {
+            const ch = row ? row.letters[cIdx] || '' : '';
+            const st = row ? row.states[cIdx] || '' : '';
+            return `<div class="wordle-cell ${esc(st)}">${esc(ch)}</div>`;
+          }).join('')}</div>`;
+        }).join('');
+      }
+
+      async function loadWordle() {
+        try {
+          const st = await Store.fetchWordleStatusServer();
+          document.getElementById('wordle-hint-txt').textContent = lang === 'kk' ? st.hintKk : st.hintRu;
+          if (st.playedToday) {
+            wordleOver = true;
+            document.getElementById('wordle-controls')?.classList.add('hidden');
+            document.getElementById('wordle-status-msg').textContent = st.solvedToday
+              ? (lang === 'ru' ? `Решено сегодня за ${st.attemptsToday}/6 поп.! Возвращайтесь завтра.` : `Бүгін ${st.attemptsToday}/6 талпыныста шешілді!`)
+              : (lang === 'ru' ? 'Попытки на сегодня завершены.' : 'Бүгінгі талпыныстар аяқталды.');
+          } else {
+            document.getElementById('wordle-controls')?.classList.remove('hidden');
+          }
+          document.getElementById('wordle-leaders-list').innerHTML = (st.leadersToday || []).length
+            ? st.leadersToday.map((l, idx) => `
+                <div class="lb-row">
+                  <span class="rank-pill r${idx < 3 ? idx + 1 : ''}">${idx + 1}</span>
+                  <div style="flex:1;"><strong>${esc(l.studentName)}</strong><p class="muted">${esc(l.groupCode)}</p></div>
+                  <span class="title-badge">${l.solved ? `${l.attemptsUsed}/6` : '—'}</span>
+                </div>
+              `).join('')
+            : `<p class="muted">${lang === 'ru' ? 'Пока никто не отгадал сегодня — станьте первым!' : 'Бүгін әзірге ешкім таппады — бірінші болыңыз!'}</p>`;
+          renderWordleGrid();
+        } catch {}
+      }
+
+      document.getElementById('wordle-submit-btn')?.addEventListener('click', async () => {
+        if (wordleOver) return;
+        const inp = document.getElementById('wordle-input');
+        const guess = (inp?.value || '').trim().toUpperCase();
+        if (guess.length !== 5) return showToast(lang === 'ru' ? 'Введите ровно 5 латинских букв' : 'Дәл 5 латын әрпін енгізіңіз');
+        try {
+          const res = await Store.submitWordleGuessServer(guess, wordleRows.length + 1);
+          wordleRows.push({ letters: guess.split(''), states: res.states || [] });
+          if (inp) inp.value = '';
+          renderWordleGrid();
+          if (res.gameOver) {
+            wordleOver = true;
+            document.getElementById('wordle-status-msg').textContent = res.solved
+              ? `🏆 ${lang === 'ru' ? 'Угадано! +' : 'Табылды! +'}${res.xpAwarded} XP · +${res.crownsAwarded} кр`
+              : `${lang === 'ru' ? 'Загаданное слово' : 'Сөз'}: ${res.revealedWord} (+${res.xpAwarded} XP)`;
+            await Promise.all([loadWordle(), refreshRaidAndFeed(), Store.syncGameHubSummaryFromServer().then((s) => s && renderSummary(s))]);
+          }
+        } catch (err) {
+          showToast(err.message || 'Ошибка проверки слова');
+        }
+      });
+
+      // 2) BUG HUNTER
+      let bugTasks = [];
+      let bugSelections = new Map();
+      async function loadBugHunter() {
+        const stage = document.getElementById('bug-stage');
+        if (!stage) return;
+        try {
+          bugTasks = await Store.fetchBugHunterServer();
+          bugSelections = new Map();
+          stage.innerHTML = bugTasks.map((t) => `
+            <div class="bug-snippet">
+              <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                <strong>${esc(lang === 'kk' ? t.titleKk : t.titleRu)}</strong>
+                <span class="shop-tag">${esc(t.language)}</span>
+              </div>
+              ${t.lines.map((ln, idx) => `
+                <button class="bug-line-btn" data-code="${esc(t.code)}" data-line="${idx + 1}" type="button">
+                  <span class="bug-ln">${idx + 1}</span><span>${esc(ln)}</span>
+                </button>
+              `).join('')}
+            </div>
+          `).join('') + `<button id="bug-submit-btn" class="btn-gold" type="button">${lang === 'ru' ? 'Проверить баги 🐛' : 'Қателерді тексеру 🐛'}</button>`;
+
+          stage.querySelectorAll('.bug-line-btn').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const code = btn.dataset.code;
+              bugSelections.set(code, Number(btn.dataset.line));
+              stage.querySelectorAll(`.bug-line-btn[data-code="${code}"]`).forEach((b) => b.classList.remove('selected'));
+              btn.classList.add('selected');
+            });
+          });
+          document.getElementById('bug-submit-btn')?.addEventListener('click', async () => {
+            if (bugSelections.size < bugTasks.length) return showToast(lang === 'ru' ? 'Выберите ошибочную строку в каждом блоке' : 'Әр кодтағы қате жолды таңдаңыз');
+            try {
+              const answers = bugTasks.map((t) => ({ code: t.code, selectedLine: bugSelections.get(t.code) }));
+              const res = await Store.submitBugHunterServer(answers);
+              const fbs = (lang === 'kk' ? res.feedbackKk : res.feedbackRu) || [];
+              stage.innerHTML = `<div class="quiz-review-item ok"><strong>${res.correctCount} / ${res.totalCount} · +${res.xpAwarded} XP · +${res.crownsAwarded} кр · -${res.raidDamage} HP боссу!</strong></div>`
+                + fbs.map((line) => `<div class="quiz-review-item">${esc(line)}</div>`).join('');
+              await Promise.all([refreshRaidAndFeed(), Store.syncGameHubSummaryFromServer().then((s) => s && renderSummary(s))]);
+            } catch (err) { showToast(err.message); }
+          });
+        } catch {}
+      }
+      document.getElementById('bug-new-btn')?.addEventListener('click', () => loadBugHunter());
+
+      // 3) TRUE / FALSE SWIPE BLITZ
+      let tfTasks = [];
+      let tfIdx = 0;
+      let tfAnswers = [];
+      function renderTfStep() {
+        const stage = document.getElementById('tf-stage');
+        if (!stage) return;
+        if (!tfTasks.length) { stage.innerHTML = ''; return; }
+        const cur = tfTasks[tfIdx];
+        stage.innerHTML = `
+          <div style="padding:18px; border-radius:14px; background:var(--surface-2); border:1px solid var(--border-strong); text-align:center;">
+            <span class="shop-tag">${esc(cur.subject)}</span>
+            <p class="muted" style="margin:6px 0;">${tfIdx + 1} / ${tfTasks.length}</p>
+            <h4 style="font-size:1.08rem; margin:12px 0 18px;">${esc(lang === 'kk' ? cur.statementKk : cur.statementRu)}</h4>
+            <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+              <button class="btn-outline tf-pick-btn" data-val="false" style="min-width:140px; border-color:rgba(244,63,94,0.5);" type="button">✕ ${lang === 'ru' ? 'Не верю (Ложь)' : 'Жалған'}</button>
+              <button class="btn-gold tf-pick-btn" data-val="true" style="min-width:140px;" type="button">✓ ${lang === 'ru' ? 'Верю (Правда)' : 'Шындық'}</button>
+            </div>
+          </div>
+        `;
+        stage.querySelectorAll('.tf-pick-btn').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            tfAnswers.push({ code: cur.code, answer: btn.dataset.val === 'true' });
+            if (tfIdx + 1 < tfTasks.length) {
+              tfIdx++;
+              renderTfStep();
+            } else {
+              try {
+                const res = await Store.submitTrueFalseServer(tfAnswers);
+                const fbs = (lang === 'kk' ? res.feedbackKk : res.feedbackRu) || [];
+                stage.innerHTML = `<div class="quiz-review-item ok"><strong>${res.correctCount} / ${res.totalCount} · +${res.xpAwarded} XP · +${res.crownsAwarded} кр · -${res.raidDamage} HP боссу!</strong></div>`
+                  + fbs.map((line) => `<div class="quiz-review-item">${esc(line)}</div>`).join('');
+                await Promise.all([refreshRaidAndFeed(), Store.syncGameHubSummaryFromServer().then((s) => s && renderSummary(s))]);
+              } catch (err) { showToast(err.message); }
+            }
+          });
+        });
+      }
+      async function loadTrueFalse() {
+        try {
+          tfTasks = await Store.fetchTrueFalseServer();
+          tfIdx = 0; tfAnswers = [];
+          renderTfStep();
+        } catch {}
+      }
+      document.getElementById('tf-new-btn')?.addEventListener('click', () => loadTrueFalse());
+
+      // 4) CODE / SQL BLOCKS
+      let blockTasks = [];
+      let blockState = new Map();
+      function renderBlocksStage() {
+        const stage = document.getElementById('blocks-stage');
+        if (!stage) return;
+        stage.innerHTML = blockTasks.map((t) => {
+          const curOrder = blockState.get(t.code) || [];
+          return `
+            <div style="margin-bottom:16px; padding:12px; border-radius:12px; background:var(--surface-2); border:1px solid var(--border);">
+              <div style="display:flex; justify-content:space-between; margin-bottom:6px;">
+                <strong>${esc(lang === 'kk' ? t.promptKk : t.promptRu)}</strong>
+                <span class="shop-tag">${esc(t.language)}</span>
+              </div>
+              <div class="block-list">
+                ${curOrder.map((line, i) => `
+                  <div class="block-row">
+                    <span>${esc(line)}</span>
+                    <div class="block-ctrl">
+                      <button class="mini-icon-btn blk-mv" data-code="${esc(t.code)}" data-idx="${i}" data-dir="-1" type="button" ${i === 0 ? 'disabled' : ''}>↑</button>
+                      <button class="mini-icon-btn blk-mv" data-code="${esc(t.code)}" data-idx="${i}" data-dir="1" type="button" ${i === curOrder.length - 1 ? 'disabled' : ''}>↓</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `;
+        }).join('') + `<button id="blocks-submit-btn" class="btn-gold" type="button">${lang === 'ru' ? 'Проверить сборку 🧩' : 'Құрастыруды тексеру 🧩'}</button>`;
+
+        stage.querySelectorAll('.blk-mv').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const arr = blockState.get(btn.dataset.code);
+            const i = Number(btn.dataset.idx);
+            const ni = i + Number(btn.dataset.dir);
+            if (!arr || ni < 0 || ni >= arr.length) return;
+            [arr[i], arr[ni]] = [arr[ni], arr[i]];
+            renderBlocksStage();
+          });
+        });
+        document.getElementById('blocks-submit-btn')?.addEventListener('click', async () => {
+          try {
+            const answers = blockTasks.map((t) => ({ code: t.code, orderedBlocks: blockState.get(t.code) || [] }));
+            const res = await Store.submitCodeBlocksServer(answers);
+            const fbs = (lang === 'kk' ? res.feedbackKk : res.feedbackRu) || [];
+            stage.innerHTML = `<div class="quiz-review-item ok"><strong>${res.correctCount} / ${res.totalCount} · +${res.xpAwarded} XP · +${res.crownsAwarded} кр · -${res.raidDamage} HP боссу!</strong></div>`
+              + fbs.map((line) => `<div class="quiz-review-item">${esc(line)}</div>`).join('');
+            await Promise.all([refreshRaidAndFeed(), Store.syncGameHubSummaryFromServer().then((s) => s && renderSummary(s))]);
+          } catch (err) { showToast(err.message); }
+        });
+      }
+      async function loadCodeBlocks() {
+        try {
+          blockTasks = await Store.fetchCodeBlocksServer();
+          blockState = new Map(blockTasks.map((t) => [t.code, [...(t.shuffledBlocks || [])]]));
+          renderBlocksStage();
+        } catch {}
+      }
+      document.getElementById('blocks-new-btn')?.addEventListener('click', () => loadCodeBlocks());
+
+      // ==================== V8: WEEKLY RAID, TICKER & PEER KUDOS ====================
+      async function refreshRaidAndFeed() {
+        try {
+          const r = await Store.fetchRaidSummaryServer();
+          const titleEl = document.getElementById('raid-boss-title');
+          if (titleEl) titleEl.textContent = lang === 'kk' ? r.bossNameKk : r.bossNameRu;
+          const hpText = document.getElementById('raid-hp-text');
+          if (hpText) hpText.textContent = `${r.totalDamage} / ${r.bossTargetHp} DMG`;
+          const pct = Math.min(100, Math.round((r.totalDamage * 100) / Math.max(1, r.bossTargetHp)));
+          const fill = document.getElementById('raid-hp-fill');
+          if (fill) fill.style.width = `${pct}%`;
+
+          const grpEl = document.getElementById('raid-groups-list');
+          if (grpEl) {
+            grpEl.innerHTML = (r.groups || []).map((g) => `
+              <div class="lb-row">
+                <span class="rank-pill r${g.rank <= 3 ? g.rank : ''}">${g.rank}</span>
+                <strong style="flex:1;">${esc(g.groupCode)}</strong>
+                <span class="league-badge">${esc(g.league)}</span>
+                <strong class="mono-num" style="color:var(--accent);">${g.weeklyDamage} DMG</strong>
+              </div>
+            `).join('');
+          }
+
+          const evs = r.recentEvents || [];
+          const ticker = document.getElementById('gh-activity-ticker');
+          if (ticker) {
+            ticker.innerHTML = evs.length
+              ? evs.slice(0, 8).map((e) => `<span class="gh-ticker-pill">${esc(lang === 'kk' ? e.messageKk : e.messageRu)} · <strong>+${e.damagePoints} DMG</strong></span>`).join('')
+              : `<span class="gh-ticker-pill">⚡ SmartStudent Game Hub · PostgreSQL Live</span>`;
+          }
+          const evList = document.getElementById('raid-events-list');
+          if (evList) {
+            evList.innerHTML = evs.length
+              ? evs.slice(0, 8).map((e) => `
+                  <div class="lb-row">
+                    <div style="flex:1;">
+                      <strong>${esc(lang === 'kk' ? e.messageKk : e.messageRu)}</strong>
+                      <p class="muted">${e.groupCode ? esc(e.groupCode) + ' · ' : ''}${e.createdAt ? new Date(e.createdAt).toLocaleString('ru-RU') : ''}</p>
+                    </div>
+                    <span class="shop-tag">+${e.damagePoints} DMG</span>
+                  </div>
+                `).join('')
+              : `<p class="muted">${lang === 'ru' ? 'Пока нет событий за эту неделю.' : 'Осы аптада оқиғалар жоқ.'}</p>`;
+          }
+        } catch {}
+      }
+
+      document.getElementById('kudos-send-btn')?.addEventListener('click', async (e) => {
+        const recId = Number(document.getElementById('kudos-peer-select')?.value);
+        const amount = Number(document.getElementById('kudos-amount-select')?.value || 10);
+        const note = document.getElementById('kudos-note-input')?.value.trim() || '';
+        if (!recId) return showToast(lang === 'ru' ? 'Выберите одногруппника' : 'Топтасты таңдаңыз');
+        try {
+          const res = await Store.sendKudosServer(recId, amount, note);
+          document.getElementById('kudos-note-input').value = '';
+          floatBadge('+10 XP 💚', e.target);
+          showToast(res.message);
+          await Promise.all([refreshRaidAndFeed(), Store.syncGameHubSummaryFromServer().then((s) => s && renderSummary(s))]);
+        } catch (err) {
+          showToast(err.message || 'Ошибка отправки благодарности');
+        }
+      });
+
       // ==================== BOOTSTRAP ====================
       (async function boot() {
         applyLang(lang);
@@ -1240,6 +2112,7 @@
 
         const summary = await Store.syncGameHubSummaryFromServer();
         if (summary) renderSummary(summary);
+        void Promise.all([refreshPeers(), refreshDuels(), refreshRaidAndFeed(), loadWordle(), loadBugHunter(), loadTrueFalse(), loadCodeBlocks()]);
       })();
     })();
   </script>

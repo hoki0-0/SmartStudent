@@ -1218,9 +1218,40 @@
             </div>
           </div>
 
-          <div class="panel">
-            <h2 data-ti="actStudentsTitle">Студенттердің Game Hub белсенділігі</h2>
-            <div id="activity-students-list"></div>
+          <div class="form-stack">
+            <div class="panel">
+              <h2 data-ti="liveQuizTitle">Лайв-квиз на паре (PIN)</h2>
+              <p style="margin:0 0 10px; font-size:0.8rem; color:var(--muted);" data-ti="liveQuizSub">Студенты подключаются по PIN в Game Hub и отвечают на скорость.</p>
+              <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                <select id="live-quiz-offering" class="input" style="flex:1; min-width:180px;"></select>
+                <button id="live-quiz-start-btn" class="btn btn-primary" type="button" data-ti="liveQuizStartBtn">Запустить лайв-квиз</button>
+              </div>
+              <div id="live-quiz-stage" class="hidden" style="padding:12px; border-radius:10px; border:1px solid var(--green-br); background:var(--green-bg);">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                  <div>
+                    <span class="scope-tag-group" id="lq-course-label">—</span>
+                    <div style="margin-top:4px; font-size:1.35rem; font-weight:800; letter-spacing:2px; color:var(--green-tx);">
+                      PIN: <span id="lq-pin-code">------</span>
+                    </div>
+                  </div>
+                  <div style="text-align:right; font-size:0.8rem; color:var(--text-2);">
+                    <div id="lq-progress-label">1 / 5</div>
+                    <div id="lq-answered-label">0 ответов</div>
+                  </div>
+                </div>
+                <div id="lq-question-box" style="padding:10px; border-radius:8px; background:var(--panel-2); border:1px solid var(--border); margin-bottom:10px;"></div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+                  <button id="live-quiz-next-btn" class="btn btn-primary" type="button" data-ti="liveQuizNextBtn">Следующий вопрос →</button>
+                  <button id="live-quiz-finish-btn" class="btn btn-red" type="button" data-ti="liveQuizFinishBtn">Завершить и наградить 🏆</button>
+                </div>
+                <div id="lq-leaderboard"></div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <h2 data-ti="actStudentsTitle">Студенттердің Game Hub белсенділігі</h2>
+              <div id="activity-students-list"></div>
+            </div>
           </div>
         </div>
       </section>
@@ -1371,6 +1402,11 @@
         qbAddBtn: 'Сұрақ қосу',
         qbBankListTitle: 'Пәндік сұрақтар қоры',
         actStudentsTitle: 'Студенттердің Game Hub белсенділігі',
+        liveQuizTitle: 'Сабақтағы Лайв-квиз (PIN)',
+        liveQuizSub: 'Студенттер Game Hub арқылы PIN теріп, жылдамдыққа жауап береді.',
+        liveQuizStartBtn: 'Лайв-квизді бастау',
+        liveQuizNextBtn: 'Келесі сұрақ →',
+        liveQuizFinishBtn: 'Аяқтап, топ-3 марапаттау 🏆',
         logout: '← Шығу (Басты бет)',
         crumbRoot: 'Оқытушы кабинеті',
         openQueueBtn: 'ДЗ кезегі',
@@ -1531,6 +1567,11 @@
         qbAddBtn: 'Добавить вопрос',
         qbBankListTitle: 'Банк вопросов по курсам',
         actStudentsTitle: 'Активность студентов в Game Hub',
+        liveQuizTitle: 'Лайв-квиз на паре (PIN)',
+        liveQuizSub: 'Студенты подключаются по PIN в Game Hub и соревнуются на скорость.',
+        liveQuizStartBtn: 'Запустить лайв-квиз',
+        liveQuizNextBtn: 'Следующий вопрос →',
+        liveQuizFinishBtn: 'Завершить и наградить топ-3 🏆',
         logout: '← Выйти (Главная)',
         crumbRoot: 'Кабинет преподавателя',
         openQueueBtn: 'Очередь ДЗ',
@@ -1740,6 +1781,15 @@
         matOffSel.innerHTML = `<option value="">${esc(tr('newsAllGroups'))}</option>` +
           offs.map((o) => `<option value="${o.id}">${esc(o.groupCode)} · ${esc(o.subjectName)}</option>`).join('');
         if (prevMat) matOffSel.value = prevMat;
+      }
+
+      const lqOffSel = document.getElementById('live-quiz-offering');
+      if (lqOffSel) {
+        const prevLq = lqOffSel.value;
+        lqOffSel.innerHTML = offs.map((o) =>
+          `<option value="${o.id}">${esc(o.groupCode)} · ${esc(o.subjectName)}</option>`
+        ).join('');
+        if (prevLq && offs.some((o) => String(o.id) === String(prevLq))) lqOffSel.value = prevLq;
       }
 
       const qbSubSel = document.getElementById('qb-subject');
@@ -2149,6 +2199,7 @@
                 <div>
                   <strong style="font-size:0.88rem;">${esc(sub.student)}</strong>
                   ${sub.group ? `<span class="group-tag">${esc(sub.group)}</span>` : ''}
+                  ${sub.priorityReview ? `<span class="grade-pill g-b" style="margin-left:4px;">⚡ ${tLang === 'ru' ? 'Приоритет' : 'Басымдық'}</span>` : ''}
                 </div>
                 <div style="display:flex; gap:6px; align-items:center;">
                   <span class="grade-pill ${statusCls}">${statusLabel}</span>
@@ -2990,6 +3041,101 @@
       toast(tLang === 'ru' ? 'Вопрос удалён' : 'Сұрақ өшірілді');
     };
 
+    // ==================== TEACHER LIVE QUIZ (KAHOOT PIN) ====================
+    let activeLiveQuiz = null;
+    let liveQuizPollId = null;
+
+    function renderLiveQuizStage(state) {
+      activeLiveQuiz = state || null;
+      const stage = document.getElementById('live-quiz-stage');
+      if (!stage) return;
+      if (!state) {
+        stage.classList.add('hidden');
+        if (liveQuizPollId) { clearInterval(liveQuizPollId); liveQuizPollId = null; }
+        return;
+      }
+      stage.classList.remove('hidden');
+      document.getElementById('lq-course-label').textContent = `${state.groupCode} · ${state.subjectName} (${state.status})`;
+      document.getElementById('lq-pin-code').textContent = state.pinCode || '------';
+      document.getElementById('lq-progress-label').textContent = state.status === 'FINISHED'
+        ? (tLang === 'ru' ? 'Завершён 🏆' : 'Аяқталды 🏆')
+        : `${(state.currentIndex || 0) + 1} / ${state.totalQuestions || 0}`;
+      document.getElementById('lq-answered-label').textContent = `${state.answeredCurrentCount || 0} ${tLang === 'ru' ? 'ответили сейчас' : 'жауап берді'}`;
+
+      const qBox = document.getElementById('lq-question-box');
+      if (state.currentQuestion && state.status === 'ACTIVE') {
+        const opts = (state.currentQuestion.options || [])
+          .map((op, i) => `<div style="font-size:0.78rem; color:var(--text-2); padding:2px 0;"><strong>${String.fromCharCode(65 + i)}.</strong> ${esc(op)}</div>`)
+          .join('');
+        qBox.innerHTML = `<strong style="display:block; margin-bottom:6px; font-size:0.86rem;">${esc(state.currentQuestion.questionText)}</strong>${opts}`;
+      } else {
+        qBox.innerHTML = `<strong style="color:var(--green-tx);">${tLang === 'ru' ? 'Итоговый подиум начислен победителям!' : 'Қорытынды жеңімпаздар марапатталды!'}</strong>`;
+      }
+
+      const nextBtn = document.getElementById('live-quiz-next-btn');
+      const finBtn = document.getElementById('live-quiz-finish-btn');
+      if (nextBtn) nextBtn.disabled = state.status !== 'ACTIVE';
+      if (finBtn) finBtn.disabled = state.status !== 'ACTIVE';
+
+      const boardEl = document.getElementById('lq-leaderboard');
+      const board = Array.isArray(state.leaderboard) ? state.leaderboard : [];
+      boardEl.innerHTML = board.length
+        ? board.map((p) => `
+            <div class="list-item" style="padding:6px 10px;">
+              <span><strong>#${p.rank}</strong> ${esc(p.fullName)} ${p.answeredCurrent ? '✓' : ''}</span>
+              <span class="grade-pill g-a">${p.totalPoints} pts (${p.correctCount})</span>
+            </div>
+          `).join('')
+        : `<p style="margin:0; font-size:0.78rem; color:var(--muted);">${tLang === 'ru' ? 'Ожидание подключений студентов по PIN...' : 'Студенттердің PIN арқылы қосылуын күтуде...'}</p>`;
+
+      if (state.status === 'ACTIVE' && !liveQuizPollId) {
+        liveQuizPollId = setInterval(async () => {
+          if (!activeLiveQuiz || activeLiveQuiz.status !== 'ACTIVE') return;
+          try {
+            const fresh = await Store.teacherGetLiveQuizServer(activeLiveQuiz.sessionId);
+            if (fresh) renderLiveQuizStage(fresh);
+          } catch {}
+        }, 2000);
+      } else if (state.status !== 'ACTIVE' && liveQuizPollId) {
+        clearInterval(liveQuizPollId);
+        liveQuizPollId = null;
+      }
+    }
+
+    document.getElementById('live-quiz-start-btn')?.addEventListener('click', async () => {
+      const offId = document.getElementById('live-quiz-offering')?.value;
+      if (!offId) return toast(tLang === 'ru' ? 'Выберите курс для лайв-квиза' : 'Курсты таңдаңыз');
+      try {
+        const st = await Store.teacherStartLiveQuizServer(offId);
+        renderLiveQuizStage(st);
+        toast(tLang === 'ru' ? `Лайв-квиз запущен! PIN: ${st.pinCode}` : `Лайв-квиз басталды! PIN: ${st.pinCode}`);
+      } catch (err) {
+        toast(err.message || 'Ошибка запуска лайв-квиза');
+      }
+    });
+
+    document.getElementById('live-quiz-next-btn')?.addEventListener('click', async () => {
+      if (!activeLiveQuiz) return;
+      try {
+        const st = await Store.teacherNextLiveQuizServer(activeLiveQuiz.sessionId);
+        renderLiveQuizStage(st);
+      } catch (err) {
+        toast(err.message || 'Ошибка переключения вопроса');
+      }
+    });
+
+    document.getElementById('live-quiz-finish-btn')?.addEventListener('click', async () => {
+      if (!activeLiveQuiz) return;
+      try {
+        const st = await Store.teacherFinishLiveQuizServer(activeLiveQuiz.sessionId);
+        renderLiveQuizStage(st);
+        toast(tLang === 'ru' ? 'Лайв-квиз завершён, награды зачислены!' : 'Лайв-квиз аяқталды, марапаттар берілді!');
+        await refreshFromServer();
+      } catch (err) {
+        toast(err.message || 'Ошибка завершения квиза');
+      }
+    });
+
     // ==================== TEACHER PASSWORD CHANGE ====================
     const tPwModal = document.getElementById('pw-modal');
     const tPwErr = document.getElementById('pw-error');
@@ -3102,6 +3248,10 @@
         sel.value = currentGroup;
       }
       applyTeacherLang(tLang);
+      try {
+        const activeLq = await Store.teacherGetActiveLiveQuizServer();
+        if (activeLq) renderLiveQuizStage(activeLq);
+      } catch {}
       return true;
     }
 
