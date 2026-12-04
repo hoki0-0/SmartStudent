@@ -122,6 +122,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET,
                     "/", "/index.html", "/teacher.html", "/gamehub.html",
                     "/styles.css", "/script.js", "/store.js",
+                    "/qrcode.js", "/jsqr.js",
                     "/icon.svg", "/manifest.json", "/service-worker.js",
                     "/intro-bg.mp4", "/favicon.ico"
                 ).permitAll()

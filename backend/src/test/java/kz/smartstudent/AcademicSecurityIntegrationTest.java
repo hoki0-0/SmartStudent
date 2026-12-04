@@ -187,6 +187,10 @@ class AcademicSecurityIntegrationTest {
             .andExpect(status().isOk());
         mockMvc.perform(get("/gamehub.html"))
             .andExpect(status().isOk());
+        mockMvc.perform(get("/qrcode.js"))
+            .andExpect(status().isOk());
+        mockMvc.perform(get("/jsqr.js"))
+            .andExpect(status().isOk());
     }
 
     @Test

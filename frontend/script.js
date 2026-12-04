@@ -195,8 +195,11 @@
       themeElectric: 'Графит · Электрик',
       themeAmber: 'Графит · Янтарь',
       themeLight: 'Ашық қабаттар',
-      checkInPinBtn: 'Белгілену (PIN)',
+      checkInPinBtn: 'Белгілену (QR / PIN)',
       pinModalTitle: 'Сабаққа қатысуды белгілеу',
+      scanQrBtn: '📷 Камерамен QR сканерлеу',
+      scanQrPhotoBtn: '🖼 QR фотосы',
+      stopCamBtn: 'Тоқтату',
       pinInputLabel: '4 таңбалы PIN-код',
       pinSubmitBtn: 'Растау · +20 XP',
       resetDemoBtn: 'Демо деректерді жаңарту',
@@ -444,8 +447,11 @@
       themeElectric: 'Графит · Электрик',
       themeAmber: 'Графит · Янтарь',
       themeLight: 'Светлые слои',
-      checkInPinBtn: 'Отметиться (PIN)',
-      pinModalTitle: 'Отметка на занятии по PIN',
+      checkInPinBtn: 'Отметиться (QR / PIN)',
+      pinModalTitle: 'Отметка на занятии по QR / PIN',
+      scanQrBtn: '📷 Сканировать QR камерой',
+      scanQrPhotoBtn: '🖼 Фото QR',
+      stopCamBtn: 'Стоп',
       pinInputLabel: '4-значный PIN-код',
       pinSubmitBtn: 'Подтвердить · +20 XP',
       resetDemoBtn: 'Сбросить демо-данные',
@@ -793,6 +799,11 @@
     renderTeachers(document.getElementById('teacher-search')?.value || '');
     renderNotifications();
     switchSection(sectionId);
+    if (pendingAttPin) {
+      const p = pendingAttPin;
+      pendingAttPin = null;
+      void submitAttendancePinCode(p);
+    }
   }
 
   async function closeCabinet() {
@@ -2676,52 +2687,229 @@
   document.getElementById('fc-know-btn').addEventListener('click', (e) => advanceFlashcard(true, e.target));
   document.getElementById('fc-repeat-btn').addEventListener('click', (e) => advanceFlashcard(false, e.target));
 
-  // 5. Live PIN Attendance Check-in & One-Click Demo Reset
+  // 5. Live QR & PIN Attendance Check-in
   const attPinModal = document.getElementById('att-pin-modal');
   const attPinInput = document.getElementById('att-pin-input');
   const attPinError = document.getElementById('att-pin-error');
   const attPinHint = document.getElementById('att-pin-hint');
+  const attQrBox = document.getElementById('att-qr-scanner');
+  const attQrVideo = document.getElementById('att-qr-video');
+  const attQrCanvas = document.getElementById('att-qr-canvas');
+  const attQrStatus = document.getElementById('att-qr-status');
+  const attQrFileInput = document.getElementById('att-qr-file');
+
+  let attQrStream = null;
+  let attQrScanTimer = null;
+  let attQrDetector = null;
+  let attSubmitting = false;
+  let pendingAttPin = null;
+
+  function extractAttendancePin(rawText) {
+    const str = String(rawText || '').trim();
+    if (!str) return null;
+    const urlMatch = str.match(/[?&]att=(\d{4})\b/i) || str.match(/SMARTSTUDENT:ATT:(\d{4})\b/i);
+    if (urlMatch) return urlMatch[1];
+    if (/^\d{4}$/.test(str)) return str;
+    const any4 = str.match(/\b(\d{4})\b/);
+    return any4 ? any4[1] : null;
+  }
+
+  function stopQrCameraScanner() {
+    if (attQrScanTimer) {
+      clearInterval(attQrScanTimer);
+      attQrScanTimer = null;
+    }
+    if (attQrStream) {
+      attQrStream.getTracks().forEach((tr) => { try { tr.stop(); } catch {} });
+      attQrStream = null;
+    }
+    if (attQrVideo) attQrVideo.srcObject = null;
+    if (attQrBox) attQrBox.classList.add('hidden');
+  }
+
+  async function submitAttendancePinCode(rawPin) {
+    const clean = String(rawPin || '').trim();
+    if (!/^\d{4}$/.test(clean) || attSubmitting) return false;
+    attSubmitting = true;
+    attPinError.textContent = '';
+    try {
+      const res = await Store.submitAttendancePinServer(clean);
+      if (!res.ok) {
+        attPinError.textContent = res.message || (res.reason === 'already_marked'
+          ? (currentLang === 'ru' ? 'Вы уже отметились на этой паре.' : 'Сіз бұл сабақта белгіленіп қойдыңыз.')
+          : (currentLang === 'ru' ? 'Неверный или истёкший PIN-код.' : 'PIN-код қате немесе мерзімі өткен.'));
+        return false;
+      }
+      stopQrCameraScanner();
+      attPinModal.classList.add('hidden');
+      renderDashboardDynamic();
+      renderStudentGrades();
+      const xpGained = res.data?.xpAwarded ?? 20;
+      if (xpGained > 0) {
+        spawnFloatingReward(`+${xpGained} XP`, document.getElementById('open-att-pin-btn'));
+      }
+      showToast(res.data?.message || (currentLang === 'ru' ? 'Посещение отмечено! +20 XP' : 'Қатысу белгіленді! +20 XP'));
+      return true;
+    } finally {
+      attSubmitting = false;
+    }
+  }
+
+  function decodeQrFromCanvas(ctx, width, height) {
+    if (typeof window.jsQR !== 'function') return null;
+    const imgData = ctx.getImageData(0, 0, width, height);
+    const code = window.jsQR(imgData.data, width, height, { inversionAttempts: 'attemptBoth' });
+    return code ? code.data : null;
+  }
+
+  async function startQrCameraScanner() {
+    if (!attQrBox || !attQrVideo || !attQrCanvas) return;
+    stopQrCameraScanner();
+    attPinError.textContent = '';
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      attPinError.textContent = currentLang === 'ru'
+        ? 'Камера недоступна в этом браузере. Используйте «🖼 Фото QR» или введите PIN вручную.'
+        : 'Бұл браузерде камера қолжетімсіз. «🖼 QR фотосы» немесе қолмен PIN енгізіңіз.';
+      return;
+    }
+
+    attQrBox.classList.remove('hidden');
+    if (attQrStatus) {
+      attQrStatus.textContent = currentLang === 'ru'
+        ? 'Запрос доступа к камере...'
+        : 'Камераға рұқсат сұралуда...';
+    }
+
+    try {
+      attQrStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+        audio: false,
+      });
+      attQrVideo.srcObject = attQrStream;
+      await attQrVideo.play();
+      if (attQrStatus) {
+        attQrStatus.textContent = currentLang === 'ru'
+          ? 'Наведите камеру на QR преподавателя...'
+          : 'Камераны оқытушының QR-кодына бағыттаңыз...';
+      }
+
+      if ('BarcodeDetector' in window && !attQrDetector) {
+        try {
+          attQrDetector = new window.BarcodeDetector({ formats: ['qr_code'] });
+        } catch { attQrDetector = null; }
+      }
+
+      const ctx = attQrCanvas.getContext('2d', { willReadFrequently: true });
+      let busy = false;
+      attQrScanTimer = setInterval(async () => {
+        if (busy || !attQrVideo || attQrVideo.readyState < 2) return;
+        busy = true;
+        try {
+          let decodedText = null;
+          if (attQrDetector) {
+            try {
+              const found = await attQrDetector.detect(attQrVideo);
+              if (found && found.length) decodedText = found[0].rawValue;
+            } catch {}
+          }
+          if (!decodedText && attQrVideo.videoWidth > 0 && attQrVideo.videoHeight > 0) {
+            const w = Math.min(640, attQrVideo.videoWidth);
+            const h = Math.round((attQrVideo.videoHeight / attQrVideo.videoWidth) * w);
+            attQrCanvas.width = w;
+            attQrCanvas.height = h;
+            ctx.drawImage(attQrVideo, 0, 0, w, h);
+            decodedText = decodeQrFromCanvas(ctx, w, h);
+          }
+
+          if (decodedText) {
+            const pin = extractAttendancePin(decodedText);
+            if (pin) {
+              stopQrCameraScanner();
+              if (attPinInput) attPinInput.value = pin;
+              await submitAttendancePinCode(pin);
+            }
+          }
+        } finally {
+          busy = false;
+        }
+      }, 180);
+    } catch {
+      stopQrCameraScanner();
+      attPinError.textContent = currentLang === 'ru'
+        ? 'Нет доступа к камере. Нажмите «🖼 Фото QR» или введите 4 цифры PIN ниже.'
+        : 'Камераға рұқсат жоқ. «🖼 QR фотосы» басыңыз немесе PIN-кодты қолмен жазыңыз.';
+    }
+  }
+
+  function closePinCheckInModal() {
+    stopQrCameraScanner();
+    if (attPinModal) attPinModal.classList.add('hidden');
+  }
 
   function openPinCheckIn() {
     if (!attPinModal) return;
+    stopQrCameraScanner();
     const sess = Store.getAttendanceSession();
     attPinError.textContent = '';
     attPinInput.value = '';
     if (sess) {
       attPinHint.textContent = currentLang === 'ru'
-        ? `Активна перекличка группы ${sess.group}! Введите 4-значный PIN с экрана преподавателя.`
-        : `${sess.group} тобында перекличка жүріп жатыр! Оқытушы экранындағы 4 таңбалы PIN-кодты енгізіңіз.`;
+        ? `Активна перекличка группы ${sess.group}! Сканируйте QR преподавателя или введите 4-значный PIN.`
+        : `${sess.group} тобында перекличка жүріп жатыр! QR-ды сканерлеңіз немесе 4 таңбалы PIN-кодты енгізіңіз.`;
     } else {
       attPinHint.textContent = currentLang === 'ru'
-        ? 'Введите 4-значный PIN-код активной переклички с экрана преподавателя.'
-        : 'Оқытушы экранындағы белсенді перекличканың 4 таңбалы PIN-кодын енгізіңіз.';
+        ? 'Отсканируйте QR-код с экрана преподавателя или введите 4-значный PIN.'
+        : 'Оқытушы экранындағы QR-кодты сканерлеңіз немесе 4 таңбалы PIN-кодты енгізіңіз.';
     }
     attPinModal.classList.remove('hidden');
-    setTimeout(() => attPinInput.focus(), 30);
   }
 
   document.getElementById('open-att-pin-btn')?.addEventListener('click', openPinCheckIn);
-  document.getElementById('att-pin-close')?.addEventListener('click', () => attPinModal.classList.add('hidden'));
-  attPinModal?.addEventListener('click', (e) => { if (e.target === attPinModal) attPinModal.classList.add('hidden'); });
+  document.getElementById('att-pin-close')?.addEventListener('click', closePinCheckInModal);
+  attPinModal?.addEventListener('click', (e) => { if (e.target === attPinModal) closePinCheckInModal(); });
+  document.getElementById('att-scan-open-btn')?.addEventListener('click', startQrCameraScanner);
+  document.getElementById('att-scan-stop-btn')?.addEventListener('click', stopQrCameraScanner);
+  document.getElementById('att-qr-photo-btn')?.addEventListener('click', () => attQrFileInput?.click());
+
+  attQrFileInput?.addEventListener('change', async () => {
+    const file = attQrFileInput.files?.[0];
+    attQrFileInput.value = '';
+    if (!file || !attQrCanvas) return;
+    attPinError.textContent = '';
+    try {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = async () => {
+        URL.revokeObjectURL(url);
+        const maxSide = 1024;
+        const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        attQrCanvas.width = w;
+        attQrCanvas.height = h;
+        const ctx = attQrCanvas.getContext('2d', { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0, w, h);
+        const decodedText = decodeQrFromCanvas(ctx, w, h);
+        const pin = extractAttendancePin(decodedText);
+        if (pin) {
+          if (attPinInput) attPinInput.value = pin;
+          await submitAttendancePinCode(pin);
+        } else {
+          attPinError.textContent = currentLang === 'ru'
+            ? 'QR-код на фото не распознан. Подойдите ближе или введите PIN вручную.'
+            : 'Фотодағы QR-код танылмады. Жақынырақ түсіріңіз немесе PIN енгізіңіз.';
+        }
+      };
+      img.onerror = () => URL.revokeObjectURL(url);
+      img.src = url;
+    } catch {
+      attPinError.textContent = currentLang === 'ru' ? 'Не удалось обработать фото QR.' : 'QR фотосын өңдеу мүмкін болмады.';
+    }
+  });
 
   document.getElementById('att-pin-form')?.addEventListener('submit', async (e) => {
     e.preventDefault();
-    attPinError.textContent = '';
-    const res = await Store.submitAttendancePinServer(attPinInput.value);
-    if (!res.ok) {
-      attPinError.textContent = res.message || (res.reason === 'already_marked'
-        ? (currentLang === 'ru' ? 'Вы уже отметились на этой паре.' : 'Сіз бұл сабақта белгіленіп қойдыңыз.')
-        : (currentLang === 'ru' ? 'Неверный или истёкший PIN-код.' : 'PIN-код қате немесе мерзімі өткен.'));
-      return;
-    }
-    attPinModal.classList.add('hidden');
-    renderDashboardDynamic();
-    renderStudentGrades();
-    const xpGained = res.data?.xpAwarded ?? 20;
-    if (xpGained > 0) {
-      spawnFloatingReward(`+${xpGained} XP`, document.getElementById('open-att-pin-btn'));
-    }
-    showToast(res.data?.message || (currentLang === 'ru' ? 'Посещение отмечено! +20 XP' : 'Қатысу белгіленді! +20 XP'));
+    await submitAttendancePinCode(attPinInput.value);
   });
 
   // Password change modal
@@ -2878,5 +3066,22 @@
       const savedSection = localStorage.getItem('smartstudent_active_section') || 'dashboard';
       openCabinet(savedSection);
     }
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const attParam = extractAttendancePin(params.get('att'));
+      if (attParam) {
+        if (activeUser && activeUser.role === 'student' && !appView.classList.contains('hidden')) {
+          await submitAttendancePinCode(attParam);
+        } else {
+          pendingAttPin = attParam;
+          showToast(currentLang === 'ru'
+            ? `QR-код распознан (PIN ${attParam}). Войдите для отметки!`
+            : `QR танылды (PIN ${attParam}). Белгілену үшін кіріңіз!`);
+        }
+        params.delete('att');
+        const nextUrl = window.location.pathname + (params.toString() ? `?${params.toString()}` : '') + window.location.hash;
+        window.history.replaceState({}, '', nextUrl);
+      }
+    } catch {}
   })();
 })();

@@ -1264,11 +1264,8 @@
       <h2 style="margin:0 0 4px;" data-ti="qrModalTitle">Сабаққа QR-қатысу</h2>
       <p style="margin:0; color:var(--muted); font-size:0.82rem;" id="qr-group-label">—</p>
 
-      <div class="qr-frame">
-        <svg width="156" height="156" viewBox="0 0 21 21" xmlns="http://www.w3.org/2000/svg">
-          <rect width="21" height="21" fill="#fff"/>
-          <path fill="#0F1115" d="M1,1h7v7h-7z M2,2v5h5v-5z M3,3h3v3h-3z M13,1h7v7h-7z M14,2v5h5v-5z M15,3h3v3h-3z M1,13h7v7h-7z M2,14v5h5v-5z M3,15h3v3h-3z M9,2h2v2h-2z M10,5h2v3h-2z M9,9h3v3h-3z M2,9h3v2h-3z M6,10h2v2h-2z M13,9h2v2h-2z M16,10h3v2h-3z M10,13h2v3h-2z M13,13h4v2h-4z M18,14h2v3h-2z M10,17h3v3h-3z M14,17h2v2h-2z M17,18h3v2h-3z"/>
-        </svg>
+      <div class="qr-frame" id="qr-canvas-wrap">
+        <div style="width:184px; height:184px; display:grid; place-items:center; color:#0F1115; font-size:0.82rem; font-weight:700;">QR</div>
       </div>
 
       <div id="qr-pin" class="qr-code-num">4829</div>
@@ -1356,6 +1353,7 @@
 
   <div id="toast" class="toast"></div>
 
+  <script src="qrcode.js"></script>
   <script src="store.js"></script>
   <script>
     const Store = window.SmartStore;
@@ -2758,6 +2756,32 @@
       ).join('');
     }
 
+    function renderQrCodeForPin(pin) {
+      const wrap = document.getElementById('qr-canvas-wrap');
+      if (!wrap) return;
+      const cleanPin = String(pin || '').trim();
+      const baseOrigin = window.location.origin && window.location.origin.startsWith('http')
+        ? window.location.origin
+        : ((Store.getApiBase && Store.getApiBase()) || 'https://smartstudent-0iv8.onrender.com').replace(/\/+$/, '');
+      const payload = cleanPin ? `${baseOrigin}/?att=${encodeURIComponent(cleanPin)}` : 'SMARTSTUDENT';
+      if (typeof window.qrcode === 'function') {
+        try {
+          const qr = window.qrcode(0, 'M');
+          qr.addData(payload);
+          qr.make();
+          wrap.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+          const svg = wrap.querySelector('svg');
+          if (svg) {
+            svg.style.width = '184px';
+            svg.style.height = '184px';
+            svg.style.display = 'block';
+          }
+          return;
+        } catch {}
+      }
+      wrap.innerHTML = `<div style="width:184px; height:184px; display:grid; place-items:center; color:#0F1115; font-weight:800; font-size:1.5rem;">${esc(cleanPin)}</div>`;
+    }
+
     document.getElementById('open-qr-btn').addEventListener('click', async () => {
       const offId = getStudents()[0]?.offeringId || getAvailableOfferings()[0]?.id || 1;
       document.getElementById('qr-group-label').textContent = DICT[tLang].qrGroup(currentGroup);
@@ -2772,12 +2796,14 @@
         const expMs = new Date(activeSession.expiresAt).getTime() - Date.now();
         qrSec = Math.max(60, Math.round(expMs / 1000));
         document.getElementById('qr-pin').textContent = activeSession.pinCode;
+        renderQrCodeForPin(activeSession.pinCode);
         document.getElementById('qr-scanned').textContent = String((activeSession.checkedInStudents || []).length);
         renderCheckedInList(activeSession.checkedInStudents || []);
       } else {
         qrSec = 180;
         const sess = Store.startAttendanceSession(currentGroup, 180);
         document.getElementById('qr-pin').textContent = sess.pin;
+        renderQrCodeForPin(sess.pin);
         document.getElementById('qr-scanned').textContent = String(getStudents().filter((s) => s.att === 'p').length);
         renderCheckedInList([]);
       }

@@ -1,10 +1,12 @@
-const CACHE_NAME = 'smartstudent-pro-v6.1';
+const CACHE_NAME = 'smartstudent-pro-v6.2';
 const CORE_ASSETS = [
   './',
   './index.html',
   './styles.css',
   './script.js',
   './store.js',
+  './qrcode.js',
+  './jsqr.js',
   './teacher.html',
   './gamehub.html',
   './manifest.json',

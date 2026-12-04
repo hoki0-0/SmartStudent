@@ -817,14 +817,30 @@
     </div>
   </div>
 
-  <!-- PIN Attendance Check-in Modal -->
+  <!-- PIN & QR Attendance Check-in Modal -->
   <div id="att-pin-modal" class="th-modal hidden">
-    <div class="th-modal-box" style="max-width:400px;">
+    <div class="th-modal-box" style="max-width:420px;">
       <div class="th-modal-head">
         <h3 data-i18n="pinModalTitle">Сабаққа қатысуды белгілеу</h3>
         <button id="att-pin-close" class="th-modal-close" type="button" aria-label="Close">✕</button>
       </div>
-      <p class="muted small" id="att-pin-hint" style="margin-bottom:14px;">Оқытушы экранындағы 4 таңбалы PIN-кодты енгізіңіз.</p>
+      <p class="muted small" id="att-pin-hint" style="margin-bottom:12px;">Оқытушы экранындағы QR-кодты сканерлеңіз немесе 4 таңбалы PIN-кодты енгізіңіз.</p>
+
+      <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+        <button id="att-scan-open-btn" class="btn btn-primary" style="flex:1;" type="button" data-i18n="scanQrBtn">📷 Сканировать QR камерой</button>
+        <button id="att-qr-photo-btn" class="btn btn-outline" type="button" data-i18n="scanQrPhotoBtn">🖼 Фото QR</button>
+        <input id="att-qr-file" type="file" accept="image/*" capture="environment" class="hidden" />
+      </div>
+
+      <div id="att-qr-scanner" class="hidden" style="margin-bottom:14px; padding:10px; border-radius:12px; border:1px solid var(--border); background:var(--surface-2);">
+        <video id="att-qr-video" playsinline muted autoplay style="width:100%; max-height:240px; border-radius:10px; background:#000; object-fit:cover; display:block;"></video>
+        <canvas id="att-qr-canvas" class="hidden"></canvas>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:8px;">
+          <p id="att-qr-status" class="muted small" style="margin:0;">Наведите камеру на QR преподавателя...</p>
+          <button id="att-scan-stop-btn" class="btn btn-outline btn-sm" type="button" data-i18n="stopCamBtn">Стоп</button>
+        </div>
+      </div>
+
       <form id="att-pin-form" class="login-form">
         <label class="field">
           <span data-i18n="pinInputLabel">4 таңбалы PIN-код</span>
@@ -838,6 +854,7 @@
 
   <div id="toast" class="toast"></div>
 
+  <script src="jsqr.js"></script>
   <script src="store.js"></script>
   <script src="script.js"></script>
 </body>
