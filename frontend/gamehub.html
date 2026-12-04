@@ -590,7 +590,7 @@
             <input id="typing-input" class="typing-input" type="text" placeholder="Начните вводить строку кода здесь..." autocomplete="off" spellcheck="false" />
             <div class="typing-stats">
               <span>WPM: <strong id="typing-wpm">0</strong></span>
-              <span data-gi="accLbl">Точность: <strong id="typing-acc">100%</strong></span>
+              <span><span data-gi="accLbl">Точность</span>: <strong id="typing-acc">100%</strong></span>
             </div>
           </article>
 
@@ -923,6 +923,7 @@
           quizSub: 'Вопросы из банка ваших преподавателей · Ответы и пояснения проверяются сервером',
           quizStartBtn: 'Начать тест (5 вопр.)',
           quizIdleHint: 'Выберите дисциплину и нажмите «Начать тест» — отличный способ проверить знания перед РК и экзаменом.',
+          accLbl: 'Точность',
           typingTitle: 'Тренажёр кода и SQL',
           typingSub: 'Наберите фрагмент без ошибок для практики синтаксиса',
           nextSnippetBtn: 'Другой пример',
@@ -1002,6 +1003,7 @@
           typingTitle: 'Код және SQL тренажёры',
           typingSub: 'Синтаксисті жаттықтыру үшін код үзіндісін қатесіз теріңіз',
           nextSnippetBtn: 'Басқа үлгі',
+          accLbl: 'Дәлдік',
           memTitle: 'Зейін матрицасы 4×4',
           memSub: 'Жанған ұяшықтарды есте сақтап, қайта басыңыз',
           memStartBtn: 'Бастау',
@@ -1037,6 +1039,10 @@
           el.textContent = gt(el.dataset.gi);
         });
         if (lastSummary) renderSummary(lastSummary);
+        if (activeUser && activeUser.role === 'student') {
+          lastLqRenderKey = '';
+          void Promise.all([refreshRaidAndFeed(), refreshDuels(), loadWordle()]);
+        }
       }
 
       document.querySelectorAll('[data-ghlang]').forEach((btn) => {
@@ -1467,8 +1473,10 @@
         const acc = typed.length ? Math.max(0, Math.round(((typed.length - errs) / typed.length) * 100)) : 100;
         const mins = Math.max(0.02, (Date.now() - typingStartAt) / 60000);
         const wpm = Math.round((typed.length / 5) / mins);
-        document.getElementById('typing-wpm').textContent = String(wpm);
-        document.getElementById('typing-acc').textContent = `${acc}%`;
+        const wpmEl = document.getElementById('typing-wpm');
+        const accEl = document.getElementById('typing-acc');
+        if (wpmEl) wpmEl.textContent = String(wpm);
+        if (accEl) accEl.textContent = `${acc}%`;
 
         if (typed === target) {
           typingStartAt = null;
@@ -1720,10 +1728,17 @@
       let lqPollTimer = null;
       let lqShownQuestionId = null;
       let lqShownAt = 0;
+      let lastLqRenderKey = '';
 
       function renderLiveQuizStudent(st) {
         const box = document.getElementById('lq-student-stage');
         if (!box) return;
+        const renderKey = JSON.stringify([
+          lang, st.sessionId, st.status, st.currentIndex, st.alreadyAnsweredCurrent, st.myPoints,
+          (st.leaderboard || []).map((p) => [p.studentId, p.totalPoints, p.answeredCurrent]),
+        ]);
+        if (renderKey === lastLqRenderKey) return;
+        lastLqRenderKey = renderKey;
         const boardHtml = (st.leaderboard || []).map((p) => `
           <div class="lb-row">
             <span class="rank-pill r${p.rank <= 3 ? p.rank : ''}">${p.rank}</span>
@@ -1790,6 +1805,7 @@
         if (!pin) return showToast(lang === 'ru' ? 'Введите PIN преподавателя' : 'PIN-код енгізіңіз');
         try {
           joinedPin = pin;
+          lastLqRenderKey = '';
           const st = await Store.joinLiveQuizServer(pin);
           renderLiveQuizStudent(st);
           if (lqPollTimer) clearInterval(lqPollTimer);
@@ -1803,6 +1819,12 @@
         } catch (err) {
           showToast(err.message || 'Квиз не найден');
         }
+      });
+      document.getElementById('lq-pin-input')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('lq-join-btn')?.click();
+      });
+      document.getElementById('wordle-input')?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') document.getElementById('wordle-submit-btn')?.click();
       });
 
       // ==================== V8: ARCADE MINI-GAMES & WORDLE ====================

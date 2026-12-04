@@ -2735,9 +2735,13 @@
     try {
       const res = await Store.submitAttendancePinServer(clean);
       if (!res.ok) {
-        attPinError.textContent = res.message || (res.reason === 'already_marked'
+        const errMsg = res.message || (res.reason === 'already_marked'
           ? (currentLang === 'ru' ? 'Вы уже отметились на этой паре.' : 'Сіз бұл сабақта белгіленіп қойдыңыз.')
           : (currentLang === 'ru' ? 'Неверный или истёкший PIN-код.' : 'PIN-код қате немесе мерзімі өткен.'));
+        attPinError.textContent = errMsg;
+        if (!attPinModal || attPinModal.classList.contains('hidden')) {
+          showToast(errMsg);
+        }
         return false;
       }
       stopQrCameraScanner();
