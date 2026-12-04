@@ -402,6 +402,32 @@
     .raid-hp-fill { height: 100%; background: linear-gradient(90deg, #10B981, #F59E0B); transition: width 0.35s ease; }
     .league-badge { font-size: 0.68rem; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border-strong); }
 
+    body.gh-custom-bg {
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      background-repeat: no-repeat;
+    }
+    body.gh-custom-bg .hero-card,
+    body.gh-custom-bg .panel-card,
+    body.gh-custom-bg .gh-ticker {
+      background: rgba(22, 25, 32, 0.84);
+      backdrop-filter: blur(10px);
+    }
+    body.gh-custom-bg .hub-rail {
+      background: rgba(18, 21, 27, 0.88);
+      backdrop-filter: blur(10px);
+    }
+    #df-avatar {
+      cursor: pointer;
+      background-size: cover;
+      background-position: center;
+    }
+    .lb-ava.has-img {
+      background-size: cover;
+      background-position: center;
+    }
+
     .hidden { display: none !important; }
     .toast {
       position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(16px);
@@ -478,6 +504,13 @@
             <button class="active" data-ghlang="ru" type="button">РУС</button>
           </div>
         </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button id="gh-avatar-btn" class="btn-outline" style="flex:1; padding:7px 8px; font-size:0.74rem;" type="button" data-gi="ghAvaUpload">🖼 Своё фото</button>
+          <button id="gh-bg-btn" class="btn-outline" style="flex:1; padding:7px 8px; font-size:0.74rem;" type="button" data-gi="ghBgUpload">🎨 Фон хаба</button>
+        </div>
+        <button id="gh-bg-reset-btn" class="btn-ghost hidden" style="width:100%; justify-content:center; padding:6px 10px; font-size:0.74rem;" type="button" data-gi="ghBgReset">↺ Сбросить фон хаба</button>
+        <input id="gh-avatar-file" type="file" accept="image/*" class="hidden" />
+        <input id="gh-bg-file" type="file" accept="image/*" class="hidden" />
         <a href="index.html" class="btn-ghost" style="width:100%; justify-content:center;">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
           <span data-gi="backPortal">Вернуться в SmartStudent</span>
@@ -824,6 +857,12 @@
               <button id="toggle-frame-btn" class="btn-outline" type="button" disabled>Золотая рамка</button>
               <button id="toggle-title-btn" class="btn-outline" type="button" disabled>Титул «Мастер курса»</button>
             </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+              <button id="priv-avatar-btn" class="btn-outline" type="button" data-gi="ghAvaUpload">🖼 Своё фото</button>
+              <button id="priv-avatar-reset-btn" class="btn-outline hidden" type="button" data-gi="ghAvaReset">↺ Убрать фото</button>
+              <button id="priv-bg-btn" class="btn-outline" type="button" data-gi="ghBgUpload">🎨 Фон хаба</button>
+              <button id="priv-bg-reset-btn" class="btn-outline hidden" type="button" data-gi="ghBgReset">↺ Сбросить фон хаба</button>
+            </div>
             <p class="muted" style="margin-top:10px;" data-gi="customHint">Кнопки активируются после обмена крон на соответствующую привилегию выше.</p>
           </article>
 
@@ -880,6 +919,10 @@
           tabPrivileges: 'Привилегии за кроны',
           tabProgress: 'Мой прогресс',
           backPortal: 'Вернуться в SmartStudent',
+          ghAvaUpload: '🖼 Своё фото',
+          ghAvaReset: '↺ Убрать фото',
+          ghBgUpload: '🎨 Фон хаба',
+          ghBgReset: '↺ Сбросить фон хаба',
           tickerLoading: 'Загружаем живую ленту кампуса...',
           xpProgressLbl: 'Прогресс уровня',
           kpiBalance: 'Баланс крон',
@@ -957,6 +1000,10 @@
           tabPrivileges: 'Кронға артықшылықтар',
           tabProgress: 'Оқу үлгерімім',
           backPortal: 'SmartStudent порталына қайту',
+          ghAvaUpload: '🖼 Өз суретім',
+          ghAvaReset: '↺ Суретті өшіру',
+          ghBgUpload: '🎨 Хаб фоны',
+          ghBgReset: '↺ Хаб фонын қайтару',
           tickerLoading: 'Кампустың тікелей лентасы жүктелуде...',
           xpProgressLbl: 'Деңгей прогресі',
           kpiBalance: 'Крон балансы',
@@ -1110,6 +1157,7 @@
         const ava = document.getElementById('df-avatar');
         ava.textContent = activeUser ? Store.getInitials(activeUser.name) : 'SS';
         ava.classList.toggle('gold-frame', Boolean(p.hasGoldFrame));
+        applyGameHubMedia();
 
         const titleBadge = document.getElementById('df-title-badge');
         if (p.activeTitle) {
@@ -1163,10 +1211,13 @@
 
         // Student Leaderboard
         const stuWrap = document.getElementById('student-lb-list');
-        stuWrap.innerHTML = (summary.leaderboard || []).map((st) => `
+        const myCustomAva = localStorage.getItem(Store.getGameHubAvatarKey(activeUser?.email));
+        stuWrap.innerHTML = (summary.leaderboard || []).map((st) => {
+          const useImg = st.currentUser && myCustomAva;
+          return `
           <div class="lb-row ${st.currentUser ? 'me' : ''}">
             <span class="rank-pill r${st.rank <= 3 ? st.rank : ''}">${st.rank}</span>
-            <div class="lb-ava ${st.hasGoldFrame ? 'gold' : ''}">${esc(Store.getInitials(st.fullName))}</div>
+            <div class="lb-ava ${st.hasGoldFrame ? 'gold' : ''} ${useImg ? 'has-img' : ''}"${useImg ? ` style="background-image:url('${myCustomAva}')"` : ''}>${useImg ? '' : esc(Store.getInitials(st.fullName))}</div>
             <div style="flex:1; min-width:0;">
               <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
                 <strong>${esc(st.fullName)}</strong>
@@ -1176,7 +1227,8 @@
             </div>
             <strong class="mono-num" style="color:var(--gold);">${st.crowns} кр</strong>
           </div>
-        `).join('');
+        `;
+        }).join('');
 
         // Shop Items
         const unlocked = new Set(summary.unlockedItemCodes || []);
@@ -2118,13 +2170,101 @@
         }
       });
 
+      // ==================== CUSTOM GAME HUB IMAGE & SEPARATE BACKGROUND ====================
+      function applyGameHubMedia() {
+        const email = activeUser?.email || Store.getCurrentUser()?.email || 'guest';
+        const savedAva = localStorage.getItem(Store.getGameHubAvatarKey(email));
+        const ava = document.getElementById('df-avatar');
+        if (ava) {
+          if (savedAva) {
+            ava.style.backgroundImage = `url("${savedAva}")`;
+            ava.textContent = '';
+          } else {
+            ava.style.backgroundImage = '';
+            ava.textContent = activeUser ? Store.getInitials(activeUser.name) : 'SS';
+          }
+        }
+        document.getElementById('priv-avatar-reset-btn')?.classList.toggle('hidden', !savedAva);
+
+        const savedBg = localStorage.getItem(Store.getGameHubBgKey(email));
+        if (savedBg) {
+          document.body.style.backgroundImage = `linear-gradient(rgba(15,17,21,0.68), rgba(15,17,21,0.82)), url("${savedBg}")`;
+          document.body.classList.add('gh-custom-bg');
+        } else {
+          document.body.style.backgroundImage = '';
+          document.body.classList.remove('gh-custom-bg');
+        }
+        document.getElementById('gh-bg-reset-btn')?.classList.toggle('hidden', !savedBg);
+        document.getElementById('priv-bg-reset-btn')?.classList.toggle('hidden', !savedBg);
+      }
+
+      const ghAvatarFile = document.getElementById('gh-avatar-file');
+      const ghBgFile = document.getElementById('gh-bg-file');
+
+      ['gh-avatar-btn', 'priv-avatar-btn', 'df-avatar'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('click', () => ghAvatarFile?.click());
+      });
+      ['gh-bg-btn', 'priv-bg-btn'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('click', () => ghBgFile?.click());
+      });
+
+      ghAvatarFile?.addEventListener('change', async () => {
+        const file = ghAvatarFile.files?.[0];
+        ghAvatarFile.value = '';
+        if (!file) return;
+        try {
+          const dataUrl = await Store.compressImageFile(file, 320, 0.85);
+          const email = activeUser?.email || Store.getCurrentUser()?.email || 'guest';
+          localStorage.setItem(Store.getGameHubAvatarKey(email), dataUrl);
+          applyGameHubMedia();
+          if (lastSummary) renderSummary(lastSummary);
+          showToast(lang === 'ru' ? 'Изображение Game Hub обновлено!' : 'Game Hub суреті жаңартылды!');
+        } catch (err) {
+          showToast(err.message || (lang === 'ru' ? 'Не удалось загрузить изображение' : 'Сурет жүктелмеді'));
+        }
+      });
+
+      document.getElementById('priv-avatar-reset-btn')?.addEventListener('click', () => {
+        const email = activeUser?.email || Store.getCurrentUser()?.email || 'guest';
+        localStorage.removeItem(Store.getGameHubAvatarKey(email));
+        applyGameHubMedia();
+        if (lastSummary) renderSummary(lastSummary);
+        showToast(lang === 'ru' ? 'Фото Game Hub удалено' : 'Game Hub суреті өшірілді');
+      });
+
+      ghBgFile?.addEventListener('change', async () => {
+        const file = ghBgFile.files?.[0];
+        ghBgFile.value = '';
+        if (!file) return;
+        try {
+          const dataUrl = await Store.compressImageFile(file, 1440, 0.8);
+          const email = activeUser?.email || Store.getCurrentUser()?.email || 'guest';
+          localStorage.setItem(Store.getGameHubBgKey(email), dataUrl);
+          applyGameHubMedia();
+          showToast(lang === 'ru' ? 'Фон Game Hub обновлён!' : 'Game Hub фоны жаңартылды!');
+        } catch (err) {
+          showToast(err.message || (lang === 'ru' ? 'Не удалось сохранить фон (попробуйте файл поменьше)' : 'Фон сақталмады'));
+        }
+      });
+
+      ['gh-bg-reset-btn', 'priv-bg-reset-btn'].forEach((id) => {
+        document.getElementById(id)?.addEventListener('click', () => {
+          const email = activeUser?.email || Store.getCurrentUser()?.email || 'guest';
+          localStorage.removeItem(Store.getGameHubBgKey(email));
+          applyGameHubMedia();
+          showToast(lang === 'ru' ? 'Фон Game Hub сброшен' : 'Game Hub фоны қалпына келтірілді');
+        });
+      });
+
       // ==================== BOOTSTRAP ====================
       (async function boot() {
         applyLang(lang);
+        applyGameHubMedia();
         renderTyping();
         buildMemGrid();
 
         activeUser = (await Store.checkServerSession()) || Store.getCurrentUser();
+        applyGameHubMedia();
         if (!activeUser || activeUser.role !== 'student') {
           showToast(lang === 'ru' ? 'Войдите как студент на главной странице SmartStudent' : 'SmartStudent порталына студент ретінде кіріңіз');
           return;

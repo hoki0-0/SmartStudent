@@ -1389,6 +1389,54 @@ window.SmartStore = (function () {
     return `smartstudent_custom_avatar_${e}`;
   }
 
+  function getPortalBgKey(email) {
+    const e = email || getCurrentUser()?.email || 'guest';
+    return `smartstudent_portal_bg_${e}`;
+  }
+
+  function getGameHubBgKey(email) {
+    const e = email || getCurrentUser()?.email || 'guest';
+    return `smartstudent_gamehub_bg_${e}`;
+  }
+
+  function getGameHubAvatarKey(email) {
+    const e = email || getCurrentUser()?.email || 'guest';
+    return `smartstudent_gamehub_avatar_${e}`;
+  }
+
+  function compressImageFile(file, maxDim = 1440, quality = 0.82) {
+    return new Promise((resolve, reject) => {
+      if (!file || !file.type || !file.type.startsWith('image/')) {
+        reject(new Error('Выберите файл изображения (PNG, JPG, WEBP)'));
+        return;
+      }
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        try {
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          resolve(dataUrl);
+        } catch (err) {
+          reject(err);
+        }
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        reject(new Error('Не удалось прочитать изображение'));
+      };
+      img.src = url;
+    });
+  }
+
   function getInitials(name) {
     const parts = (name || 'SS').trim().split(/\s+/);
     return parts.map((p) => p[0] || '').join('').slice(0, 2).toUpperCase();
@@ -1606,6 +1654,10 @@ window.SmartStore = (function () {
     getTeacherTotalGold,
     addTeacherTotalGold,
     getAvatarKey,
+    getPortalBgKey,
+    getGameHubBgKey,
+    getGameHubAvatarKey,
+    compressImageFile,
     getInitials,
     getLang,
     setLang,

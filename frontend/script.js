@@ -195,6 +195,8 @@
       themeElectric: 'Графит · Электрик',
       themeAmber: 'Графит · Янтарь',
       themeLight: 'Ашық қабаттар',
+      portalBgUpload: 'Порталдың өз фоны',
+      portalBgReset: 'Фонды қалпына келтіру',
       checkInPinBtn: 'Белгілену (QR / PIN)',
       pinModalTitle: 'Сабаққа қатысуды белгілеу',
       scanQrBtn: '📷 Камерамен QR сканерлеу',
@@ -447,6 +449,8 @@
       themeElectric: 'Графит · Электрик',
       themeAmber: 'Графит · Янтарь',
       themeLight: 'Светлые слои',
+      portalBgUpload: 'Свой фон портала',
+      portalBgReset: 'Сбросить фон',
       checkInPinBtn: 'Отметиться (QR / PIN)',
       pinModalTitle: 'Отметка на занятии по QR / PIN',
       scanQrBtn: '📷 Сканировать QR камерой',
@@ -748,6 +752,7 @@
 
     breadcrumbCurrent.textContent = t(sectionTitleKeys[activeSectionId] || 'secDashboard');
     syncProfileUI();
+    applyPortalCustomBackground();
     updateClockAndGreeting();
     renderDashboardDynamic();
     renderStudentGrades();
@@ -790,6 +795,7 @@
     welcomeView.classList.add('hidden');
     appView.classList.remove('hidden');
     syncProfileUI();
+    applyPortalCustomBackground();
     updateClockAndGreeting();
     renderDashboardDynamic();
     renderStudentGrades();
@@ -2269,13 +2275,37 @@
   const themeToggleBtn = document.getElementById('theme-toggle-btn');
   const themeMenu = document.getElementById('theme-menu');
 
+  const portalBgUploadBtn = document.getElementById('portal-bg-upload-btn');
+  const portalBgResetBtn = document.getElementById('portal-bg-reset-btn');
+  const portalBgFileInput = document.getElementById('portal-bg-file');
+
+  function applyPortalCustomBackground() {
+    const email = Store.getCurrentUser()?.email || 'guest';
+    const savedBg = localStorage.getItem(Store.getPortalBgKey(email))
+      || localStorage.getItem(Store.getPortalBgKey('guest'));
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    if (savedBg) {
+      const scrim = isLight
+        ? 'linear-gradient(rgba(243,244,246,0.72), rgba(243,244,246,0.82))'
+        : 'linear-gradient(rgba(15,17,21,0.70), rgba(15,17,21,0.82))';
+      document.body.style.backgroundImage = `${scrim}, url("${savedBg}")`;
+      document.body.classList.add('has-custom-bg');
+      portalBgResetBtn?.classList.remove('hidden');
+    } else {
+      document.body.style.backgroundImage = '';
+      document.body.classList.remove('has-custom-bg');
+      portalBgResetBtn?.classList.add('hidden');
+    }
+  }
+
   function applyTheme(theme) {
     const valid = ['default', 'electric', 'amber', 'light'].includes(theme) ? theme : 'default';
     if (valid === 'default') document.documentElement.removeAttribute('data-theme');
     else document.documentElement.setAttribute('data-theme', valid);
-    themeMenu.querySelectorAll('.theme-opt').forEach((b) => {
+    themeMenu.querySelectorAll('.theme-opt[data-theme]').forEach((b) => {
       b.classList.toggle('active', b.dataset.theme === valid);
     });
+    applyPortalCustomBackground();
   }
 
   applyTheme(localStorage.getItem(THEME_KEY_V2) || 'default');
@@ -2287,13 +2317,44 @@
 
   document.addEventListener('click', () => themeMenu.classList.add('hidden'));
 
-  themeMenu.querySelectorAll('.theme-opt').forEach((btn) => {
+  themeMenu.querySelectorAll('.theme-opt[data-theme]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const theme = btn.dataset.theme;
       applyTheme(theme);
       localStorage.setItem(THEME_KEY_V2, theme);
       themeMenu.classList.add('hidden');
     });
+  });
+
+  portalBgUploadBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    portalBgFileInput?.click();
+  });
+
+  portalBgFileInput?.addEventListener('change', async () => {
+    const file = portalBgFileInput.files?.[0];
+    portalBgFileInput.value = '';
+    if (!file) return;
+    try {
+      const dataUrl = await Store.compressImageFile(file, 1440, 0.8);
+      const email = Store.getCurrentUser()?.email || 'guest';
+      localStorage.setItem(Store.getPortalBgKey(email), dataUrl);
+      applyPortalCustomBackground();
+      themeMenu.classList.add('hidden');
+      showToast(currentLang === 'ru' ? 'Фон SmartStudent обновлён!' : 'SmartStudent фоны жаңартылды!');
+    } catch (err) {
+      showToast(err.message || (currentLang === 'ru' ? 'Не удалось сохранить фон (попробуйте файл поменьше)' : 'Фон сақталмады'));
+    }
+  });
+
+  portalBgResetBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const email = Store.getCurrentUser()?.email || 'guest';
+    localStorage.removeItem(Store.getPortalBgKey(email));
+    localStorage.removeItem(Store.getPortalBgKey('guest'));
+    applyPortalCustomBackground();
+    themeMenu.classList.add('hidden');
+    showToast(currentLang === 'ru' ? 'Фон SmartStudent сброшен' : 'SmartStudent фоны қалпына келтірілді');
   });
 
   // Spotlight effect following cursor on layered cards
@@ -2985,6 +3046,7 @@
 
   window.addEventListener('smartstudent:synced', () => {
     syncProfileUI();
+    applyPortalCustomBackground();
     updateClockAndGreeting();
     renderDashboardDynamic();
     renderStudentGrades();
